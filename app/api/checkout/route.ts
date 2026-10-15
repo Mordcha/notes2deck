@@ -1,0 +1,30 @@
+import { NextResponse } from "next/server";
+import { auth } from "@/auth";
+import { PLANS, PlanKey, priceId } from "@/lib/plans";
+import { stripe, baseUrl } from "@/lib/stripe";
+import { getEnt, tierOf, setCustomerEmail, updateEnt } from "@/lib/entitlements";
+
+// POST form {plan} -> redirect to Stripe Checkout (test mode outside production).
+export async function POST(req: Request) {
+  const plan = String((await req.formData()).get("plan")) as PlanKey;
+  if (!PLANS[plan]) return NextResponse.json({ error: "Unknown plan" }, { status: 400 });
+  const s = await auth(); const email = s?.user?.email;
+  if (!email) return NextResponse.redirect(new URL(`/signin?next=/%23pricing`, baseUrl()), 303);
+  if (!process.env.STRIPE_SECRET_KEY || !priceId(plan)) return NextResponse.redirect(new URL("/try?payments=soon", baseUrl()), 303);
+  const e = await getEnt(email);
+  if (PLANS[plan].pages && tierOf(e) !== "docs") return NextResponse.redirect(new URL("/account?needs=docs", baseUrl()), 303);
+  let customer = e.customerId;
+  if (!customer) {
+    customer = (await stripe().customers.create({ email })).id;
+    await setCustomerEmail(customer, email); await updateEnt(email, (x) => ({ ...x, customerId: customer }));
+  }
+  const cs = await stripe().checkout.sessions.create({
+    mode: PLANS[plan].mode, customer, client_reference_id: email,
+    line_items: [{ price: priceId(plan), quantity: 1 }],
+    metadata: { plan, email },
+    ...(PLANS[plan].mode === "subscription" ? { subscription_data: { metadata: { plan, email } } } : {}),
+    success_url: `${baseUrl()}/account?checkout=success`, cancel_url: `${baseUrl()}/#pricing`,
+    allow_promotion_codes: true,
+  });
+  return NextResponse.redirect(cs.url!, 303);
+}

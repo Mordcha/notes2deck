@@ -1,0 +1,21 @@
+// Single source of truth for pricing. Stripe price IDs come from env (created by scripts/stripe-setup.mjs, test mode).
+export type PlanKey = "paste_day" | "paste_month" | "docs_month" | "pack_100" | "pack_500";
+export const PLANS: Record<PlanKey, { name: string; amount: number; mode: "payment" | "subscription"; env: string; pages?: number }> = {
+  paste_day:   { name: "Paste day pass (24h)", amount: 100, mode: "payment", env: "STRIPE_PRICE_PASTE_DAY" },
+  paste_month: { name: "Paste monthly", amount: 300, mode: "subscription", env: "STRIPE_PRICE_PASTE_MONTH" },
+  docs_month:  { name: "Full docs monthly (~300 pages)", amount: 900, mode: "subscription", env: "STRIPE_PRICE_DOCS_MONTH" },
+  pack_100:    { name: "Page pack: 100 pages", amount: 400, mode: "payment", env: "STRIPE_PRICE_PACK_100", pages: 100 },
+  pack_500:    { name: "Page pack: 500 pages", amount: 1500, mode: "payment", env: "STRIPE_PRICE_PACK_500", pages: 500 },
+};
+export const priceId = (k: PlanKey) => process.env[PLANS[k].env] || "";
+export const planByPrice = (id: string) => (Object.keys(PLANS) as PlanKey[]).find((k) => priceId(k) === id);
+
+// Usage limits per tier. 1 page = 3,000 characters.
+export const CHARS_PER_PAGE = 3000;
+export const DOCS_PAGES_PER_MONTH = 300;
+export const TIERS = {
+  free:  { maxChars: 1500,  perHour: 3,  perDay: 5 },
+  paste: { maxChars: 20000, perHour: 30, perDay: 100 },
+  docs:  { maxChars: 60000, perHour: 60, perDay: 300 },
+} as const;
+export type Tier = keyof typeof TIERS;

@@ -1,0 +1,27 @@
+import type { Metadata } from "next";
+import "./globals.css";
+import { SITE_URL, NAME, TAGLINE, DESCRIPTION } from "./site";
+
+export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  title: { default: `${NAME}: ${TAGLINE}`, template: `%s | ${NAME}` },
+  description: DESCRIPTION,
+  keywords: ["Anki", "flashcards", "apkg", "notes to Anki", "cloze", "spaced repetition", "AI flashcard generator", "atomic flashcards"],
+  alternates: { canonical: "/" },
+  openGraph: { type: "website", url: SITE_URL, siteName: NAME, title: `${NAME}: ${TAGLINE}`, description: DESCRIPTION },
+  twitter: { card: "summary_large_image", title: `${NAME}: ${TAGLINE}`, description: DESCRIPTION },
+  robots: { index: true, follow: true },
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <body>
+        <header className="nav"><a href="/" className="logo">Notes<span>2</span>Deck</a>
+          <nav><a href="/#how">How it works</a><a href="/#pricing">Pricing</a><a href="/#faq">FAQ</a><a href="/account">Account</a><a className="btn sm" href="/try">Try free</a></nav></header>
+        {children}
+        <footer>© 2026 Notes2Deck · Not affiliated with Anki or AnkiWeb.</footer>
+      </body>
+    </html>
+  );
+}

@@ -1,0 +1,6 @@
+# Notes2Deck
+> Notes2Deck turns pasted notes into Anki decks (.apkg) of truly atomic flashcards: one fact per card, each card tied to a verbatim source line from the notes, no invented facts, and coverage of the whole document.
+
+- Try it free (up to ~1,500 characters): /try
+- Pricing: Paste tier $1 day pass or $3/month. Full docs tier $9/month for about 300 pages, Notion import (coming soon), page packs.
+- Card types: cloze (default) and question/answer.
