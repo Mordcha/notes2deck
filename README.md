@@ -5,6 +5,16 @@ Next.js App Router + a Vercel Python function (`api/generate.py`) wrapping the c
 1. Browser -> `POST /api/ticket` (Next): session (Auth.js), plan (entitlements in Redis), per-user/IP rate limits, docs page quota, global daily xAI spend cap (reserved up front). Returns a 2-minute HMAC ticket bound to sha256(text).
 2. Browser -> `POST /api/generate` (Python) with text + ticket: verifies ticket, runs `generate_deck`, returns cards + base64 .apkg.
 
+## Long documents, files, Notion
+- Text over 5,000 chars is split server-side (`lib/chunk.ts`) into chunks; `/api/ticket` returns one single-use ticket per chunk plus an assemble ticket. The browser runs up to 3 chunks in parallel (`mode: "cards"`), then `mode: "assemble"` merges and de-duplicates (same cited line + same answer) into one .apkg. Measured: ~5,400 chars ≈ 70 s with the LLM, so a 5,000-char chunk stays far below the 300 s limit.
+- PDF: `/api/ticket {kind:"extract"}` (Full docs) -> `api/extract.py` (pypdf). .txt/.md are read in the browser. Pages are charged at generation (1 page = 3,000 chars).
+- Notion: `/api/import/notion` reads PUBLIC (published-to-web) pages via Notion's public page endpoint (`lib/notion.ts`); OAuth path is a TODO.
+- Tickets are single-use: Python burns the ticket's `jti` in Redis (SET NX) or memory locally.
+
+## Tests
+    npx tsx scripts/test-units.ts                               # chunking, Notion conversion, client IP
+    node scripts/test-integration.mjs /tmp/n2d_next.log         # see header of the file for how to start servers
+
 ## Local
     npm install
     cp .env.example .env.local        # all optional locally; empty = in-memory store, console magic links, stub-free if XAI_API_KEY in env

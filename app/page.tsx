@@ -1,4 +1,5 @@
 import { SITE_URL, NAME, DESCRIPTION, FAQ, PRICING } from "./site";
+import { GUIDES } from "./guides/content";
 
 const SAMPLES = [
   { text: "Small nonpolar molecules like {{O2}} cross the plasma membrane easily.", source: "selectively permeable: small nonpolar molecules (O2, CO2, N2) cross easily" },
@@ -58,6 +59,8 @@ export default function Home() {
           </div>))}</div>
         <p className="small">Need more pages on Full docs? Page packs: 100 pages for $4 or 500 pages for $15, used after your monthly allowance and never expire. Cancel anytime from your account.</p>
       </section>
+
+      <section id="guides"><h2>Guides</h2><ul className="guides">{GUIDES.map((g) => <li key={g.slug}><a href={`/guides/${g.slug}`}>{g.title}</a></li>)}</ul></section>
 
       <section id="faq"><h2>FAQ</h2>
         {FAQ.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}

@@ -4,6 +4,7 @@ import { stripe } from "@/lib/stripe";
 import { PLANS, PlanKey, planByPrice } from "@/lib/plans";
 import { updateEnt, emailForCustomer } from "@/lib/entitlements";
 import { store } from "@/lib/store";
+import { log } from "@/lib/log";
 
 // Grants entitlements. Subscribe to: checkout.session.completed, customer.subscription.created|updated|deleted.
 export async function POST(req: Request) {
@@ -11,7 +12,7 @@ export async function POST(req: Request) {
   if (!sig || !secret) return NextResponse.json({ error: "not configured" }, { status: 400 });
   let ev: Stripe.Event;
   try { ev = stripe().webhooks.constructEvent(await req.text(), sig, secret); }
-  catch { return NextResponse.json({ error: "bad signature" }, { status: 400 }); }
+  catch { log.warn("stripe_bad_signature"); return NextResponse.json({ error: "bad signature" }, { status: 400 }); }
   if (await store.get(`evt:${ev.id}`)) return NextResponse.json({ ok: true, duplicate: true });   // idempotency
 
   if (ev.type === "checkout.session.completed") {
@@ -34,5 +35,6 @@ export async function POST(req: Request) {
     }
   }
   await store.set(`evt:${ev.id}`, 1, 7 * 86400);
+  log.info("stripe_event", { type: ev.type, id: ev.id });
   return NextResponse.json({ ok: true });
 }

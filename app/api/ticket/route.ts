@@ -1,40 +1,65 @@
 import { NextResponse } from "next/server";
-import { createHash } from "crypto";
+import { createHash, randomUUID } from "crypto";
 import { safeAuth as auth } from "@/auth";
 import { TIERS, CHARS_PER_PAGE } from "@/lib/plans";
 import { getEnt, tierOf, pagesLeft, consumePages } from "@/lib/entitlements";
 import { allow, reserveSpend, estimateCostUsd, signTicket } from "@/lib/limits";
+import { clientIp } from "@/lib/ip";
+import { verifyTurnstile } from "@/lib/turnstile";
+import { chunkText } from "@/lib/chunk";
+import { log } from "@/lib/log";
 
-// Step 1 of a generation: check identity, plan, rate limits, page quota and the global daily spend cap,
-// then hand back a 2-minute ticket bound to this exact text. Step 2: browser POSTs text + ticket to /api/generate (Python).
+const MAX_PDF_BYTES = 3_000_000;
+const err = (error: string, status: number) => NextResponse.json({ error }, { status });
+
+// Issues single-use tickets for the Python functions after checking identity, plan, Turnstile (if enabled),
+// rate limits, page quota and the global daily spend cap.
+//  {kind:"gen", text, card_type, turnstile?}  -> {mode:"deck", ticket} or {mode:"chunked", job, chunks:[{text,ticket}], assembleTicket}
+//  {kind:"extract", sha256, bytes}            -> {ticket}   (PDF upload, Full docs only)
 export async function POST(req: Request) {
-  const { text = "", card_type = "cloze" } = await req.json().catch(() => ({}));
-  const t = String(text).trim();
-  if (!process.env.ENGINE_TICKET_SECRET && process.env.VERCEL) return NextResponse.json({ error: "Generator not configured yet (ENGINE_TICKET_SECRET)." }, { status: 503 });
-  const ip = (req.headers.get("x-forwarded-for") || req.headers.get("x-real-ip") || "local").split(",")[0].trim();
+  if (!process.env.ENGINE_TICKET_SECRET && process.env.VERCEL) return err("Generator not configured yet (ENGINE_TICKET_SECRET).", 503);
+  const body = await req.json().catch(() => ({}));
+  const ip = clientIp(req.headers);
   const s = await auth(); const email = s?.user?.email?.toLowerCase();
   const ent = email ? await getEnt(email) : {};
   const tier = tierOf(ent); const lim = TIERS[tier];
   const who = email ? `u:${email}` : `ip:${ip}`;
 
-  if (t.length < 40) return NextResponse.json({ error: "Paste at least a few sentences of notes." }, { status: 400 });
-  if (t.length > lim.maxChars) return NextResponse.json({ error: tier === "free"
+  if (tier === "free" && !(await verifyTurnstile(body.turnstile, ip))) return err("Please complete the bot check and try again.", 403);
+
+  if (body.kind === "extract") {
+    if (tier !== "docs") return err("File upload is part of the Full docs plan.", 402);
+    if (!/^[0-9a-f]{64}$/.test(String(body.sha256)) || !(Number(body.bytes) > 0)) return err("Bad request", 400);
+    if (Number(body.bytes) > MAX_PDF_BYTES) return err("PDF too large (max 3 MB).", 413);
+    if (!(await allow(`${who}:x`, 30, 3600))) return err("Too many uploads. Try again in a bit.", 429);
+    return NextResponse.json({ ticket: signTicket({ kind: "extract", sha: body.sha256 }) });
+  }
+
+  const t = String(body.text ?? "").trim(); const card_type = String(body.card_type ?? "cloze");
+  if (t.length < 40) return err("Paste at least a few sentences of notes.", 400);
+  if (t.length > lim.maxChars) return err(tier === "free"
     ? `The free demo is capped at ${lim.maxChars.toLocaleString()} characters. Get a $1 day pass for longer notes.`
-    : `Your plan allows up to ${lim.maxChars.toLocaleString()} characters per deck.` }, { status: 413 });
-  if (!["cloze", "qa", ...(tier === "free" ? [] : ["both"])].includes(card_type)) return NextResponse.json({ error: "Unsupported card type" }, { status: 400 });
+    : `Your plan allows up to ${lim.maxChars.toLocaleString()} characters per deck.`, 413);
+  if (!["cloze", "qa", ...(tier === "free" ? [] : ["both"])].includes(card_type)) return err("Unsupported card type", 400);
 
   const ok = (await allow(`${who}:h`, lim.perHour, 3600)) && (await allow(`${who}:d`, lim.perDay, 86400))
     && (tier !== "free" || (await allow(`ip:${ip}:free-d`, TIERS.free.perDay, 86400)));
-  if (!ok) return NextResponse.json({ error: tier === "free" ? "Demo limit reached. Try again later, or grab a $1 day pass." : "Rate limit reached. Try again in a bit." }, { status: 429 });
+  if (!ok) return err(tier === "free" ? "Demo limit reached. Try again later, or grab a $1 day pass." : "Rate limit reached. Try again in a bit.", 429);
 
-  if (tier === "docs") {
-    const pages = Math.ceil(t.length / CHARS_PER_PAGE);
-    if ((await pagesLeft(email!, ent)) < pages) return NextResponse.json({ error: "Out of pages this period. Add a page pack on your account page." }, { status: 402 });
-    await consumePages(email!, ent, pages);
-  }
-  if (!(await reserveSpend(estimateCostUsd(t.length))))
-    return NextResponse.json({ error: "We're at today's capacity. Please try again tomorrow." }, { status: 503 });
+  const pages = Math.ceil(t.length / CHARS_PER_PAGE);
+  if (tier === "docs" && (await pagesLeft(email!, ent)) < pages) return err("Out of pages this period. Add a page pack on your account page.", 402);
+  if (!(await reserveSpend(estimateCostUsd(t.length)))) return err("We're at today's capacity. Please try again tomorrow.", 503);
+  if (tier === "docs") await consumePages(email!, ent, pages);
 
-  const sha = createHash("sha256").update(t).digest("hex");
-  return NextResponse.json({ ticket: signTicket({ sha, maxChars: lim.maxChars, cardTypes: [card_type] }), tier });
+  const sha = (x: string) => createHash("sha256").update(x).digest("hex");
+  const chunks = chunkText(t);
+  log.info("ticket", { tier, chars: t.length, chunks: chunks.length, pages: tier === "docs" ? pages : 0 });
+  if (chunks.length === 1)
+    return NextResponse.json({ mode: "deck", tier, ticket: signTicket({ sha: sha(t), maxChars: lim.maxChars, cardTypes: [card_type] }) });
+  const job = randomUUID();
+  return NextResponse.json({
+    mode: "chunked", tier, job,
+    chunks: chunks.map((c) => ({ text: c, ticket: signTicket({ sha: sha(c), maxChars: lim.maxChars, cardTypes: [card_type], job, ttlSec: 1800 }) })),
+    assembleTicket: signTicket({ kind: "assemble", job, maxCards: 5000, ttlSec: 3600 }),
+  });
 }

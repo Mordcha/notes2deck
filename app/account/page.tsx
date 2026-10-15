@@ -6,6 +6,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
   const s = await auth(); if (!s?.user?.email) redirect("/signin?next=/account");
   const sp = await searchParams; const e = await getEnt(s.user.email); const tier = tierOf(e);
   return <main><section><h1>Your account</h1>
+    {sp.checkout === "error" && <p className="error">We couldn&apos;t start checkout. Please try again in a minute.</p>}
     {sp.checkout === "success" && <p className="notice">Payment received. Your plan updates within a few seconds.</p>}
     <p>Signed in as <b>{s.user.email}</b></p>
     <p>Plan: <b>{tier === "docs" ? "Full docs" : tier === "paste" ? "Paste" : "Free demo"}</b>

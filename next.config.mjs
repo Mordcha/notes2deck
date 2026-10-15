@@ -1,8 +1,10 @@
-/** In dev, proxy /api/generate to the local Python server (scripts/dev_api.py). On Vercel, api/generate.py is served natively. */
+/** In dev (or LOCAL_PY_API=1 at build time), proxy the Python routes to scripts/dev_api.py on :8001.
+ *  On Vercel, api/generate.py and api/extract.py are served natively. */
+const local = process.env.NODE_ENV === "development" || process.env.LOCAL_PY_API === "1";
 const nextConfig = {
   async rewrites() {
-    return process.env.NODE_ENV === "development" || process.env.LOCAL_PY_API === "1"
-      ? [{ source: "/api/generate", destination: "http://127.0.0.1:8001/api/generate" }]
+    return local
+      ? ["/api/generate", "/api/extract"].map((p) => ({ source: p, destination: `http://127.0.0.1:8001${p}` }))
       : [];
   },
 };

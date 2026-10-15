@@ -10,8 +10,8 @@ export const metadata: Metadata = {
 };
 export default async function Try({ searchParams }: { searchParams: Promise<{ payments?: string }> }) {
   const sp = await searchParams;
-  const s = await auth(); const tier = s?.user?.email ? tierOf(await getEnt(s.user.email)) : "free"; const max = TIERS[tier].maxChars;
-  return <main><section><h1>Try Notes2Deck free</h1>
+  const s = await auth(); const tier = s?.user?.email ? tierOf(await getEnt(s.user.email)) : ("free" as const); const max = TIERS[tier].maxChars;
+  return <main><section><h1>{tier === "free" ? "Try Notes2Deck free" : "Make a deck"}</h1>
     {sp.payments && <p className="notice">Paid plans are launching soon. The free demo is open now.</p>}
-    <p className="muted">{tier === "free" ? "Free demo: paste" : "Your plan: paste"} up to {max.toLocaleString()} characters of notes. You get a preview and a downloadable .apkg.</p><TryForm maxChars={max} /></section></main>;
+    <p className="muted">{tier === "free" ? "Free demo: paste" : "Your plan: paste"} up to {max.toLocaleString()} characters of notes. You get a preview and a downloadable .apkg.</p><TryForm maxChars={max} tier={tier} /></section></main>;
 }

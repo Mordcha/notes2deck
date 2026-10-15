@@ -3,9 +3,14 @@ import { auth } from "@/auth";
 import { PLANS, PlanKey, priceId } from "@/lib/plans";
 import { stripe, baseUrl } from "@/lib/stripe";
 import { getEnt, tierOf, setCustomerEmail, updateEnt } from "@/lib/entitlements";
+import { log } from "@/lib/log";
 
 // POST form {plan} -> redirect to Stripe Checkout (test mode outside production).
 export async function POST(req: Request) {
+  try { return await checkout(req); }
+  catch (e) { log.error("checkout_failed", e); return NextResponse.redirect(new URL("/account?checkout=error", baseUrl()), 303); }
+}
+async function checkout(req: Request) {
   const plan = String((await req.formData()).get("plan")) as PlanKey;
   if (!PLANS[plan]) return NextResponse.json({ error: "Unknown plan" }, { status: 400 });
   const s = await auth(); const email = s?.user?.email;

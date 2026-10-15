@@ -1,51 +1,137 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type Card = { type: "cloze" | "qa"; text?: string; front?: string; back?: string; source: string };
+type Result = { cards: Card[]; finalCards: number; coverage: number | null; url: string; filename: string; duplicates?: number };
+type Tier = "free" | "paste" | "docs";
+declare global { interface Window { turnstile?: { render: (el: HTMLElement, o: object) => string; reset: (id?: string) => void } } }
+
 const EXAMPLE = `Cell membrane notes
 - fluid mosaic model proposed by Singer and Nicolson in 1972
 - selectively permeable: small nonpolar molecules (O2, CO2, N2) cross easily
 - ions + large polar molecules (glucose) can't cross w/o help
 - aquaporins = water channels, discovered by Peter Agre (Nobel Chem 2003)
 - Na+/K+ pump moves 3 Na+ out and 2 K+ in per ATP`;
+const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
 function cloze(t: string) {
   return t.split(/(\{\{c\d+::.*?\}\})/).map((p, i) => p.startsWith("{{") ? <mark key={i}>{p.replace(/^\{\{c\d+::/, "").replace(/(::[^}]*)?\}\}$/, "")}</mark> : p);
 }
+async function post<T>(url: string, body: unknown, tries = 2): Promise<T> {
+  for (let a = 1; ; a++) {
+    let r: Response;
+    try { r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); }
+    catch { if (a < tries) continue; throw new Error("Network error. Check your connection and try again."); }
+    const j = await r.json().catch(() => ({ error: r.status === 504 ? "The server took too long. Try a shorter text." : "Unexpected server response." }));
+    if (r.ok) return j as T;
+    if (r.status >= 500 && r.status !== 503 && a < tries) continue;
+    throw new Error(j.error || `Request failed (${r.status})`);
+  }
+}
+const toBlobUrl = (b64: string) => URL.createObjectURL(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], { type: "application/octet-stream" }));
+async function sha256Hex(buf: ArrayBuffer) {
+  return [...new Uint8Array(await crypto.subtle.digest("SHA-256", buf))].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+function b64(buf: ArrayBuffer) { let s = ""; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); }
 
-export default function TryForm({ maxChars: MAX = 1500 }: { maxChars?: number }) {
+export default function TryForm({ maxChars: MAX = 1500, tier = "free" }: { maxChars?: number; tier?: Tier }) {
   const [text, setText] = useState("");
   const [type, setType] = useState("cloze");
   const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState("");
+  const [progress, setProgress] = useState<[number, number] | null>(null);
   const [err, setErr] = useState("");
-  const [res, setRes] = useState<{ cards: Card[]; summary: { final_cards: number; coverage_pct: number }; url: string; filename: string } | null>(null);
+  const [res, setRes] = useState<Result | null>(null);
+  const [notionUrl, setNotionUrl] = useState("");
+  const tsBox = useRef<HTMLDivElement>(null); const tsId = useRef<string>(""); const tsToken = useRef<string>("");
+
+  useEffect(() => {
+    if (!SITE_KEY || tier !== "free") return;
+    const s = document.createElement("script");
+    s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"; s.async = true;
+    s.onload = () => { if (tsBox.current && window.turnstile) tsId.current = window.turnstile.render(tsBox.current, { sitekey: SITE_KEY, callback: (t: string) => { tsToken.current = t; } }); };
+    document.head.appendChild(s);
+  }, [tier]);
 
   async function go() {
-    setBusy(true); setErr(""); setRes(null);
+    setBusy(true); setErr(""); setRes(null); setProgress(null); setStatus("Checking your plan…");
     try {
       const body = { text: text.trim(), card_type: type };
-      const t = await fetch("/api/ticket", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-      const tj = await t.json();
-      if (!t.ok) throw new Error(tj.error || "Something went wrong");
-      const r = await fetch("/api/generate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, ticket: tj.ticket }) });
-      const j = await r.json();
-      if (!r.ok) throw new Error(j.error || "Something went wrong");
-      const bin = Uint8Array.from(atob(j.apkg_base64), (c) => c.charCodeAt(0));
-      setRes({ ...j, url: URL.createObjectURL(new Blob([bin], { type: "application/octet-stream" })) });
-    } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+      type T = { mode: "deck"; ticket: string } | { mode: "chunked"; job: string; chunks: { text: string; ticket: string }[]; assembleTicket: string };
+      const t = await post<T>("/api/ticket", { kind: "gen", ...body, turnstile: tsToken.current }, 1);
+      if (SITE_KEY && window.turnstile) { window.turnstile.reset(tsId.current); tsToken.current = ""; }
+      if (t.mode === "deck") {
+        setStatus("Writing your cards… (usually under a minute)");
+        const j = await post<{ cards: Card[]; summary: { final_cards: number; coverage_pct: number }; apkg_base64: string; filename: string }>("/api/generate", { ...body, mode: "deck", ticket: t.ticket });
+        setRes({ cards: j.cards, finalCards: j.summary.final_cards, coverage: j.summary.coverage_pct, url: toBlobUrl(j.apkg_base64), filename: j.filename });
+      } else {
+        const n = t.chunks.length; const all: Card[][] = new Array(n); let done = 0; let cov = 0;
+        setProgress([0, n]); setStatus(`Long document: processing ${n} sections…`);
+        let next = 0;
+        const worker = async () => {
+          while (next < n) {
+            const i = next++;
+            const j = await post<{ cards: Card[]; summary: { coverage_pct: number } }>("/api/generate", { text: t.chunks[i].text, card_type: type, mode: "cards", ticket: t.chunks[i].ticket });
+            all[i] = j.cards; cov += (j.summary.coverage_pct || 0) * t.chunks[i].text.length; setProgress([++done, n]);
+          }
+        };
+        await Promise.all([worker(), worker(), worker()]);
+        setStatus("Merging sections and removing duplicates…");
+        const merged = all.flat();
+        const a = await post<{ apkg_base64: string; filename: string; final_cards: number; duplicates_removed: number }>("/api/generate", { mode: "assemble", job: t.job, cards: merged, ticket: t.assembleTicket });
+        const totalLen = t.chunks.reduce((s, c) => s + c.text.length, 0);
+        setRes({ cards: merged.slice(0, 60), finalCards: a.final_cards, coverage: Math.round((cov / totalLen) * 10) / 10, url: toBlobUrl(a.apkg_base64), filename: a.filename, duplicates: a.duplicates_removed });
+      }
+    } catch (e) { setErr((e as Error).message); } finally { setBusy(false); setStatus(""); }
   }
 
+  async function onFile(f: File) {
+    setErr("");
+    if (/\.(txt|md|markdown)$/i.test(f.name) || f.type.startsWith("text/")) {
+      if (f.size > 1_000_000) return setErr("Text file too large (max 1 MB).");
+      const s = await f.text(); setText(s.slice(0, MAX)); if (s.length > MAX) setErr(`File trimmed to your plan's ${MAX.toLocaleString()} characters.`); return;
+    }
+    if (!/\.pdf$/i.test(f.name)) return setErr("Upload a .pdf, .txt or .md file.");
+    if (f.size > 3_000_000) return setErr("PDF too large (max 3 MB).");
+    setBusy(true); setStatus("Reading your PDF…");
+    try {
+      const buf = await f.arrayBuffer();
+      const tk = await post<{ ticket: string }>("/api/ticket", { kind: "extract", sha256: await sha256Hex(buf), bytes: f.size }, 1);
+      const j = await post<{ text: string; pdf_pages: number }>("/api/extract", { filename: f.name, data_base64: b64(buf), ticket: tk.ticket }, 1);
+      setText(j.text.slice(0, MAX));
+      if (j.text.length > MAX) setErr(`Extracted ${j.text.length.toLocaleString()} characters from ${j.pdf_pages} PDF pages; trimmed to ${MAX.toLocaleString()} per deck.`);
+    } catch (e) { setErr((e as Error).message); } finally { setBusy(false); setStatus(""); }
+  }
+
+  async function importNotion() {
+    setErr(""); setBusy(true); setStatus("Importing from Notion…");
+    try { const j = await post<{ title: string; text: string }>("/api/import/notion", { url: notionUrl }, 1); setText(j.text.slice(0, MAX)); if (j.text.length > MAX) setErr(`Page trimmed to ${MAX.toLocaleString()} characters.`); }
+    catch (e) { setErr((e as Error).message); } finally { setBusy(false); setStatus(""); }
+  }
+
+  const pages = Math.ceil(text.length / 3000);
   return <div className="try">
-    <textarea value={text} maxLength={MAX} onChange={(e) => setText(e.target.value)} placeholder="Paste your notes here…" rows={12} />
+    {tier === "docs" && <div className="imports">
+      <label className="btn ghost sm">Upload PDF / .txt / .md<input type="file" accept=".pdf,.txt,.md,.markdown,text/plain,text/markdown,application/pdf" hidden disabled={busy} onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} /></label>
+      <input className="input sm" placeholder="Public Notion page link (Share > Publish to web)" value={notionUrl} onChange={(e) => setNotionUrl(e.target.value)} />
+      <button className="btn ghost sm" disabled={busy || !notionUrl} onClick={importNotion}>Import</button>
+    </div>}
+    <textarea aria-label="Your notes" value={text} maxLength={MAX} onChange={(e) => setText(e.target.value)} placeholder="Paste your notes here…" rows={12} disabled={busy} />
     <div className="row">
-      <span className={text.length > MAX * 0.95 ? "warn" : "muted"}>{text.length} / {MAX}</span>
-      <button className="link" onClick={() => setText(EXAMPLE)}>Use example notes</button>
-      <select value={type} onChange={(e) => setType(e.target.value)}><option value="cloze">Cloze cards</option><option value="qa">Q/A cards</option></select>
-      <button className="btn" disabled={busy || text.trim().length < 40} onClick={go}>{busy ? "Generating… (up to a minute)" : "Make my deck"}</button>
+      <span className={text.length > MAX * 0.95 ? "warn" : "muted"}>{text.length.toLocaleString()} / {MAX.toLocaleString()}{tier === "docs" && text.length > 0 && ` · ${pages} page${pages > 1 ? "s" : ""}`}</span>
+      <button className="link" disabled={busy} onClick={() => setText(EXAMPLE)}>Use example notes</button>
+      <select aria-label="Card type" value={type} disabled={busy} onChange={(e) => setType(e.target.value)}><option value="cloze">Cloze cards</option><option value="qa">Q/A cards</option>{tier !== "free" && <option value="both">Both (beta)</option>}</select>
+      <button className="btn" disabled={busy || text.trim().length < 40} onClick={go}>{busy ? <><span className="spinner" aria-hidden /> Working…</> : "Make my deck"}</button>
     </div>
-    {err && <p className="error">{err}</p>}
+    {SITE_KEY && tier === "free" && <div ref={tsBox} className="turnstile" />}
+    {busy && status && <div className="loading" role="status" aria-live="polite"><span className="spinner" aria-hidden /> {status}
+      {progress && <div className="bar"><div style={{ width: `${(100 * progress[0]) / progress[1]}%` }} /></div>}
+      {progress && <span className="small"> {progress[0]} / {progress[1]} sections</span>}</div>}
+    {err && <p className="error" role="alert">{err}</p>}
     {res && <div className="result">
-      <p><b>{res.summary.final_cards} cards</b> · {res.summary.coverage_pct}% of your lines covered · <a className="btn sm" href={res.url} download={res.filename}>Download .apkg</a></p>
+      <p><b>{res.finalCards} cards</b>{res.coverage != null && <> · {res.coverage}% of your lines covered</>}{res.duplicates ? <> · {res.duplicates} duplicates removed</> : null} · <a className="btn sm" href={res.url} download={res.filename}>Download .apkg</a></p>
+      {res.cards.length < res.finalCards && <p className="small">Showing a preview of {res.cards.length} cards. The download has all of them.</p>}
+      {res.finalCards === 0 && <p className="warn">No cards could be made from this text. Try notes with concrete facts (definitions, names, numbers).</p>}
       <div className="cards">{res.cards.map((c, i) => <div className="card" key={i}>
         <div className="q">{c.type === "cloze" ? cloze(c.text || "") : <><b>Q:</b> {c.front}<br /><b>A:</b> {c.back}</>}</div>
         <div className="src">Source: “{c.source}”</div></div>)}</div>

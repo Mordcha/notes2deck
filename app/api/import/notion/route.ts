@@ -1,0 +1,26 @@
+import { NextResponse } from "next/server";
+import { safeAuth as auth } from "@/auth";
+import { getEnt, tierOf } from "@/lib/entitlements";
+import { allow } from "@/lib/limits";
+import { importPublicNotionPage } from "@/lib/notion";
+import { log } from "@/lib/log";
+
+// POST {url} -> {title, text}. Full docs only. Text is returned to the editor; pages are charged when generating.
+export async function POST(req: Request) {
+  const s = await auth(); const email = s?.user?.email?.toLowerCase();
+  if (!email || tierOf(await getEnt(email)) !== "docs") return NextResponse.json({ error: "Notion import is part of the Full docs plan." }, { status: 402 });
+  if (!(await allow(`u:${email}:notion`, 30, 3600))) return NextResponse.json({ error: "Too many imports. Try again in a bit." }, { status: 429 });
+  const { url = "" } = await req.json().catch(() => ({}));
+  try {
+    const r = await importPublicNotionPage(String(url));
+    if (r.text.length < 40) return NextResponse.json({ error: "That page has no text we can read." }, { status: 422 });
+    log.info("notion_import", { chars: r.text.length });
+    return NextResponse.json(r);
+  } catch (e) {
+    const m = (e as Error).message;
+    if (m !== "bad_url" && m !== "not_public") log.error("notion_import_failed", e);
+    return NextResponse.json({ error: m === "bad_url" ? "Paste a Notion page link (notion.so or notion.site)."
+      : m === "not_public" ? "We couldn't read that page. In Notion, use Share > Publish to web, then paste the link."
+      : "Notion didn't respond. Please try again." }, { status: m === "bad_url" ? 400 : 422 });
+  }
+}

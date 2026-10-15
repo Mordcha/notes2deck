@@ -1,3 +1,6 @@
 {
-  "functions": { "api/generate.py": { "maxDuration": 300, "includeFiles": "api/_engine/**" } }
+  "functions": {
+    "api/generate.py": { "maxDuration": 300, "includeFiles": "api/{_engine,_shared}/**" },
+    "api/extract.py": { "maxDuration": 60, "includeFiles": "api/_shared/**" }
+  }
 }
