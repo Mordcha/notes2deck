@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Notes2Deck prototype v4: notes -> atomic, source-anchored Anki cards -> .apkg.
+"""Notes2Deck prototype v5: notes -> atomic, source-anchored Anki cards -> .apkg.
 Usage: python3 ankigen.py -i notes.txt -o deck.apkg [--card-type cloze (default)|qa|both (beta)] [--deck NAME] [--json-out report.json]
 Needs XAI_API_KEY (default model grok-4.20-0309-non-reasoning). --stub runs without an LLM (heuristic, no AI)."""
 import argparse, json, os, re, sys, hashlib, urllib.request
@@ -21,9 +21,9 @@ Rules:
 1. Exactly ONE fact per card. Never ask for two items. If a sentence lists 3 items, make 3 cards (one per item), each with its own context.
 2. Q/A answers are a short phrase (ideally 1-5 words), never a full sentence, never a list, never joined with "and".
 3. Cloze: exactly ONE deletion. Paired/compound names (Singer and Nicolson, Watson and Crick) and numeric ranges (20-25%, 674-678) are ONE answer and need no flag ({{{{c1::...}}}}). Only if items are truly inseparable (e.g. "3 Na+ out, 2 K+ in" ratio) may one deletion hold them; then add "inseparable": true.
-4. No trivial cards (answer obvious from the question, yes/no, or restating the term). Cloze targets must be informative: never blank a generic noun (membrane, cell, process, thing) or a bare unit. Table-cell sentences ("In X, Y is Z.") become one card each naming only that row and column, e.g. "In oligopoly, barriers to entry are {{{{c1::High}}}}"; skip a cell only if its value is truly uninformative.
+4. No trivial cards (answer obvious from the question, yes/no, or restating the term). Cloze targets must be informative: never blank a generic noun (membrane, cell, process, thing) or a bare unit. Table-cell sentences ("In X, Y is Z.") become one card each naming only that row and column, e.g. "In an oligopoly, barriers to entry are {{{{c1::high}}}}"; write them as natural sentences (expand headers like "# Firms" -> "number of firms", "LR" -> "long-run"; "LR profit is Can be positive" -> "long-run profit {{{{c1::can be positive}}}}"; "Product is Either" -> "the product can be {{{{c1::either}}}} identical or differentiated"); skip a cell only if its value is truly uninformative.
 5. "source" must be copied VERBATIM from the notes: the single sentence, bullet, or table row the fact comes from (for a nested bullet, cite the nested bullet itself, not its parent).
-6. Use only facts stated in the notes. Card text (cloze text, front, back) must be clean, fully written English: fix typos, expand shorthand (w/ -> with, aa's -> amino acids, thru -> through, btwn -> between, bc -> because, conc -> concentration, ex: -> for example, -> -> leads to/so, ~ -> about), add the missing context, and stay faithful to the source. Only "source" stays verbatim. The hidden answer itself (cloze deletion / Q&A back) must use the source's own terms, symbols and abbreviations (e.g. keep "MR = MC", "%ΔQs / %ΔP", "minimum ATC"), so it can be checked against the source. Skip TODOs, admin/exam logistics, and crossed-out (~~text~~) claims.
+6. WRITE CLEAN PROSE ON THE FIRST PASS (cards are checked and rejected otherwise): every card is a complete sentence starting with a capital letter (if it opens with a deletion, the deleted word starts with a capital), no arrows, no "+" meaning "and", no note abbreviations anywhere, including inside the deletion. Use normal punctuation (keep commas in lists and between clauses). Formulas stay as formulas ("MR = MC", "PED = %ΔQd / %ΔP"); only replace "=" when the notes use it to mean "is". Use only facts stated in the notes. Card text (cloze text, front, back) must be clean, fully written English: fix typos, expand shorthand (w/ -> with, aa's -> amino acids, thru -> through, btwn -> between, bc -> because, conc -> concentration, ex: -> for example, -> -> leads to/so, ~ -> about), add the missing context, and stay faithful to the source. Only "source" stays verbatim. The hidden answer must use the SOURCE'S OWN WORDS (do not paraphrase it: keep "O2", "needs energy", "10^8 ions/sec"); only fix typos and expand pure note abbreviations inside it (conc -> concentration, aa's -> amino acids, w/ -> with). Keep technical symbols and formulas exactly (e.g. "MR = MC", "%ΔQs / %ΔP", "Na+"). Every cloze "text" MUST contain the {{{{c1::...}}}} markup around the answer. Skip TODOs, admin/exam logistics, and crossed-out (~~text~~) claims.
 7. Cover every fact in the notes. No duplicate cards.
 8. Keep cloze context short: for long prose sentences keep only the clause that gives the deleted fact its meaning (aim for under 20 words).
 Return ONLY JSON: {{"cards":[...]}}
@@ -37,22 +37,29 @@ Return ONLY JSON: {{"cards":[...]}}
 CARDS:
 """
 
-def llm(prompt, model):
+def llm_raw(prompt, model):
     key = os.environ.get("XAI_API_KEY")
-    body = {"model": model, "messages": [{"role": "user", "content": prompt}], "response_format": {"type": "json_object"}}
+    body = {"model": model, "messages": [{"role": "user", "content": prompt}], "response_format": {"type": "json_object"},
+            "temperature": 0, "seed": 7}
     req = urllib.request.Request("https://api.x.ai/v1/chat/completions", json.dumps(body).encode(),
                                  {"Authorization": "Bearer " + key, "Content-Type": "application/json"})
-    r = json.load(urllib.request.urlopen(req, timeout=300)); u = r["usage"]
+    for attempt in range(3):   # retry transient API / network errors
+        try: r = json.load(urllib.request.urlopen(req, timeout=300)); break
+        except Exception:
+            if attempt == 2: raise
+            import time; time.sleep(2 * (attempt + 1))
+    u = r["usage"]
     rt = (u.get("completion_tokens_details") or {}).get("reasoning_tokens", 0) or 0
     USAGE["in"] += u["prompt_tokens"]; USAGE["out"] += u["completion_tokens"] + rt; USAGE["reasoning"] += rt; USAGE["calls"] += 1
     raw = re.sub(r"^```(json)?|```$", "", r["choices"][0]["message"]["content"].strip()).strip()
-    return json.loads(raw).get("cards", [])
+    return json.loads(raw)
+def llm(prompt, model): return llm_raw(prompt, model).get("cards", [])
 
 # ---------- text helpers ----------
 STOP = set("defined define definition called known refers refer considered calculated calculate states state means mean describes described example examples such typically usually often generally period time also because due a an the of in on at to for from by with and or is are was were be been it its this that these those as which who what when where how why does do did into than then there their they he she his her not no can".split())
 SHORT = [(r"\bw/o\b", "without"), (r"\bw/", "with "), (r"\baa'?s\b", "amino acids"), (r"\bthru\b", "through"), (r"\bbtwn\b", "between"),
          (r"\bbc\b", "because"), (r"\bconc\b", "concentration"), (r"\besp\b", "especially"), (r"\btemp\b", "temperature"),
-         (r"\bex:", "for example"), (r"->|→", " leads to "), (r"~", " about "), (r"\bchem\b", "chemistry"), (r"\bLR\b", "long run"), (r"#\s*", "number of "), (r"\bcomp\b", "competition"), (r"%\s*Δ|% change in", " percent change "), (r"Δ", " change "), (r"≥", " at least "), (r"≤", " at most "), (r"=", " equals "), (r"<", " less than "), (r">", " greater than ")]
+         (r"\bex:", "for example"), (r"->|→", " leads to "), (r"~", " about "), (r"\bchem\b", "chemistry"), (r"\bLR\b", "long run"), (r"/\s*sec\b", " per second"), (r"#\s*", "number of "), (r"\bcomp\b", "competition"), (r"%\s*Δ|% change in", " percent change "), (r"Δ", " change "), (r"≥", " at least "), (r"≤", " at most "), (r"=", " equals "), (r"<", " less than "), (r">", " greater than ")]
 def canon(t):
     t = (t or "")
     for a, b in SHORT: t = re.sub(a, b, t, flags=re.I)
@@ -147,6 +154,8 @@ def multipart(c):
         if len(a.split()) > 7: return "full_sentence_answer"
         if re.search(r"\bor\b|\(\d{3,4}\)", a) or re.search(r"\band (in )?(what|which) (year|date)", c.get("front", ""), re.I): return "multi_item_answer"
     if PAIR.fullmatch(a.strip()) or RANGE.fullmatch(a.strip()): return None
+    pm = re.fullmatch(r"([^()]+)\(\s*([^()\d]{1,30})\)([^()]*)", a.strip())   # "X (synonym/abbreviation)" is one answer
+    if c.get("type") == "cloze" and pm and len(pm.group(2).split()) <= 3 and not re.search(r"\bor\b|\s\+\s|,", a): return None
     if c.get("type") == "cloze" and re.search(r"\bor\b|\s\+\s|\(.*\)", a): return "multi_item_answer"
     if re.search(r"\band\b|;|,(?!\d)|\n|\b\d\)", a): return "multi_item_answer"
     if c.get("type") == "cloze" and (norm(a) in WEAK or re.fullmatch(r"(nm|mv|mm|kg|g|ml|percent|%|ions sec|per second)", norm(a) or "x")): return "weak_target"
@@ -220,6 +229,10 @@ def run(text, card_type="cloze", model=MODEL, stub=False):
         raw += stub_cards(ch, card_type) if stub else llm(PROMPT.format(type_rule=rule) + ch, model)
     rep = {"generated": len(raw), "flagged_multipart": 0, "split_into": 0, "dropped": [], "duplicates_removed": []}
     good, flagged = [], []
+    rep["auto_marked"] = 0
+    for c in raw:   # model sometimes omits {{c1::}} but gives "answer": insert it locally (no extra call)
+        if c.get("type") == "cloze" and not deletions(c) and c.get("answer") and c["answer"] in c.get("text", ""):
+            c["text"] = c["text"].replace(c["answer"], "{{c1::%s}}" % c["answer"], 1); rep["auto_marked"] += 1
     for c in raw:
         if card_type != "both" and c.get("type") != card_type:
             rep["dropped"].append({**c, "_reason": "wrong_type"}); continue
@@ -244,7 +257,9 @@ def run(text, card_type="cloze", model=MODEL, stub=False):
         else: c["_unit"] = i; valid.append(c)
     kept, removed = dedupe(valid)
     rep["duplicates_removed"] = removed
-    if not stub: kept = cleanup(kept, units, meta, model, rep)
+    if not stub:
+        kept = cleanup(kept, units, meta, model, rep)
+        kept = merge_semantic(kept, model, rep)
     rep["shorthand_left"] = [c for c in kept if re.search(r"\bw/|\baa'?s\b|\bthru\b|\bbtwn\b|\bbc\b|\bconc\b|->|\besp\b|\bex:", c.get("text", "") + c.get("front", "") + c.get("back", ""))]
     covered = {c["_unit"] for c in kept}
     rep.update(kept=kept, units=len(units), coverage_pct=round(100 * len(covered) / max(len(units), 1), 1),
@@ -257,19 +272,23 @@ CLEAN_PROMPT = """Rewrite each flashcard's visible text into clean, fully writte
 - lowercase_start: start with a capital letter and make it a proper sentence.
 - table_phrasing: it came from a table cell; write a natural sentence naming only that row and that column, e.g. "In an oligopoly, barriers to entry are {{c1::High}}." (expand header shorthand like "# Firms" -> "the number of firms", "LR" -> "long-run").
 - too_long: trim the cloze sentence to the clause that gives the deleted fact its meaning (under 20 words).
-Keep exactly the same fact and the same cloze deletion content ({{c1::...}} text unchanged), keep "source" verbatim, keep the same "type". Return ONLY JSON {"cards":[...]} with the cards in the same order.
+- table_phrasing: natural sentence naming row and column; awkward values become natural ("long-run profit {{c1::can be positive}}", "the product can be {{c1::either}} identical or differentiated").
+Keep exactly the same fact and the same cloze deletion meaning: you MAY expand shorthand or fix case inside the deletion (conc -> concentration, aa's -> amino acids), but keep technical symbols/formulas exactly, keep "source" verbatim, keep the same "type". Return ONLY JSON {"cards":[...]} with the cards in the same order.
 
 CARDS:
 """
 def visible(c):
     return re.sub(r"\{\{c\d+::.*?\}\}", "", c.get("text", "")) if c.get("type") == "cloze" else c.get("front", "") + " " + c.get("back", "")
 def cleanup_problems(c):
-    p, v, t = [], visible(c), (c.get("text") or c.get("front") or "").strip()
-    if SHORTHAND.search(v) or re.search(r"(?<![<>!=])=(?!=)", v): p.append("shorthand")
-    if t[:1].islower(): p.append("lowercase_start")
+    p, t = [], (c.get("text") or c.get("front") or "").strip()
+    v = visible(c) + " " + " ".join(deletions(c))  # shorthand anywhere, incl. answers
+    t0 = re.sub(r"^\{\{c\d+::", "", t)
+    if SHORTHAND.search(v) or re.search(r"(?<![<>!=])=(?!=)", visible(c)): p.append("shorthand")
+    if t0[:1].islower(): p.append("lowercase_start")
     if c.get("type") == "cloze" and len(t.split()) > 25: p.append("too_long")
     if re.search(r"\s\+\s", v): p.append("shorthand")
-    if c.get("_table") or re.match(r"(?:-\s*)?In [^,]+, .+ is ", c.get("source", "")): p.append("table_phrasing")
+    if re.match(r"(?:-\s*)?In [^,]+, .+ is ", c.get("source", "")) and re.search(r"#|\bLR\b|\bcomp\b|\b(?:is|are) \{\{c\d+::[A-Z][a-z]|\b(?:is|are) (?:\{\{c\d+::)?(?:Can|Either)\b", t):
+        p.append("table_phrasing")
     return p
 
 def cleanup(kept, units, meta, model, rep):
@@ -282,12 +301,43 @@ def cleanup(kept, units, meta, model, rep):
     if len(out) != len(todo): rep["cleanup_note"] = f"model returned {len(out)} of {len(todo)} cards; unmatched cards left unchanged"
     for (i, _), new in zip(todo, out):
         new.setdefault("source", kept[i]["source"]); new.setdefault("type", kept[i]["type"])
-        same = norm(answer_of(new)) == norm(answer_of(kept[i]))
+        same = SequenceMatcher(None, norm(canon(answer_of(new))), norm(canon(answer_of(kept[i])))).ratio() >= 0.7
         u, why = check(new, units, meta)
         if same and not why and not multipart(new):
             new["_unit"] = u; kept[i] = new; rep["cleanup_applied"] += 1
         else: rep["cleanup_rejected"] += 1   # keep original card
     return kept
+
+MERGE_PROMPT = """Below are flashcards (id: text). Find groups of cards that test the SAME fact (same answer for the same question, even if worded differently, e.g. "may {{c1::lyse}} (burst)" and "may lyse ({{c1::burst}})", or "very fast" vs "up to 10^8 ions/sec" for the same property). Cards that test DIFFERENT facts from the same sentence are NOT duplicates. For each group return the ids and the single best-worded id to keep.
+Return ONLY JSON {"groups":[{"ids":[..],"keep":id}]} (empty list if none).
+
+CARDS:
+"""
+def merge_semantic(kept, model, rep):
+    rep["merged_removed"] = []
+    if len(kept) < 2: return kept
+    lines = "\n".join(f"{i}: {c.get('text') or c.get('front', '') + ' -> ' + c.get('back', '')}" for i, c in enumerate(kept))
+    try: groups = llm_raw(MERGE_PROMPT + lines, model).get("groups", [])
+    except Exception as e: rep["merge_error"] = str(e); return kept
+    drop = set()
+    for g in groups:
+        ids = [i for i in g.get("ids", []) if isinstance(i, int) and 0 <= i < len(kept)]
+        k = g.get("keep")
+        if k not in ids or len(ids) < 2: continue
+        ka, kv = norm(canon(answer_of(kept[k]))), norm(canon(kept[k].get("text") or kept[k].get("front", "")))
+        for i in ids:
+            if i == k: continue
+            a, v = norm(canon(answer_of(kept[i]))), norm(canon(kept[i].get("text") or kept[i].get("front", "")))
+            # guard: only merge if the answers overlap
+            # (a swapped-blank rule was tried and wrongly merged distinct list items, e.g. economic/cultural/military)
+            if a and ka and (a in ka or ka in a or SequenceMatcher(None, a, ka).ratio() > 0.85):
+                drop.add(i)
+    out = [c for i, c in enumerate(kept) if i not in drop]
+    covered = {c["_unit"] for c in out}
+    for i in sorted(drop):   # safety: never leave a source line uncovered
+        if kept[i]["_unit"] not in covered: out.append(kept[i]); covered.add(kept[i]["_unit"])
+        else: rep["merged_removed"].append(kept[i])
+    return out
 
 def sid(s): return int(hashlib.sha1(s.encode()).hexdigest()[:8], 16)
 QA = genanki.Model(sid("notes2deck-qa"), "Notes2Deck QA", fields=[{"name": "Front"}, {"name": "Back"}, {"name": "Source"}],
@@ -322,7 +372,7 @@ def generate_deck(text, card_type="cloze", out_path=None, deck_name="Notes2Deck"
         "generated": rep["generated"], "flagged_multipart": rep["flagged_multipart"], "flag_reasons": rep["flag_reasons"],
         "split_into": rep["split_into"], "dropped": len(rep["dropped"]), "drop_reasons": reasons,
         "duplicates_removed": len(rep["duplicates_removed"]), "cleanup_requested": rep.get("cleanup_requested", 0),
-        "cleanup_applied": rep.get("cleanup_applied", 0), "cleanup_rejected": rep.get("cleanup_rejected", 0),
+        "cleanup_applied": rep.get("cleanup_applied", 0), "cleanup_rejected": rep.get("cleanup_rejected", 0), "merged_removed": len(rep.get("merged_removed", [])), "auto_marked": rep.get("auto_marked", 0),
         "final_cards": len(rep["kept"]), "coverage_pct": rep["coverage_pct"], "source_units": rep["units"],
         "shorthand_or_lowercase_left": sum(1 for c in rep["kept"] if set(cleanup_problems(c)) & {"shorthand", "lowercase_start"}),
         "tokens_in": USAGE["in"], "tokens_out": USAGE["out"], "reasoning_tokens": USAGE["reasoning"],
