@@ -3,6 +3,10 @@ import assert from "node:assert/strict";
 import { chunkText } from "../lib/chunk";
 import { blocksToText, notionPageId } from "../lib/notion";
 import { clientIp } from "../lib/ip";
+import { DOCS_PAGES_PER_MONTH } from "../lib/plans";
+import { getEnt, updateEnt, pagesLeft, consumePages } from "../lib/entitlements";
+import { openDocsJob, markJobAssembled, refundStaleJobs, sweepStaleJobs, ASSEMBLE_WINDOW_MS } from "../lib/jobs";
+import { visibleHealth } from "../lib/health";
 
 // chunking: no chunk over max, nothing lost, lines never split
 const doc = Array.from({ length: 400 }, (_, i) => `- fact number ${i} is about topic ${i % 7}.` + (i % 10 === 9 ? "\n" : "")).join("\n");
@@ -36,4 +40,84 @@ assert.match(txt, /1\. first\n2\. second/); assert.match(txt, /\| Market \| Barr
 assert.equal(clientIp(new Headers({ "x-real-ip": "1.2.3.4", "x-forwarded-for": "9.9.9.9" })), "1.2.3.4");
 assert.equal(clientIp(new Headers({ "x-forwarded-for": "5.6.7.8, 10.0.0.1" })), "5.6.7.8");
 assert.equal(clientIp(new Headers({ "x-forwarded-for": "<script>" })), "unknown");
+
+async function main() {
+// Full docs: pages come back only if the job is still open an hour after the first ticket.
+const docsSub = () => ({ id: "sub_test", plan: "docs_month" as const, status: "active", periodEnd: Date.now() + 30 * 86400000, periodStart: Date.now() - 86400000 });
+async function seedDocs(email: string, pack = 0) {
+  await updateEnt(email, () => ({ sub: docsSub(), packPages: pack }));
+}
+{
+  const email = "hold@example.com";
+  await seedDocs(email);
+  const ent = await getEnt(email);
+  const left = await pagesLeft(email, ent);
+  const split = await consumePages(email, ent, 4);
+  const started = 1_800_000_000_000;
+  await openDocsJob(email, "hold-job", 4, split, started);
+  assert.equal(await refundStaleJobs(email, started + ASSEMBLE_WINDOW_MS - 1), 0);
+  assert.equal(await pagesLeft(email, await getEnt(email)), left - 4);
+  assert.equal(await markJobAssembled(email, "hold-job"), true);
+}
+{
+  const email = "late@example.com";
+  await seedDocs(email, 10);
+  const ent = await getEnt(email);
+  await consumePages(email, ent, DOCS_PAGES_PER_MONTH - 1);
+  const mid = await getEnt(email);
+  const left = await pagesLeft(email, mid);
+  const split = await consumePages(email, mid, 4);
+  assert.equal(split.fromMonthly, 1);
+  assert.equal(split.fromPack, 3);
+  const started = 1_800_000_000_000;
+  await openDocsJob(email, "late-job", 4, split, started);
+  assert.equal(await refundStaleJobs(email, started + ASSEMBLE_WINDOW_MS), 4);
+  assert.equal(await pagesLeft(email, await getEnt(email)), left);
+  assert.equal((await getEnt(email)).packPages, 10);
+  assert.equal(await refundStaleJobs(email, started + ASSEMBLE_WINDOW_MS + 10_000), 0);
+}
+{
+  const email = "done@example.com";
+  await seedDocs(email);
+  const ent = await getEnt(email);
+  const left = await pagesLeft(email, ent);
+  const split = await consumePages(email, ent, 2);
+  const started = 1_800_000_000_000;
+  await openDocsJob(email, "done-job", 2, split, started);
+  assert.equal(await markJobAssembled("other@example.com", "done-job"), false);
+  assert.equal(await markJobAssembled(email, "missing"), false);
+  assert.equal(await markJobAssembled(email, "done-job"), true);
+  assert.equal(await refundStaleJobs(email, started + ASSEMBLE_WINDOW_MS + 1), 0);
+  assert.equal(await pagesLeft(email, await getEnt(email)), left - 2);
+}
+{
+  const a = "sweep-a@example.com"; const b = "sweep-b@example.com";
+  await seedDocs(a); await seedDocs(b);
+  const ea = await getEnt(a); const eb = await getEnt(b);
+  const leftA = await pagesLeft(a, ea); const leftB = await pagesLeft(b, eb);
+  const sa = await consumePages(a, ea, 6); const sb = await consumePages(b, eb, 2);
+  const t0 = 1_800_000_000_000;
+  await openDocsJob(a, "sweep-old", 6, sa, t0);
+  await openDocsJob(b, "sweep-new", 2, sb, t0 + ASSEMBLE_WINDOW_MS);
+  assert.equal(await sweepStaleJobs(t0 + ASSEMBLE_WINDOW_MS + 5), 6);
+  assert.equal(await pagesLeft(a, await getEnt(a)), leftA);
+  assert.equal(await pagesLeft(b, await getEnt(b)), leftB - 2);
+}
+
+// /api/health config is hidden unless the HEALTH_TOKEN header matches.
+{
+  const sample = { ok: true, config: { stripe: true } };
+  const prev = process.env.HEALTH_TOKEN;
+  process.env.HEALTH_TOKEN = "health-token-test";
+  assert.equal("config" in visibleHealth(sample, null), false);
+  assert.equal("config" in visibleHealth(sample, ""), false);
+  assert.equal("config" in visibleHealth(sample, "nope"), false);
+  assert.equal((visibleHealth(sample, "health-token-test") as typeof sample).config.stripe, true);
+  process.env.HEALTH_TOKEN = "";
+  assert.equal("config" in visibleHealth(sample, "health-token-test"), false);
+  if (prev === undefined) delete process.env.HEALTH_TOKEN; else process.env.HEALTH_TOKEN = prev;
+}
+
 console.log("unit tests passed");
+}
+main().catch((e) => { console.error(e); process.exit(1); });

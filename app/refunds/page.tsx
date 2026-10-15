@@ -6,7 +6,7 @@ export default function Refunds() {
       <li><b>Day pass ($1):</b> [refundable within 24 hours if no deck was generated / not refundable].</li>
       <li><b>Monthly plans:</b> cancel anytime from your account page; you keep access until the end of the paid period. [Pro-rated refunds: yes/no.]</li>
       <li><b>Page packs:</b> [refundable within N days if unused].</li>
-      <li><b>Failed generations</b> do not use your page allowance. [Confirm implementation before publishing.]</li>
+      <li><b>Full docs jobs:</b> if a job is not assembled within 1 hour of its first ticket, the pages deducted for that job are returned to your allowance automatically.</li>
     </ul>
     <p>To request a refund, email {CONTACT} with the email address on your account.</p></section></main>;
 }

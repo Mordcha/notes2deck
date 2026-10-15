@@ -22,16 +22,30 @@ export function tierOf(e: Ent): Tier {
 }
 
 // Docs-tier page accounting: monthly allowance first, then purchased packs.
-const usageKey = (email: string, e: Ent) => `pages:${email.toLowerCase()}:${activeSub(e)?.periodStart ?? "none"}`;
+export type PageSplit = { fromMonthly: number; fromPack: number; periodStart?: number };
+const pagesKey = (email: string, periodStart?: number) => `pages:${email.toLowerCase()}:${periodStart ?? "none"}`;
+const usageKey = (email: string, e: Ent) => pagesKey(email, activeSub(e)?.periodStart);
 export async function pagesLeft(email: string, e: Ent) {
   const used = Number((await store.get(usageKey(email, e))) || 0);
   return Math.max(0, DOCS_PAGES_PER_MONTH - used) + (e.packPages || 0);
 }
-export async function consumePages(email: string, e: Ent, pages: number) {
-  const k = usageKey(email, e);
+export async function consumePages(email: string, e: Ent, pages: number): Promise<PageSplit> {
+  const periodStart = activeSub(e)?.periodStart;
+  const k = pagesKey(email, periodStart);
   const used = Number((await store.get(k)) || 0);
   const fromMonthly = Math.min(pages, Math.max(0, DOCS_PAGES_PER_MONTH - used));
   await store.incrby(k, fromMonthly, 40 * 86400);
   const fromPack = pages - fromMonthly;
   if (fromPack > 0) await updateEnt(email, (x) => ({ ...x, packPages: Math.max(0, (x.packPages || 0) - fromPack) }));
+  return { fromMonthly, fromPack, periodStart };
+}
+// Reverse a previous consumePages split. Monthly pages go back to the same billing period they came from.
+export async function restorePages(email: string, split: PageSplit) {
+  if (split.fromMonthly > 0) {
+    const k = pagesKey(email, split.periodStart);
+    const used = Number((await store.get(k)) || 0);
+    const give = Math.min(split.fromMonthly, Math.max(0, used));
+    if (give > 0) await store.incrby(k, -give, 40 * 86400);
+  }
+  if (split.fromPack > 0) await updateEnt(email, (x) => ({ ...x, packPages: (x.packPages || 0) + split.fromPack }));
 }

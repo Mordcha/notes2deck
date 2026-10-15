@@ -20,3 +20,11 @@ export async function health() {
   return { ok: storeOk && engineOk !== false, time: new Date().toISOString(), store: { kind: storeKind, ok: storeOk }, engine: { ok: engineOk }, config: cfg,
     version: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) || "local" };
 }
+
+// Config stays hidden unless HEALTH_TOKEN is set and the HEALTH_TOKEN header matches it exactly.
+export function visibleHealth<T extends { config: unknown }>(h: T, presented: string | null) {
+  const token = process.env.HEALTH_TOKEN || "";
+  if (token && presented === token) return h;
+  const { config: _config, ...pub } = h;
+  return pub;
+}

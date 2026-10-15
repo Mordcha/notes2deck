@@ -2,29 +2,39 @@ import { NextResponse } from "next/server";
 import { createHash, randomUUID } from "crypto";
 import { safeAuth as auth } from "@/auth";
 import { TIERS, CHARS_PER_PAGE } from "@/lib/plans";
-import { getEnt, tierOf, pagesLeft, consumePages } from "@/lib/entitlements";
+import { getEnt, tierOf, pagesLeft, consumePages, restorePages } from "@/lib/entitlements";
 import { allow, reserveSpend, estimateCostUsd, signTicket } from "@/lib/limits";
 import { clientIp } from "@/lib/ip";
 import { verifyTurnstile } from "@/lib/turnstile";
 import { chunkText } from "@/lib/chunk";
 import { log } from "@/lib/log";
+import { openDocsJob, markJobAssembled, refundStaleJobs } from "@/lib/jobs";
 
 const MAX_PDF_BYTES = 3_000_000;
 const err = (error: string, status: number) => NextResponse.json({ error }, { status });
 
 // Issues single-use tickets for the Python functions after checking identity, plan, Turnstile (if enabled),
 // rate limits, page quota and the global daily spend cap.
-//  {kind:"gen", text, card_type, turnstile?}  -> {mode:"deck", ticket} or {mode:"chunked", job, chunks:[{text,ticket}], assembleTicket}
+//  {kind:"gen", text, card_type, turnstile?}  -> {mode:"deck", ticket, job?} or {mode:"chunked", job, chunks:[{text,ticket}], assembleTicket}
 //  {kind:"extract", sha256, bytes}            -> {ticket}   (PDF upload, Full docs only)
+//  {kind:"assembled", job}                     -> {ok:true}  (Full docs finished; keeps the page charge)
 export async function POST(req: Request) {
   if (!process.env.ENGINE_TICKET_SECRET && process.env.VERCEL) return err("Generator not configured yet (ENGINE_TICKET_SECRET).", 503);
   const body = await req.json().catch(() => ({}));
   const ip = clientIp(req.headers);
   const s = await auth(); const email = s?.user?.email?.toLowerCase();
+  if (email) await refundStaleJobs(email);
   const ent = email ? await getEnt(email) : {};
   const tier = tierOf(ent); const lim = TIERS[tier];
   const who = email ? `u:${email}` : `ip:${ip}`;
 
+  if (body.kind === "assembled") {
+    if (!email) return err("Sign in required.", 401);
+    if (!(await markJobAssembled(email, String(body.job ?? "")))) return err("Unknown job.", 404);
+    return NextResponse.json({ ok: true });
+  }
+
+  // Bot check is free-tier only. Paid plans are signed in and rate-limited per account.
   if (tier === "free" && !(await verifyTurnstile(body.turnstile, ip))) return err("Please complete the bot check and try again.", 403);
 
   if (body.kind === "extract") {
@@ -49,17 +59,22 @@ export async function POST(req: Request) {
   const pages = Math.ceil(t.length / CHARS_PER_PAGE);
   if (tier === "docs" && (await pagesLeft(email!, ent)) < pages) return err("Out of pages this period. Add a page pack on your account page.", 402);
   if (!(await reserveSpend(estimateCostUsd(t.length)))) return err("We're at today's capacity. Please try again tomorrow.", 503);
-  if (tier === "docs") await consumePages(email!, ent, pages);
+  const split = tier === "docs" ? await consumePages(email!, ent, pages) : undefined;
 
   const sha = (x: string) => createHash("sha256").update(x).digest("hex");
   const chunks = chunkText(t);
-  log.info("ticket", { tier, chars: t.length, chunks: chunks.length, pages: tier === "docs" ? pages : 0 });
+  const job = chunks.length > 1 || split ? randomUUID() : undefined;
+  if (split && job) {
+    try { await openDocsJob(email!, job, pages, split); }
+    catch (e) { await restorePages(email!, split); throw e; }
+  }
+  log.info("ticket", { tier, chars: t.length, chunks: chunks.length, pages: split ? pages : 0, job });
+  const ticketFor = (text: string, ttlSec?: number) => signTicket({ sha: sha(text), maxChars: lim.maxChars, cardTypes: [card_type], ...(job ? { job } : {}), ...(ttlSec ? { ttlSec } : {}) });
   if (chunks.length === 1)
-    return NextResponse.json({ mode: "deck", tier, ticket: signTicket({ sha: sha(t), maxChars: lim.maxChars, cardTypes: [card_type] }) });
-  const job = randomUUID();
+    return NextResponse.json({ mode: "deck", tier, ...(job ? { job } : {}), ticket: ticketFor(t) });
   return NextResponse.json({
     mode: "chunked", tier, job,
-    chunks: chunks.map((c) => ({ text: c, ticket: signTicket({ sha: sha(c), maxChars: lim.maxChars, cardTypes: [card_type], job, ttlSec: 1800 }) })),
+    chunks: chunks.map((c) => ({ text: c, ticket: ticketFor(c, 1800) })),
     assembleTicket: signTicket({ kind: "assemble", job, maxCards: 5000, ttlSec: 3600 }),
   });
 }

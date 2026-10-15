@@ -1,10 +1,13 @@
 import { redirect } from "next/navigation";
 import { auth, signOut } from "@/auth";
 import { getEnt, tierOf, pagesLeft } from "@/lib/entitlements";
+import { refundStaleJobs } from "@/lib/jobs";
 export const metadata = { title: "Account", robots: { index: false } };
 export default async function Account({ searchParams }: { searchParams: Promise<{ checkout?: string }> }) {
   const s = await auth(); if (!s?.user?.email) redirect("/signin?next=/account");
-  const sp = await searchParams; const e = await getEnt(s.user.email); const tier = tierOf(e);
+  const sp = await searchParams;
+  await refundStaleJobs(s.user.email);
+  const e = await getEnt(s.user.email); const tier = tierOf(e);
   return <main><section><h1>Your account</h1>
     {sp.checkout === "error" && <p className="error">We couldn&apos;t start checkout. Please try again in a minute.</p>}
     {sp.checkout === "success" && <p className="notice">Payment received. Your plan updates within a few seconds.</p>}

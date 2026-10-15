@@ -57,13 +57,14 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free" }: { maxCh
     setBusy(true); setErr(""); setRes(null); setProgress(null); setStatus("Checking your plan…");
     try {
       const body = { text: text.trim(), card_type: type };
-      type T = { mode: "deck"; ticket: string } | { mode: "chunked"; job: string; chunks: { text: string; ticket: string }[]; assembleTicket: string };
+      type T = { mode: "deck"; ticket: string; job?: string } | { mode: "chunked"; job: string; chunks: { text: string; ticket: string }[]; assembleTicket: string };
       const t = await post<T>("/api/ticket", { kind: "gen", ...body, turnstile: tsToken.current }, 1);
       if (SITE_KEY && window.turnstile) { window.turnstile.reset(tsId.current); tsToken.current = ""; }
       if (t.mode === "deck") {
         setStatus("Writing your cards… (usually under a minute)");
         const j = await post<{ cards: Card[]; summary: { final_cards: number; coverage_pct: number }; apkg_base64: string; filename: string }>("/api/generate", { ...body, mode: "deck", ticket: t.ticket });
         setRes({ cards: j.cards, finalCards: j.summary.final_cards, coverage: j.summary.coverage_pct, url: toBlobUrl(j.apkg_base64), filename: j.filename });
+        void ackJob(t.job);
       } else {
         const n = t.chunks.length; const all: Card[][] = new Array(n); let done = 0; let cov = 0;
         setProgress([0, n]); setStatus(`Long document: processing ${n} sections…`);
@@ -81,6 +82,7 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free" }: { maxCh
         const a = await post<{ apkg_base64: string; filename: string; final_cards: number; duplicates_removed: number }>("/api/generate", { mode: "assemble", job: t.job, cards: merged, ticket: t.assembleTicket });
         const totalLen = t.chunks.reduce((s, c) => s + c.text.length, 0);
         setRes({ cards: merged.slice(0, 60), finalCards: a.final_cards, coverage: Math.round((cov / totalLen) * 10) / 10, url: toBlobUrl(a.apkg_base64), filename: a.filename, duplicates: a.duplicates_removed });
+        void ackJob(t.job);
       }
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); setStatus(""); }
   }
@@ -103,17 +105,25 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free" }: { maxCh
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); setStatus(""); }
   }
 
+  // Full docs only. A failed ack leaves the job open, so the page charge is returned after an hour.
+  async function ackJob(job?: string) {
+    if (tier !== "docs" || !job) return;
+    try { await post("/api/ticket", { kind: "assembled", job }, 1); } catch { /* refund covers a lost ack */ }
+  }
+
   async function importNotion() {
     setErr(""); setBusy(true); setStatus("Importing from Notion…");
     try { const j = await post<{ title: string; text: string }>("/api/import/notion", { url: notionUrl }, 1); setText(j.text.slice(0, MAX)); if (j.text.length > MAX) setErr(`Page trimmed to ${MAX.toLocaleString()} characters.`); }
-    catch (e) { setErr((e as Error).message); } finally { setBusy(false); setStatus(""); }
+    catch (e) { setErr(`${(e as Error).message} Notion import is in beta. Copy the page text and paste it into the box instead.`); }
+    finally { setBusy(false); setStatus(""); }
   }
 
   const pages = Math.ceil(text.length / 3000);
   return <div className="try">
     {tier === "docs" && <div className="imports">
       <label className="btn ghost sm">Upload PDF / .txt / .md<input type="file" accept=".pdf,.txt,.md,.markdown,text/plain,text/markdown,application/pdf" hidden disabled={busy} onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} /></label>
-      <input className="input sm" placeholder="Public Notion page link (Share > Publish to web)" value={notionUrl} onChange={(e) => setNotionUrl(e.target.value)} />
+      <span className="small">Notion <span className="beta">Beta</span></span>
+      <input className="input sm" aria-label="Public Notion page link (Beta)" placeholder="Public Notion page link (Share > Publish to web)" value={notionUrl} onChange={(e) => setNotionUrl(e.target.value)} />
       <button className="btn ghost sm" disabled={busy || !notionUrl} onClick={importNotion}>Import</button>
     </div>}
     <textarea aria-label="Your notes" value={text} maxLength={MAX} onChange={(e) => setText(e.target.value)} placeholder="Paste your notes here…" rows={12} disabled={busy} />
