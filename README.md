@@ -25,3 +25,4 @@ Stripe (test): `STRIPE_SECRET_KEY=sk_test_... node scripts/stripe-setup.mjs` -> 
 `stripe listen --forward-to localhost:3000/api/stripe/webhook` -> STRIPE_WEBHOOK_SECRET; pay with card 4242 4242 4242 4242.
 Offline webhook test (no Stripe account): start with STRIPE_SECRET_KEY=sk_test_dummy STRIPE_WEBHOOK_SECRET=whsec_local_test, then `node scripts/test-webhook.mjs`.
 Screenshots: `node scripts/screens.mjs` (servers running).
+<!-- deploy trigger 2026-10-15 -->
