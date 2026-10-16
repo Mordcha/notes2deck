@@ -38,6 +38,12 @@ function memory(): Store {
   };
 }
 
-if (!url && process.env.VERCEL_ENV === "production") throw new Error("UPSTASH_REDIS_REST_URL/TOKEN required in production");
-export const store: Store = url && token ? upstash() : memory();
-export const storeKind = url && token ? "upstash" : "memory";
+// Do not throw while the module loads. `next build` on Vercel sets VERCEL_ENV=production
+// and imports every route; secrets may still be absent. Calls fail later with the same error.
+function unconfigured(): Store {
+  const fail = async () => { throw new Error("UPSTASH_REDIS_REST_URL/TOKEN required in production"); };
+  return { get: fail, set: fail, del: fail, incrby: fail, incrbyfloat: fail };
+}
+const production = process.env.VERCEL_ENV === "production";
+export const store: Store = url && token ? upstash() : production ? unconfigured() : memory();
+export const storeKind = url && token ? "upstash" : production ? "unconfigured" : "memory";
