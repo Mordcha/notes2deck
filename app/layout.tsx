@@ -3,6 +3,7 @@ import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 import { SITE_URL, NAME, TAGLINE, DESCRIPTION } from "./site";
 import ScrollTop from "./scroll-top";
+import Logo from "@/components/Logo";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -19,11 +20,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <body>
-        <header className="nav"><a href="/" className="logo">Notes<span>2</span>Deck</a>
+        <header className="nav"><a href="/" className="logo"><Logo />Notes<span>2</span>Deck</a>
           <nav><a href="/#how">How it works</a><a href="/#pricing">Pricing</a><a href="/guides">Guides</a><a href="/#faq">FAQ</a><a href="/account">Account</a><a className="btn sm" href="/try">Try free</a></nav></header>
         {children}
         <footer>
-          <a href="/" className="logo">Notes<span>2</span>Deck</a>
+          <a href="/" className="logo"><Logo />Notes<span>2</span>Deck</a>
           <nav><a href="/guides">Guides</a><a href="/#pricing">Pricing</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refunds">Refunds</a><a href="/status">Status</a></nav>
           <div>© 2026 Notes2Deck · Not affiliated with Anki, AnkiWeb, or Notion.</div>
         </footer>
