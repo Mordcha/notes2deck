@@ -1,17 +1,44 @@
-import { DraftBanner, ENTITY, CONTACT, ADDRESS, UPDATED } from "../legal";
-export const metadata = { title: "Privacy policy (draft)", alternates: { canonical: "/privacy" }, robots: { index: false } };
+import type { Metadata } from "next";
+import { CONTACT, ENTITY, UPDATED } from "../legal";
+
+export const metadata: Metadata = {
+  title: "Privacy policy",
+  description: "What Notes2Deck collects, how notes are used to make your deck, and the services that process payments, email, storage, and generation.",
+  alternates: { canonical: "/privacy" },
+};
+
 export default function Privacy() {
-  return <main><section className="prose"><h1>Privacy policy</h1><DraftBanner /><p className="muted">Effective: {UPDATED}</p>
-    <p>{ENTITY} (&quot;Notes2Deck&quot;, &quot;we&quot;) operates notes2deck. This policy explains what we collect and why.</p>
-    <h2>What we collect</h2><ul>
-      <li><b>Notes you submit</b> (pasted text, uploaded files, imported Notion pages). We process them to generate your deck. We do not store the text after generation, except transiently in server memory and logs that record sizes and counts, not content.</li>
-      <li><b>Account data:</b> your email address, used for magic-link sign-in and receipts.</li>
-      <li><b>Billing data:</b> handled by Stripe. We store your Stripe customer ID and plan status, never your card number.</li>
-      <li><b>Technical data:</b> IP address and request metadata for rate limiting and abuse prevention, kept for up to [N] days.</li></ul>
-    <h2>Service providers</h2><ul>
-      <li>xAI (AI model provider): receives your note text to generate cards. [Confirm xAI API data-retention terms.]</li>
-      <li>Vercel (hosting), Upstash (rate limits and account records), Stripe (payments), Resend (sign-in emails), Cloudflare Turnstile (bot checks, if enabled).</li></ul>
-    <h2>Your choices</h2><p>You can ask us to delete your account and associated records by emailing {CONTACT}. [Add GDPR/CCPA rights language if applicable.]</p>
-    <h2>Cookies</h2><p>We use a session cookie for sign-in and no advertising cookies.</p>
-    <h2>Contact</h2><p>{ENTITY}, {ADDRESS}, {CONTACT}</p></section></main>;
+  return <main><section className="prose"><h1>Privacy policy</h1>
+    <p className="muted">Last updated {UPDATED}</p>
+    <p>{ENTITY} ("we") runs notes2deck.com. This page says what we collect and why. Contact: <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.</p>
+
+    <h2>Notes you submit</h2>
+    <p>When you paste notes, upload a file, or import a public Notion page, we process that text only to make your deck. We do not use it to train models. We don't keep the notes beyond what's needed to generate the deck and to show you the result in that session. Server logs record sizes and counts (how long the text was, how many cards came out), not the text itself.</p>
+
+    <h2>Account and billing</h2>
+    <ul>
+      <li><b>Email address</b>, so we can send a sign-in link and reach you about your account.</li>
+      <li><b>Plan status</b>, such as whether a day pass or subscription is active and how many pages you have left.</li>
+      <li><b>Payments</b> are handled by Stripe. We store a Stripe customer ID and the plan you bought. We do not store your card number.</li>
+    </ul>
+
+    <h2>Technical data</h2>
+    <p>We use your IP address to enforce free-demo limits and to block abuse. A sign-in cookie keeps you logged in. We don't use advertising cookies.</p>
+
+    <h2>Services that process data for us</h2>
+    <ul>
+      <li><b>xAI</b> generates the cards. Your note text is sent to the model for that purpose only.</li>
+      <li><b>Stripe</b> processes payments.</li>
+      <li><b>Resend</b> sends sign-in emails.</li>
+      <li><b>Upstash</b> stores account records, rate limits, and similar operational data.</li>
+      <li><b>Vercel</b> hosts the site.</li>
+    </ul>
+    <p>If a bot check is turned on, Cloudflare Turnstile receives the check result, not your notes.</p>
+
+    <h2>Your choices</h2>
+    <p>Email {CONTACT} to ask for your account and the records we hold for it to be deleted. You'll lose access to any unused day pass, subscription time, or page pack.</p>
+
+    <h2>Contact</h2>
+    <p>{ENTITY}, {CONTACT}.</p>
+  </section></main>;
 }

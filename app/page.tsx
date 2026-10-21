@@ -1,4 +1,5 @@
 import { SITE_URL, NAME, DESCRIPTION, FAQ, PRICING } from "./site";
+import { LegalLinks } from "./legal";
 import { GUIDES } from "./guides/content";
 
 const SAMPLES = [
@@ -56,6 +57,7 @@ export default function Home() {
           <div className="plan" key={p.name}><h3>{p.name}</h3><div className="price">{p.price} <small>{p.period}</small></div><div className="muted">{p.alt}</div>
             <ul>{p.features.map((f) => <li key={f}>{f}</li>)}</ul>
             <div className="row" style={{ justifyContent: "flex-start" }}>{p.buy.map((b) => <form key={b.plan} action="/api/checkout" method="post"><input type="hidden" name="plan" value={b.plan} /><button className="btn" type="submit">{b.label}</button></form>)}</div>
+            <LegalLinks />
           </div>))}</div>
         <p className="small">Need more pages on Full docs? Page packs: 100 pages for $4 or 500 pages for $15, used after your monthly allowance and never expire. Cancel anytime from your account.</p>
       </section>
