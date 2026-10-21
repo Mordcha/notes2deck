@@ -4,7 +4,7 @@ import { safeAuth as auth } from "@/auth";
 import { TIERS, CHARS_PER_PAGE } from "@/lib/plans";
 import { getEnt, tierOf, pagesLeft, consumePages, restorePages } from "@/lib/entitlements";
 import { allow, reserveSpend, estimateCostUsd, signTicket, holdAttempt, releaseFreeAttempt } from "@/lib/limits";
-import { plainNotes } from "@/lib/text";
+import { plainNotes, plainFocus } from "@/lib/text";
 import { clientIp } from "@/lib/ip";
 import { verifyTurnstile } from "@/lib/turnstile";
 import { chunkText } from "@/lib/chunk";
@@ -53,6 +53,7 @@ export async function POST(req: Request) {
   }
 
   const t = plainNotes(String(body.text ?? "")).trim(); const card_type = String(body.card_type ?? "cloze");
+  const focus = plainFocus(String(body.focus ?? ""));
   if (t.length < 40) return err("Paste at least a few sentences of notes.", 400);
   if (t.length > lim.maxChars) return err(tier === "free"
     ? `The free demo is capped at ${lim.maxChars.toLocaleString()} characters. Get a $1 day pass for longer notes.`
@@ -77,7 +78,7 @@ export async function POST(req: Request) {
     catch (e) { await restorePages(email!, split); throw e; }
   }
   log.info("ticket", { tier, chars: t.length, chunks: chunks.length, pages: split ? pages : 0, job });
-  const ticketFor = (text: string, ttlSec?: number) => signTicket({ sha: sha(text), maxChars: lim.maxChars, cardTypes: [card_type], ...(job ? { job } : {}), ...(ttlSec ? { ttlSec } : {}) });
+  const ticketFor = (text: string, ttlSec?: number) => signTicket({ sha: sha(text), maxChars: lim.maxChars, cardTypes: [card_type], focus, ...(job ? { job } : {}), ...(ttlSec ? { ttlSec } : {}) });
   if (chunks.length === 1) {
     const ticket = ticketFor(t);
     // Free notes are one chunk (1,500 chars, chunks are 5,000). Hold that ticket's charges so a pre-card failure can be returned.

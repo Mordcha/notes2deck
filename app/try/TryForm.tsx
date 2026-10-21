@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { plainNotes } from "@/lib/text";
+import { plainNotes, plainFocus } from "@/lib/text";
 
 type Card = { type: "cloze" | "qa"; text?: string; front?: string; back?: string; source: string };
 type Result = { cards: Card[]; finalCards: number; coverage: number | null; url: string; filename: string; duplicates?: number };
@@ -51,6 +51,7 @@ function b64(buf: ArrayBuffer) { let s = ""; const u = new Uint8Array(buf); for 
 
 export default function TryForm({ maxChars: MAX = 1500, tier = "free" }: { maxChars?: number; tier?: Tier }) {
   const [text, setText] = useState("");
+  const [focus, setFocus] = useState("");
   const [type, setType] = useState("cloze");
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
@@ -72,7 +73,7 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free" }: { maxCh
     setBusy(true); setErr(""); setRes(null); setProgress(null); setStatus("Checking your plan…");
     try {
       const notes = plainNotes(text).trim();
-      const body = { text: notes, card_type: type };
+      const body = { text: notes, card_type: type, focus: plainFocus(focus) };
       type T = { mode: "deck"; ticket: string; job?: string } | { mode: "chunked"; job: string; chunks: { text: string; ticket: string }[]; assembleTicket: string };
       const t = await post<T>("/api/ticket", { kind: "gen", ...body, turnstile: tsToken.current }, 1);
       if (SITE_KEY && window.turnstile) { window.turnstile.reset(tsId.current); tsToken.current = ""; }
@@ -88,7 +89,7 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free" }: { maxCh
         const worker = async () => {
           while (next < n) {
             const i = next++;
-            const j = await generate<{ cards: Card[]; summary: { coverage_pct: number } }>({ text: t.chunks[i].text, card_type: type, mode: "cards", ticket: t.chunks[i].ticket });
+            const j = await generate<{ cards: Card[]; summary: { coverage_pct: number } }>({ text: t.chunks[i].text, card_type: type, focus: body.focus, mode: "cards", ticket: t.chunks[i].ticket });
             all[i] = j.cards; cov += (j.summary.coverage_pct || 0) * t.chunks[i].text.length; setProgress([++done, n]);
           }
         };
@@ -144,6 +145,11 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free" }: { maxCh
       <button className="btn ghost sm" disabled={busy || !notionUrl} onClick={importNotion}>Import</button>
     </div>}
     <textarea aria-label="Your notes" value={text} maxLength={100000} onChange={(e) => setText(e.target.value)} placeholder="Paste your notes here…" rows={12} disabled={busy} />
+    <label className="focus">
+      <span className="small">Anything to focus on? Optional.</span>
+      <textarea aria-label="Anything to focus on?" value={focus} maxLength={300} rows={2} disabled={busy} placeholder="e.g. focus on drug doses, keep cards short" onChange={(e) => setFocus(e.target.value)} />
+      <span className="small">{plainFocus(focus).length} / 300</span>
+    </label>
     <div className="row">
       <span className={counted.length > MAX * 0.95 ? "warn" : "muted"}>{counted.length.toLocaleString()} / {MAX.toLocaleString()}{tier === "docs" && counted.length > 0 && ` · ${pages} page${pages > 1 ? "s" : ""}`}</span>
       <button className="link" disabled={busy} onClick={() => setText(EXAMPLE)}>Use example notes</button>

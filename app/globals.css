@@ -13,6 +13,7 @@ mark{background:#e0e7ff;color:#3730a3;padding:1px 6px;border-radius:4px;font-wei
 .pricing{display:grid;grid-template-columns:1fr 1fr;gap:20px}.plan{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:28px}.plan h3{margin:0}.price{font-size:40px;font-weight:800}.price small{font-size:16px;color:#64748b;font-weight:400}
 details{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:14px 18px;margin-bottom:10px}summary{font-weight:600;cursor:pointer}
 footer{text-align:center;padding:32px;color:#94a3b8;font-size:14px}textarea{width:100%;padding:14px;font:15px/1.5 ui-monospace,monospace;border:1px solid #cbd5e1;border-radius:12px}
+.focus{display:block;margin-top:10px}.focus textarea{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:64px}
 .row{display:flex;gap:14px;align-items:center;margin:12px 0;flex-wrap:wrap}.row .btn{margin-left:auto}.link{background:none;border:0;color:#4f46e5;cursor:pointer;font-size:15px}select{padding:8px;border-radius:8px}
 .error{color:#b91c1c}.warn{color:#b45309}.notice{background:#eef2ff;padding:10px 14px;border-radius:8px}.result{margin-top:24px}
 @media(max-width:720px){

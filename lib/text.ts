@@ -27,3 +27,9 @@ export function plainNotes(s: string) {
   t = t.replace(/<\/?[a-zA-Z][^>]*>/g, "");
   return t;
 }
+
+// Optional "focus" note. One line, no HTML, capped, so it can be dropped into the model prompt.
+export const FOCUS_MAX = 300;
+export function plainFocus(s: string) {
+  return plainNotes(s).replace(/[\u0000-\u001f\u007f]/g, " ").replace(/<<<|>>>/g, "").replace(/\s+/g, " ").trim().slice(0, FOCUS_MAX);
+}

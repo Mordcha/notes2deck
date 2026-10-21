@@ -33,12 +33,13 @@ class handler(BaseHTTPRequestHandler):
         mode = body.get("mode", "deck")
         if mode == "assemble": return self.assemble(body)
         text = (body.get("text") or "").strip(); card_type = body.get("card_type", "cloze")
-        p, err = verify(body.get("ticket") or "", "gen", sha=sha(text))
+        focus = body.get("focus") if isinstance(body.get("focus"), str) else ""
+        p, err = verify(body.get("ticket") or "", "gen", sha=sha(text), focus=focus)
         if err: return send(self, 403, {"error": err})
-        if len(text) > p["maxChars"] or card_type not in p["cardTypes"]:
+        if len(text) > p["maxChars"] or card_type not in p["cardTypes"] or len(focus) > 300:
             return send(self, 403, {"error": "ticket does not allow this request"})
         try:
-            path, rep = ankigen.generate_deck(text, card_type=card_type, out_path=None, deck_name=p.get("deck", "Notes2Deck"))
+            path, rep = ankigen.generate_deck(text, card_type=card_type, out_path=None, deck_name=p.get("deck", "Notes2Deck"), focus=focus)
         except Exception as e:
             # xAI HTTP errors carry status, a short response body, the step, and key shape. Never the key or headers.
             extra = {}
