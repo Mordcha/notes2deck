@@ -15,7 +15,9 @@ from _shared.common import verify, sha, send, read_json, log, release_token  # n
 
 FIELDS = ("type", "text", "front", "back", "source", "answer")
 def card_view(c):
-    return {k: str(c.get(k, ""))[:2000] for k in FIELDS if c.get(k) is not None}
+    # Preview and assemble input: known fields only, markup stripped, length-capped. Anki HTML is escaped in build().
+    n = ankigen.accept_card(c) or {}
+    return {k: n[k] for k in FIELDS if n.get(k)}
 
 def apkg_b64(cards, deck_name):
     fd, path = tempfile.mkstemp(suffix=".apkg"); os.close(fd)
