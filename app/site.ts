@@ -8,7 +8,7 @@ export const FAQ: [string, string][] = [
   ["What does \"atomic\" mean?", "Each card tests exactly one fact. Lists are split into one card per item, and every card has a single cloze deletion or a short answer."],
   ["Will it make things up?", "No. Every card is tied to a source line copied verbatim from your notes, and cards whose answer can't be found in that line are dropped automatically."],
   ["Does it cover the whole document?", "Yes. The engine checks which lines of your notes are covered by at least one card and reports the coverage percentage."],
-  ["How much does it cost?", "Paste tier: $1 for a day pass or $3/month. Full docs tier: $9/month for about 300 pages, with Notion import (coming soon) and extra page packs."],
+  ["How much does it cost?", "Paste tier: $1 for a day pass or $3/month. Full docs tier: $9/month for about 300 pages, with public Notion pages and extra page packs."],
   ["Is there a free trial?", "Yes. The free demo on the Try page converts up to about 1,500 characters, with a small hourly limit."],
   ["What can I put in?", "Paste text on every plan. Full docs also accepts a PDF with selectable text, a .txt or .md file, or a link to a Notion page published to the web. Scanned PDFs and private Notion workspaces aren't supported yet."],
   ["What card styles are there?", "Cloze (fill-in-the-blank) and question/answer. Paid plans can also ask for both in one deck. Every card keeps the source line it came from."],
@@ -18,5 +18,5 @@ export const FAQ: [string, string][] = [
 ];
 export const PRICING = [
   { name: "Paste", price: "$1", period: "day pass", alt: "or $3/month", buy: [{ plan: "paste_day", label: "$1 day pass" }, { plan: "paste_month", label: "$3/month" }], features: ["Paste notes, get an .apkg", "Cloze or Q/A cards", "Source line on every card", "Coverage report"] },
-  { name: "Full docs", price: "$9", period: "per month", alt: "about 300 pages / month", buy: [{ plan: "docs_month", label: "Get Full docs" }], features: ["Everything in Paste", "Long documents", "Notion import (coming soon)", "Page packs: 100 pages $4, 500 pages $15"] },
+  { name: "Full docs", price: "$9", period: "per month", alt: "about 300 pages / month", buy: [{ plan: "docs_month", label: "Get Full docs" }], features: ["Everything in Paste", "Long documents", "Public Notion pages", "Page packs: 100 pages $4, 500 pages $15"] },
 ];
