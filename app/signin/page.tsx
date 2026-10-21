@@ -1,5 +1,5 @@
 import { signIn } from "@/auth";
-export const metadata = { title: "Sign in", robots: { index: false } };
+export const metadata = { title: "Sign in", description: "Email yourself a one-time link to sign in to Notes2Deck. No password.", alternates: { canonical: "/signin" }, robots: { index: false } };
 export default async function SignIn({ searchParams }: { searchParams: Promise<{ sent?: string; next?: string }> }) {
   const sp = await searchParams;
   return <main><section style={{ maxWidth: 420 }}><h1>Sign in</h1>

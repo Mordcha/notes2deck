@@ -1,6 +1,6 @@
 import { health } from "@/lib/health";
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Status", robots: { index: false } };
+export const metadata = { title: "Status", description: "Whether the Notes2Deck card generator and account store are up.", alternates: { canonical: "/status" }, robots: { index: false } };
 const Dot = ({ v }: { v: boolean | null }) => v === null ? <span className="muted">unknown</span> : v ? <span className="ok">● ok</span> : <span className="bad">● down</span>;
 export default async function Status() {
   const h = await health();
