@@ -15,7 +15,34 @@ details{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:14px
 footer{text-align:center;padding:32px;color:#94a3b8;font-size:14px}textarea{width:100%;padding:14px;font:15px/1.5 ui-monospace,monospace;border:1px solid #cbd5e1;border-radius:12px}
 .row{display:flex;gap:14px;align-items:center;margin:12px 0;flex-wrap:wrap}.row .btn{margin-left:auto}.link{background:none;border:0;color:#4f46e5;cursor:pointer;font-size:15px}select{padding:8px;border-radius:8px}
 .error{color:#b91c1c}.warn{color:#b45309}.notice{background:#eef2ff;padding:10px 14px;border-radius:8px}.result{margin-top:24px}
-@media(max-width:720px){.steps,.cards,.pricing{grid-template-columns:1fr}h1{font-size:34px}}
+@media(max-width:720px){
+  .steps,.cards,.pricing{grid-template-columns:1fr}
+  h1{font-size:32px}
+  h2{font-size:26px}
+  .hero{padding:36px 0 24px}
+  .lead{font-size:18px}
+  main{padding:0 16px}
+  section{padding:32px 0}
+  .nav{flex-wrap:wrap;align-items:flex-start;gap:8px 12px;padding:12px 16px}
+  .nav nav{flex-wrap:wrap;gap:0 14px;width:100%}
+  .nav nav a,.cta .btn,footer nav a,summary,.link,select{min-height:44px}
+  .nav nav a,footer nav a,.link,summary,select{display:inline-flex;align-items:center}
+  .btn{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+  .btn.sm{padding:10px 14px;font-size:16px}
+  .cta,.imports{flex-direction:column;align-items:stretch}
+  .input.sm{width:100%;min-width:0;font-size:16px;min-height:44px}
+  .row{align-items:stretch}
+  .row .btn,.row select,.row .link{margin-left:0}
+  .row form,.plan form{width:100%}
+  .row .btn,.row select,.plan .btn{width:100%}
+  textarea,.input,select{font-size:16px}
+  .price{font-size:32px}
+  .plan,.card{padding:16px}
+  footer{padding:24px 16px 32px}
+}
+html,body{max-width:100%;overflow-x:clip}
+.prose,.card,.src,.q,p,li,h1,h2,td{overflow-wrap:break-word}
+.prose img,.prose svg,.prose table{max-width:100%}
 .input{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;font-size:16px}
 .spinner{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px}
 @keyframes spin{to{transform:rotate(360deg)}}.loading{margin:12px 0;color:#334155}.bar{height:8px;background:#e2e8f0;border-radius:6px;margin-top:8px;overflow:hidden}.bar div{height:100%;background:#4f46e5;transition:width .3s}
