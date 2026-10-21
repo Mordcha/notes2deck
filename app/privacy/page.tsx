@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { CONTACT, ENTITY, UPDATED } from "../legal";
+import { ContactLink, ENTITY, UPDATED } from "../legal";
 
 export const metadata: Metadata = {
   title: "Privacy policy",
@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export default function Privacy() {
   return <main><section className="prose"><h1>Privacy policy</h1>
     <p className="muted">Last updated {UPDATED}</p>
-    <p>{ENTITY} ("we") runs notes2deck.com. This page says what we collect and why. Contact: <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.</p>
+    <p>{ENTITY} ("we") runs notes2deck.com. This page says what we collect and why. Contact: <ContactLink />.</p>
 
     <h2>Notes you submit</h2>
     <p>When you paste notes, upload a file, or import a public Notion page, we process that text only to make your deck. We do not use it to train models. We don't keep the notes beyond what's needed to generate the deck and to show you the result in that session. Server logs record sizes and counts (how long the text was, how many cards came out), not the text itself.</p>
@@ -36,9 +36,9 @@ export default function Privacy() {
     <p>If a bot check is turned on, Cloudflare Turnstile receives the check result, not your notes.</p>
 
     <h2>Your choices</h2>
-    <p>Email {CONTACT} to ask for your account and the records we hold for it to be deleted. You'll lose access to any unused day pass, subscription time, or page pack.</p>
+    <p>Email <ContactLink /> to ask for your account and the records we hold for it to be deleted. You'll lose access to any unused day pass, subscription time, or page pack.</p>
 
     <h2>Contact</h2>
-    <p>{ENTITY}, {CONTACT}.</p>
+    <p>{ENTITY}, <ContactLink />.</p>
   </section></main>;
 }

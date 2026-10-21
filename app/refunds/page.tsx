@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { CONTACT, UPDATED } from "../legal";
+import { ContactLink, UPDATED } from "../legal";
 
 export const metadata: Metadata = {
   title: "Refund policy",
@@ -16,6 +16,6 @@ export default function Refunds() {
       <li><b>Page packs</b> are non-refundable once used. If none of the pages have been used, email us within 7 days of purchase and we'll refund the pack.</li>
       <li><b>Full docs jobs:</b> if a job isn't assembled within 1 hour of its first ticket, the pages deducted for that job are returned to your allowance automatically.</li>
     </ul>
-    <p>To request a refund, email <a href={`mailto:${CONTACT}`}>{CONTACT}</a> from the address on your account and include the date of the charge.</p>
+    <p>To request a refund, email <ContactLink /> from the address on your account and include the date of the charge.</p>
   </section></main>;
 }

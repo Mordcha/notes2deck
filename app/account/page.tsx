@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { auth, signOut } from "@/auth";
 import { getEnt, tierOf, pagesLeft } from "@/lib/entitlements";
 import { refundStaleJobs } from "@/lib/jobs";
-import { LegalLinks } from "../legal";
+import { ContactLink, LegalLinks } from "../legal";
 export const metadata = { title: "Account", description: "See your Notes2Deck plan, pages left, and manage billing.", alternates: { canonical: "/account" }, robots: { index: false } };
 export default async function Account({ searchParams }: { searchParams: Promise<{ checkout?: string; billing?: string }> }) {
   const s = await auth(); if (!s?.user?.email) redirect("/signin?next=/account");
@@ -11,7 +11,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
   const e = await getEnt(s.user.email); const tier = tierOf(e);
   return <main><section><h1>Your account</h1>
     {sp.checkout === "error" && <p className="error">We couldn&apos;t start checkout. Please try again in a minute.</p>}
-    {sp.billing === "error" && <p className="error">We couldn&apos;t open billing. Please try again, or email support@notes2deck.com.</p>}
+    {sp.billing === "error" && <p className="error">We couldn&apos;t open billing. Please try again, or email <ContactLink />.</p>}
     {sp.checkout === "success" && <p className="notice">Payment received. Your plan updates within a few seconds.</p>}
     <p>Signed in as <b>{s.user.email}</b></p>
     <p>Plan: <b>{tier === "docs" ? "Full docs" : tier === "paste" ? "Paste" : "Free demo"}</b>
