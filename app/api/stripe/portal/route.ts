@@ -2,6 +2,9 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { getEnt } from "@/lib/entitlements";
 import { stripe, baseUrl } from "@/lib/stripe";
+import { allow } from "@/lib/limits";
+import { clientIp } from "@/lib/ip";
+import { sameOrigin } from "@/lib/origin";
 import { log } from "@/lib/log";
 
 // A portal configuration created here so Manage billing works even if the Stripe
@@ -31,11 +34,17 @@ async function configurationId() {
   return created.id;
 }
 
-export async function POST() {
+export async function POST(req: Request) {
   const back = new URL("/account", baseUrl());
+  if (!sameOrigin(req)) return NextResponse.redirect(back, 303);
   try {
     const s = await auth();
     if (!s?.user?.email) return NextResponse.redirect(new URL("/signin?next=/account", baseUrl()), 303);
+    const who = s.user.email.toLowerCase();
+    if (!(await allow(`portal:ip:${clientIp(req.headers)}`, 30, 3600)) || !(await allow(`portal:em:${who}`, 20, 3600))) {
+      back.searchParams.set("billing", "error");
+      return NextResponse.redirect(back, 303);
+    }
     const e = await getEnt(s.user.email);
     if (!e.customerId) return NextResponse.redirect(back, 303);
     const session = await stripe().billingPortal.sessions.create({

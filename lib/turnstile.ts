@@ -7,7 +7,7 @@ export async function verifyTurnstile(token: string | undefined, ip: string): Pr
   if (!token) return false;
   try {
     const r = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
-      method: "POST",
+      method: "POST", signal: AbortSignal.timeout(10000),
       body: new URLSearchParams({ secret: process.env.TURNSTILE_SECRET_KEY!, response: token, ...(ip !== "unknown" ? { remoteip: ip } : {}) }),
     });
     const j = (await r.json()) as { success?: boolean; "error-codes"?: string[] };

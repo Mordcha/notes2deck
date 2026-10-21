@@ -4,10 +4,12 @@ import { getEnt, tierOf } from "@/lib/entitlements";
 import { allow } from "@/lib/limits";
 import { TIERS, CHARS_PER_PAGE } from "@/lib/plans";
 import { importPublicNotionPage } from "@/lib/notion";
+import { sameOrigin } from "@/lib/origin";
 import { log } from "@/lib/log";
 
 // POST {url} -> {title, text}. Full docs only. Text is returned to the editor; pages are charged when generating.
 export async function POST(req: Request) {
+  if (!sameOrigin(req)) return NextResponse.json({ error: "Please refresh the page and try again." }, { status: 403 });
   const s = await auth(); const email = s?.user?.email?.toLowerCase();
   if (!email || tierOf(await getEnt(email)) !== "docs") return NextResponse.json({ error: "Notion import is part of the Full docs plan." }, { status: 402 });
   if (!(await allow(`u:${email}:notion`, 30, 3600))) return NextResponse.json({ error: "Too many imports. Try again in a bit." }, { status: 429 });

@@ -1,7 +1,8 @@
 // Run: npx tsx scripts/test-units.ts
 import assert from "node:assert/strict";
 import { chunkText } from "../lib/chunk";
-import { blocksToText, notionPageId } from "../lib/notion";
+import { blocksToText, notionPageId, safeNotionRedirect } from "../lib/notion";
+import { sameOrigin } from "../lib/origin";
 import { clientIp } from "../lib/ip";
 import { DOCS_PAGES_PER_MONTH, TIERS, CHARS_PER_PAGE } from "../lib/plans";
 import { getEnt, updateEnt, pagesLeft, consumePages } from "../lib/entitlements";
@@ -25,6 +26,21 @@ assert.ok(chunkText(longLine, 5000).every((c) => c.length <= 5000));
 // notion
 assert.equal(notionPageId("https://acme.notion.site/Bio-Notes-0123456789abcdef0123456789abcdef?pvs=4"), "01234567-89ab-cdef-0123-456789abcdef");
 assert.equal(notionPageId("https://evil.com/0123456789abcdef0123456789abcdef"), null);
+assert.equal(notionPageId("http://www.notion.so/0123456789abcdef0123456789abcdef"), null);
+assert.equal(notionPageId("https://user:pass@www.notion.so/0123456789abcdef0123456789abcdef"), null);
+assert.equal(notionPageId("https://www.notion.so:8443/0123456789abcdef0123456789abcdef"), null);
+assert.equal(notionPageId("https://notion.so.evil.com/0123456789abcdef0123456789abcdef"), null);
+assert.equal(notionPageId("https://evilnotion.so/0123456789abcdef0123456789abcdef"), null);
+const notionBase = "https://www.notion.so/api/v3/loadPageChunk";
+assert.equal(safeNotionRedirect("https://169.254.169.254/latest", notionBase), null);
+assert.equal(safeNotionRedirect("https://evil.com/x", notionBase), null);
+assert.equal(safeNotionRedirect("http://www.notion.so/api", notionBase), null);
+assert.match(safeNotionRedirect("/api/v3/loadPageChunk", notionBase) || "", /^https:\/\/www\.notion\.so\//);
+const asReq = (headers: Record<string, string>) => new Request("https://notes2deck.com/api/ticket", { headers });
+assert.equal(sameOrigin(asReq({ origin: "https://notes2deck.com", host: "notes2deck.com" })), true);
+assert.equal(sameOrigin(asReq({ origin: "https://evil.test", host: "notes2deck.com" })), false);
+assert.equal(sameOrigin(asReq({ "sec-fetch-site": "cross-site", host: "notes2deck.com" })), false);
+assert.equal(sameOrigin(asReq({ host: "notes2deck.com" })), true);
 const B = (id: string, type: string, t?: string, content?: string[], extra = {}) => ({ id, type, properties: t ? { title: [[t]] } : undefined, content, ...extra });
 const blocks = {
   r: B("r", "page", "Cell bio", ["h", "b1", "n1", "n2", "tb"]),
@@ -249,6 +265,31 @@ assert b"<script" not in blob.lower() and b"evil.test" not in blob and b"onerror
 print("focus ok")
 `], { encoding: "utf8" });
   assert.match(out, /focus ok/);
+}
+
+{
+  const out = execFileSync("python3", ["-c", `
+import io, sys, time
+sys.path.insert(0, "api")
+import extract
+extract.tighten_pdf_limits()
+import pypdf.filters as filters
+assert filters.ZLIB_MAX_OUTPUT_LENGTH <= extract.MAX_PDF_OUTPUT
+try:
+    extract.bounded(lambda: time.sleep(2), 1)
+    raise SystemExit("alarm did not fire")
+except TimeoutError:
+    pass
+from pypdf import PdfWriter
+buf = io.BytesIO(); w = PdfWriter(); w.add_blank_page(72, 72); w.add_blank_page(72, 72); w.write(buf)
+try:
+    extract.pdf_text(buf.getvalue(), 1)
+    raise SystemExit("page cap missed")
+except ValueError as e:
+    assert str(e).startswith("pages:"), e
+print("pdf ok")
+`], { encoding: "utf8" });
+  assert.match(out, /pdf ok/);
 }
 
 console.log("unit tests passed");

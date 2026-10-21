@@ -8,15 +8,45 @@
 type Block = { id: string; type: string; properties?: Record<string, unknown[]>; content?: string[]; format?: Record<string, unknown> };
 const API = "https://www.notion.so/api/v3";
 
+async function notionPost(body: string): Promise<Response> {
+  const url = `${API}/loadPageChunk`;
+  const init: RequestInit = {
+    method: "POST", redirect: "manual", signal: AbortSignal.timeout(15000), body,
+    headers: { "content-type": "application/json", "user-agent": "Notes2DeckImporter/0.1 (+https://notes2deck.com)" },
+  };
+  let r = await fetch(url, init);
+  if (r.status >= 300 && r.status < 400) {
+    const next = safeNotionRedirect(r.headers.get("location") || "", url);
+    if (!next) throw new Error("bad_url");
+    r = await fetch(next, init);
+    if (r.status >= 300 && r.status < 400) throw new Error("bad_url");
+  }
+  return r;
+}
+
+const NOTION_HOST = /(^|\.)notion\.(so|site)$/;
+
 export function notionPageId(input: string): string | null {
   let u: URL;
   try { u = new URL(input.trim()); } catch { return null; }
-  if (!/(^|\.)notion\.(so|site)$/.test(u.hostname)) return null;
+  if (u.protocol !== "https:" || u.username || u.password) return null;
+  if (u.port && u.port !== "443") return null;
+  if (!NOTION_HOST.test(u.hostname)) return null;
   const m = (u.pathname + (u.searchParams.get("p") ? "/" + u.searchParams.get("p") : "")).match(/([0-9a-f]{32})(?!.*[0-9a-f]{32})/i)
     || u.pathname.match(/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i);
   if (!m) return null;
   const h = m[1].replace(/-/g, "").toLowerCase();
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
+// One hop, and only back to Notion. A redirect to a link-local or cloud metadata host is refused.
+export function safeNotionRedirect(location: string, base: string): string | null {
+  let u: URL;
+  try { u = new URL(location, base); } catch { return null; }
+  if (u.protocol !== "https:" || u.username || u.password) return null;
+  if (u.port && u.port !== "443") return null;
+  if (!NOTION_HOST.test(u.hostname)) return null;
+  return u.toString();
 }
 
 const rich = (v: unknown): string => Array.isArray(v) ? v.map((seg) => (Array.isArray(seg) ? String(seg[0] ?? "") : "")).join("").replace(/‣/g, "") : "";
@@ -26,10 +56,7 @@ async function loadBlocks(pageId: string, maxChunks = 20) {
   const blocks: Record<string, Block> = {};
   let cursor: unknown = { stack: [] };
   for (let n = 0; n < maxChunks; n++) {
-    const r = await fetch(`${API}/loadPageChunk`, {
-      method: "POST", headers: { "content-type": "application/json", "user-agent": "Notes2DeckImporter/0.1 (+https://notes2deck.example)" }, signal: AbortSignal.timeout(15000),
-      body: JSON.stringify({ pageId, limit: 100, cursor, chunkNumber: n, verticalColumns: false }),
-    });
+    const r = await notionPost(JSON.stringify({ pageId, limit: 100, cursor, chunkNumber: n, verticalColumns: false }));
     if (!r.ok) throw new Error(`notion ${r.status}`);
     const j = await r.json() as { recordMap?: { block?: Record<string, { value?: Block & { value?: Block } }> }; cursor?: { stack?: unknown[] } };
     for (const [id, rec] of Object.entries(j.recordMap?.block || {})) {

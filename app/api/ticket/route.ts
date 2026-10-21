@@ -10,6 +10,7 @@ import { verifyTurnstile } from "@/lib/turnstile";
 import { chunkText } from "@/lib/chunk";
 import { log } from "@/lib/log";
 import { openDocsJob, markJobAssembled, refundStaleJobs } from "@/lib/jobs";
+import { sameOrigin } from "@/lib/origin";
 
 const err = (error: string, status: number) => NextResponse.json({ error }, { status });
 
@@ -20,6 +21,7 @@ const err = (error: string, status: number) => NextResponse.json({ error }, { st
 //  {kind:"assembled", job}                     -> {ok:true}  (Full docs finished; keeps the page charge)
 //  {kind:"release", release}                  -> {ok:true}  (free demo failed before cards; refund that attempt)
 export async function POST(req: Request) {
+  if (!sameOrigin(req)) return err("Please refresh the page and try again.", 403);
   const body = await req.json().catch(() => ({}));
   // Before Turnstile and before any new rate-limit charge. Invalid tokens still return ok so a retry cannot burn quota.
   if (body.kind === "release") {

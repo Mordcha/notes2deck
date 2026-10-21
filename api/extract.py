@@ -8,18 +8,54 @@ from http.server import BaseHTTPRequestHandler
 HERE = os.path.dirname(__file__); sys.path.insert(0, HERE)
 from _shared.common import verify, sha, send, read_json, log  # noqa: E402
 
+MAX_PDF_OUTPUT = 8_000_000
+MAX_EXTRACT_CHARS = 500_000
+PDF_TIMEOUT_S = 20
+
+def tighten_pdf_limits():
+    """pypdf's defaults allow tens of megabytes of decompressed output per stream. Cap them."""
+    import pypdf.filters as filters
+    for name in ("ZLIB_MAX_OUTPUT_LENGTH", "LZW_MAX_OUTPUT_LENGTH", "JBIG2_MAX_OUTPUT_LENGTH",
+                 "RUN_LENGTH_MAX_OUTPUT_LENGTH", "MAX_ARRAY_BASED_STREAM_OUTPUT_LENGTH",
+                 "MAX_DECLARED_STREAM_LENGTH", "FLATE_MAX_BUFFER_SIZE", "FLATE_MAX_ROW_LENGTH"):
+        cur = getattr(filters, name, None)
+        if isinstance(cur, int): setattr(filters, name, min(cur, MAX_PDF_OUTPUT))
+
+def bounded(fn, seconds=PDF_TIMEOUT_S):
+    import signal
+    def handler(signum, frame): raise TimeoutError("pdf")
+    old = signal.signal(signal.SIGALRM, handler)
+    signal.alarm(seconds)
+    try: return fn()
+    finally:
+        signal.alarm(0)
+        signal.signal(signal.SIGALRM, old)
+
 def pdf_text(data, max_pages):
-    from pypdf import PdfReader
-    r = PdfReader(io.BytesIO(data))
-    if r.is_encrypted:
-        try: r.decrypt("")
-        except Exception: raise ValueError("encrypted")
-    if len(r.pages) > max_pages: raise ValueError(f"pages:{len(r.pages)}")
-    parts = []
-    for pg in r.pages:
-        t = (pg.extract_text() or "").strip()
-        if t: parts.append(t)
-    return "\n\n".join(parts), len(r.pages)
+    tighten_pdf_limits()
+    def work():
+        from pypdf import PdfReader
+        r = PdfReader(io.BytesIO(data))
+        if r.is_encrypted:
+            try: r.decrypt("")
+            except Exception: raise ValueError("encrypted")
+        n = len(r.pages)
+        if n > max_pages: raise ValueError(f"pages:{n}")
+        parts, total = [], 0
+        for pg in r.pages:
+            t = (pg.extract_text() or "").strip()
+            if not t: continue
+            total += len(t)
+            if total > MAX_EXTRACT_CHARS: raise ValueError("oversize")
+            parts.append(t)
+        return "\n\n".join(parts), n
+    try:
+        return bounded(work)
+    except TimeoutError:
+        raise ValueError("oversize")
+    except Exception as e:
+        if type(e).__name__ == "LimitReachedError": raise ValueError("oversize")
+        raise
 
 class handler(BaseHTTPRequestHandler):
     def do_POST(self):
@@ -37,6 +73,8 @@ class handler(BaseHTTPRequestHandler):
             msg = str(e)
             if msg.startswith("pages:"):
                 return send(self, 413, {"error": f"This PDF has {msg.split(':', 1)[1]} pages. Your plan allows {max_pages} pages per file."})
+            if msg == "oversize":
+                return send(self, 422, {"error": "This PDF is too complex to read."})
             return send(self, 422, {"error": {"encrypted": "This PDF is password-protected."}.get(msg, "Could not read this PDF.")})
         except Exception as e:
             log("extract_failed", level="error", err=type(e).__name__)
