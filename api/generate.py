@@ -40,7 +40,11 @@ class handler(BaseHTTPRequestHandler):
         try:
             path, rep = ankigen.generate_deck(text, card_type=card_type, out_path=None, deck_name=p.get("deck", "Notes2Deck"))
         except Exception as e:
-            log("generate_failed", level="error", err=type(e).__name__, msg=str(e)[:300], chars=len(text))
+            # xAI HTTP errors carry status, a short response body, the step, and key shape. Never the key or headers.
+            extra = {}
+            if hasattr(e, "xai_body"):
+                extra = {"status": e.xai_status, "body": e.xai_body, "step": e.xai_step, **getattr(e, "xai_key", {})}
+            log("generate_failed", level="error", err=type(e).__name__, msg=str(e)[:300], chars=len(text), **extra)
             return send(self, 500, {"error": "Generation failed. Please try again."})
         s = rep["summary"]
         log("generated", mode=mode, cards=s.get("final_cards"), chars=len(text), est_cost_usd=s.get("est_cost_usd"),

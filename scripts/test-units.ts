@@ -6,7 +6,7 @@ import { clientIp } from "../lib/ip";
 import { DOCS_PAGES_PER_MONTH } from "../lib/plans";
 import { getEnt, updateEnt, pagesLeft, consumePages } from "../lib/entitlements";
 import { openDocsJob, markJobAssembled, refundStaleJobs, sweepStaleJobs, ASSEMBLE_WINDOW_MS } from "../lib/jobs";
-import { visibleHealth } from "../lib/health";
+import { visibleHealth, engineBase } from "../lib/health";
 
 // chunking: no chunk over max, nothing lost, lines never split
 const doc = Array.from({ length: 400 }, (_, i) => `- fact number ${i} is about topic ${i % 7}.` + (i % 10 === 9 ? "\n" : "")).join("\n");
@@ -116,6 +116,22 @@ async function seedDocs(email: string, pack = 0) {
   process.env.HEALTH_TOKEN = "";
   assert.equal("config" in visibleHealth(sample, "health-token-test"), false);
   if (prev === undefined) delete process.env.HEALTH_TOKEN; else process.env.HEALTH_TOKEN = prev;
+}
+
+// Engine health probe must not call the login-protected deployment URL when a public origin exists.
+{
+  const keys = ["NEXT_PUBLIC_SITE_URL", "VERCEL_PROJECT_PRODUCTION_URL", "VERCEL_URL"] as const;
+  const prev = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
+  const set = (v: Partial<Record<(typeof keys)[number], string>>) => {
+    for (const k of keys) { if (v[k] === undefined) delete process.env[k]; else process.env[k] = v[k]; }
+  };
+  set({ NEXT_PUBLIC_SITE_URL: "https://notes.example/", VERCEL_PROJECT_PRODUCTION_URL: "notes2deck.vercel.app", VERCEL_URL: "deploy.vercel.app" });
+  assert.equal(engineBase(), "https://notes.example");
+  set({ VERCEL_PROJECT_PRODUCTION_URL: "notes2deck.vercel.app", VERCEL_URL: "deploy.vercel.app" });
+  assert.equal(engineBase(), "https://notes2deck.vercel.app");
+  set({ VERCEL_URL: "deploy.vercel.app" });
+  assert.equal(engineBase(), "https://deploy.vercel.app");
+  for (const k of keys) { if (prev[k] === undefined) delete process.env[k]; else process.env[k] = prev[k]; }
 }
 
 console.log("unit tests passed");

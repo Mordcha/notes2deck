@@ -2,7 +2,7 @@
 """Notes2Deck prototype v5: notes -> atomic, source-anchored Anki cards -> .apkg.
 Usage: python3 ankigen.py -i notes.txt -o deck.apkg [--card-type cloze (default)|qa|both (beta)] [--deck NAME] [--json-out report.json]
 Needs XAI_API_KEY (default model grok-4.20-0309-non-reasoning). --stub runs without an LLM (heuristic, no AI)."""
-import argparse, json, os, re, sys, hashlib, urllib.request
+import argparse, json, os, re, sys, hashlib, urllib.error, urllib.request
 from difflib import SequenceMatcher
 import genanki, html
 
@@ -37,14 +37,45 @@ Return ONLY JSON: {{"cards":[...]}}
 CARDS:
 """
 
-def llm_raw(prompt, model):
-    key = os.environ.get("XAI_API_KEY")
+def _key_diag(key):
+    # Shape only. Never include the key, a prefix of it, or request headers.
+    stripped = key.strip()
+    return {"key_len": len(key),
+            "key_leading_ws": bool(key[:1]) and key[:1].isspace(),
+            "key_trailing_ws": bool(key[-1:]) and key[-1:].isspace(),
+            "key_quoted": stripped[:1] in "\"'" or stripped[-1:] in "\"'"}
+
+def _redact(text, key):
+    if not key: return text
+    variants = [key, key.strip(), key.strip().strip("\"'")]
+    try: variants.append(json.dumps(key)[1:-1])
+    except Exception: pass
+    for v in variants:
+        if len(v) >= 4: text = text.replace(v, "[redacted]")
+    return text
+
+def _note_http(e, key, step):
+    try: raw = e.read() if getattr(e, "fp", None) else b""
+    except Exception: raw = b""
+    text = raw.decode("utf-8", "replace") if isinstance(raw, (bytes, bytearray)) else str(raw)
+    text = _redact(text, key)
+    e.xai_status = getattr(e, "code", None)
+    e.xai_body = text[:500]
+    e.xai_step = step
+    e.xai_key = _key_diag(key)
+
+def llm_raw(prompt, model, step="main generation"):
+    key = os.environ.get("XAI_API_KEY") or ""
     body = {"model": model, "messages": [{"role": "user", "content": prompt}], "response_format": {"type": "json_object"},
             "temperature": 0, "seed": 7}
     req = urllib.request.Request("https://api.x.ai/v1/chat/completions", json.dumps(body).encode(),
                                  {"Authorization": "Bearer " + key, "Content-Type": "application/json"})
     for attempt in range(3):   # retry transient API / network errors
         try: r = json.load(urllib.request.urlopen(req, timeout=300)); break
+        except urllib.error.HTTPError as e:
+            _note_http(e, key, step)
+            if attempt == 2: raise
+            import time; time.sleep(2 * (attempt + 1))
         except Exception:
             if attempt == 2: raise
             import time; time.sleep(2 * (attempt + 1))
@@ -53,7 +84,7 @@ def llm_raw(prompt, model):
     USAGE["in"] += u["prompt_tokens"]; USAGE["out"] += u["completion_tokens"] + rt; USAGE["reasoning"] += rt; USAGE["calls"] += 1
     raw = re.sub(r"^```(json)?|```$", "", r["choices"][0]["message"]["content"].strip()).strip()
     return json.loads(raw)
-def llm(prompt, model): return llm_raw(prompt, model).get("cards", [])
+def llm(prompt, model, step="main generation"): return llm_raw(prompt, model, step).get("cards", [])
 
 # ---------- text helpers ----------
 STOP = set("defined define definition called known refers refer considered calculated calculate states state means mean describes described example examples such typically usually often generally period time also because due a an the of in on at to for from by with and or is are was were be been it its this that these those as which who what when where how why does do did into than then there their they he she his her not no can".split())
@@ -242,7 +273,7 @@ def run(text, card_type="cloze", model=MODEL, stub=False):
     for c in flagged: fr[multipart(c)] = fr.get(multipart(c), 0) + 1
     rep["flag_reasons"] = fr
     if flagged and not stub:
-        fixed = llm(SPLIT_PROMPT.format(type_rule=rule) + json.dumps([{**c, "_problem": multipart(c)} for c in flagged], ensure_ascii=False), model)
+        fixed = llm(SPLIT_PROMPT.format(type_rule=rule) + json.dumps([{**c, "_problem": multipart(c)} for c in flagged], ensure_ascii=False), model, "split")
         rep["split_into"] = len(fixed)
         for c in fixed:
             m = multipart(c)
@@ -297,7 +328,7 @@ def cleanup(kept, units, meta, model, rep):
     rep["cleanup_requested"] = len(todo); rep["cleanup_applied"] = 0; rep["cleanup_rejected"] = 0
     if not todo: return kept
     batch = [{k: v for k, v in kept[i].items() if not k.startswith("_")} | {"_problem": ", ".join(p)} for i, p in todo]
-    out = llm(CLEAN_PROMPT + json.dumps(batch, ensure_ascii=False), model)
+    out = llm(CLEAN_PROMPT + json.dumps(batch, ensure_ascii=False), model, "cleanup")
     if len(out) != len(todo): rep["cleanup_note"] = f"model returned {len(out)} of {len(todo)} cards; unmatched cards left unchanged"
     for (i, _), new in zip(todo, out):
         new.setdefault("source", kept[i]["source"]); new.setdefault("type", kept[i]["type"])
@@ -317,7 +348,7 @@ def merge_semantic(kept, model, rep):
     rep["merged_removed"] = []
     if len(kept) < 2: return kept
     lines = "\n".join(f"{i}: {c.get('text') or c.get('front', '') + ' -> ' + c.get('back', '')}" for i, c in enumerate(kept))
-    try: groups = llm_raw(MERGE_PROMPT + lines, model).get("groups", [])
+    try: groups = llm_raw(MERGE_PROMPT + lines, model, "merge").get("groups", [])
     except Exception as e: rep["merge_error"] = str(e); return kept
     drop = set()
     for g in groups:
