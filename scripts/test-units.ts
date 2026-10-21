@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { chunkText } from "../lib/chunk";
 import { blocksToText, notionPageId } from "../lib/notion";
 import { clientIp } from "../lib/ip";
-import { DOCS_PAGES_PER_MONTH } from "../lib/plans";
+import { DOCS_PAGES_PER_MONTH, TIERS, CHARS_PER_PAGE } from "../lib/plans";
 import { getEnt, updateEnt, pagesLeft, consumePages } from "../lib/entitlements";
 import { openDocsJob, markJobAssembled, refundStaleJobs, sweepStaleJobs, ASSEMBLE_WINDOW_MS } from "../lib/jobs";
 import { visibleHealth, engineBase } from "../lib/health";
@@ -44,6 +44,13 @@ assert.match(txt, /1\. first\n2\. second/); assert.match(txt, /\| Market \| Barr
 assert.equal(clientIp(new Headers({ "x-real-ip": "1.2.3.4", "x-forwarded-for": "9.9.9.9" })), "1.2.3.4");
 assert.equal(clientIp(new Headers({ "x-forwarded-for": "5.6.7.8, 10.0.0.1" })), "5.6.7.8");
 assert.equal(clientIp(new Headers({ "x-forwarded-for": "<script>" })), "unknown");
+
+// Plan caps used to reject oversized uploads. Prices and character allowances are unchanged.
+assert.equal(TIERS.free.maxUploadBytes, 0);
+assert.equal(TIERS.paste.maxPdfPages, 0);
+assert.equal(TIERS.docs.maxUploadBytes, 3_000_000);
+assert.equal(TIERS.docs.maxPdfPages, 300);
+assert.equal(Math.ceil(TIERS.docs.maxChars / CHARS_PER_PAGE), 20);
 
 // pasted HTML is decoded and stripped before the character count. Comparisons stay literal.
 assert.equal(plainNotes("A&nbsp;<strong>B</strong>"), "A B");

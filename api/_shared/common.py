@@ -10,7 +10,7 @@ _used_mem = {}
 
 def log(event, **kw):
     # TODO(Sentry): forward level=error events to Sentry (sentry-sdk) once a DSN is approved.
-    print(json.dumps({"event": event, "ts": int(time.time()), **kw}), file=sys.stderr if kw.get("level") == "error" else sys.stdout, flush=True)
+    print(json.dumps({"event": event, "ts": int(time.time()), **kw}), file=sys.stderr if kw.get("level") in ("error", "warning") else sys.stdout, flush=True)
 
 def mark_used(jti, ttl):
     """Atomically record a ticket id. Returns True the first time, False on replay."""

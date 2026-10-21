@@ -54,6 +54,8 @@ class handler(BaseHTTPRequestHandler):
                 except Exception: log("release_token_failed", level="error")
             return send(self, 500, out)
         s = rep["summary"]
+        log("xai_usage", level="warning", tokens_in=s.get("tokens_in") or 0, tokens_out=s.get("tokens_out") or 0,
+            reasoning_tokens=s.get("reasoning_tokens") or 0, calls=s.get("llm_calls") or 0, model=s.get("model"), chars=len(text))
         log("generated", mode=mode, cards=s.get("final_cards"), chars=len(text), est_cost_usd=s.get("est_cost_usd"),
             model=s.get("model"), secs=round(time.time() - t0, 1), job=p.get("job"))
         out = {"cards": [card_view(c) for c in rep["kept"]],

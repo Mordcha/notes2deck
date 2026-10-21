@@ -14,8 +14,8 @@ export const planByPrice = (id: string) => (Object.keys(PLANS) as PlanKey[]).fin
 export const CHARS_PER_PAGE = 3000;
 export const DOCS_PAGES_PER_MONTH = 300;
 export const TIERS = {
-  free:  { maxChars: 1500,  perHour: 3,  perDay: 5 },
-  paste: { maxChars: 20000, perHour: 30, perDay: 100 },
-  docs:  { maxChars: 60000, perHour: 60, perDay: 300 },
+  free:  { maxChars: 1500,  perHour: 3,  perDay: 5,   maxUploadBytes: 0,         maxPdfPages: 0 },
+  paste: { maxChars: 20000, perHour: 30, perDay: 100, maxUploadBytes: 0,         maxPdfPages: 0 },
+  docs:  { maxChars: 60000, perHour: 60, perDay: 300, maxUploadBytes: 3_000_000, maxPdfPages: 300 },
 } as const;
 export type Tier = keyof typeof TIERS;

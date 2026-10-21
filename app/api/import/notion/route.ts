@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { safeAuth as auth } from "@/auth";
 import { getEnt, tierOf } from "@/lib/entitlements";
 import { allow } from "@/lib/limits";
+import { TIERS, CHARS_PER_PAGE } from "@/lib/plans";
 import { importPublicNotionPage } from "@/lib/notion";
 import { log } from "@/lib/log";
 
@@ -14,6 +15,11 @@ export async function POST(req: Request) {
   try {
     const r = await importPublicNotionPage(String(url));
     if (r.text.length < 40) return NextResponse.json({ error: "That page has no text we can read." }, { status: 422 });
+    if (r.text.length > TIERS.docs.maxChars) {
+      const pages = Math.ceil(r.text.length / CHARS_PER_PAGE);
+      const maxPages = Math.ceil(TIERS.docs.maxChars / CHARS_PER_PAGE);
+      return NextResponse.json({ error: `That Notion page is about ${pages} pages. Full docs allows about ${maxPages} pages (${TIERS.docs.maxChars.toLocaleString()} characters) per deck.` }, { status: 413 });
+    }
     log.info("notion_import", { chars: r.text.length });
     return NextResponse.json(r);
   } catch (e) {

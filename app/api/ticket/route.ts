@@ -11,7 +11,6 @@ import { chunkText } from "@/lib/chunk";
 import { log } from "@/lib/log";
 import { openDocsJob, markJobAssembled, refundStaleJobs } from "@/lib/jobs";
 
-const MAX_PDF_BYTES = 3_000_000;
 const err = (error: string, status: number) => NextResponse.json({ error }, { status });
 
 // Issues single-use tickets for the Python functions after checking identity, plan, Turnstile (if enabled),
@@ -47,17 +46,22 @@ export async function POST(req: Request) {
   if (body.kind === "extract") {
     if (tier !== "docs") return err("File upload is part of the Full docs plan.", 402);
     if (!/^[0-9a-f]{64}$/.test(String(body.sha256)) || !(Number(body.bytes) > 0)) return err("Bad request", 400);
-    if (Number(body.bytes) > MAX_PDF_BYTES) return err("PDF too large (max 3 MB).", 413);
+    if (Number(body.bytes) > TIERS.docs.maxUploadBytes) return err(`That file is too big for your plan. Full docs accepts uploads up to ${TIERS.docs.maxUploadBytes / 1_000_000} MB.`, 413);
     if (!(await allow(`${who}:x`, 30, 3600))) return err("Too many uploads. Try again in a bit.", 429);
-    return NextResponse.json({ ticket: signTicket({ kind: "extract", sha: body.sha256 }) });
+    return NextResponse.json({ ticket: signTicket({ kind: "extract", sha: body.sha256, maxPages: TIERS.docs.maxPdfPages }) });
   }
 
   const t = plainNotes(String(body.text ?? "")).trim(); const card_type = String(body.card_type ?? "cloze");
   const focus = plainFocus(String(body.focus ?? ""));
   if (t.length < 40) return err("Paste at least a few sentences of notes.", 400);
-  if (t.length > lim.maxChars) return err(tier === "free"
-    ? `The free demo is capped at ${lim.maxChars.toLocaleString()} characters. Get a $1 day pass for longer notes.`
-    : `Your plan allows up to ${lim.maxChars.toLocaleString()} characters per deck.`, 413);
+  if (t.length > lim.maxChars) {
+    const deckPages = Math.ceil(lim.maxChars / CHARS_PER_PAGE);
+    return err(tier === "free"
+      ? `The free demo is capped at ${lim.maxChars.toLocaleString()} characters. Get a $1 day pass for longer notes.`
+      : tier === "docs"
+      ? `This is too long for one deck. Full docs allows ${lim.maxChars.toLocaleString()} characters, about ${deckPages} pages, per deck.`
+      : `Your plan allows up to ${lim.maxChars.toLocaleString()} characters per deck.`, 413);
+  }
   if (!["cloze", "qa", ...(tier === "free" ? [] : ["both"])].includes(card_type)) return err("Unsupported card type", 400);
 
   const at = Date.now();
