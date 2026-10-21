@@ -1,6 +1,7 @@
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#0f172a;background:#f8fafc;line-height:1.55}
-a{color:#4f46e5}.nav{display:flex;justify-content:space-between;align-items:center;padding:16px 32px;background:#fff;border-bottom:1px solid #e2e8f0}
-.nav nav{display:flex;gap:20px;align-items:center}.nav nav a{text-decoration:none;color:#334155}.logo{display:inline-flex;align-items:center;gap:8px;flex:none;white-space:nowrap;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-weight:800;font-size:20px;letter-spacing:-0.045em;text-decoration:none;color:#0f172a;line-height:1}.logo svg{display:block;width:28px;height:28px;flex:none}.logo span{color:#4f46e5}
+a{color:#4f46e5}.nav{display:flex;align-items:center;gap:12px 20px;flex-wrap:nowrap;padding:16px 32px;background:#fff;border-bottom:1px solid #e2e8f0}
+.nav .logo{order:1}.nav nav{order:2;display:flex;gap:20px;align-items:center;margin-left:auto}.nav nav a{text-decoration:none;color:#334155}.nav .nav-try{order:3;flex:none;white-space:nowrap}
+.logo{display:inline-flex;align-items:center;gap:10px;flex:none;white-space:nowrap;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-weight:800;font-size:26px;letter-spacing:-0.045em;text-decoration:none;color:#0f172a;line-height:1}.logo svg{display:block;width:40px;height:40px;flex:none}.logo .mark{color:#4f46e5}
 main{max-width:1040px;margin:0 auto;padding:0 24px}section{padding:48px 0}h1{font-size:46px;line-height:1.1;margin:0 0 16px}h2{font-size:30px}
 .hero{text-align:center;padding:80px 0 48px}.hero em{color:#4f46e5;font-style:normal}.lead{font-size:21px;color:#334155;max-width:720px;margin:0 auto 28px}
 .cta{display:flex;gap:12px;justify-content:center}.btn{display:inline-block;background:#4f46e5;color:#fff!important;padding:12px 22px;border-radius:10px;border:0;font-weight:600;font-size:16px;cursor:pointer;text-decoration:none}
@@ -22,10 +23,10 @@ footer{text-align:center;padding:32px;color:#94a3b8;font-size:14px}textarea{widt
   h2{font-size:26px}
   .hero{padding:36px 0 24px}
   .lead{font-size:18px}
-  main{padding:0 68px 0 16px}
+  main{padding:0 16px}
   section{padding:32px 0}
-  .nav{flex-wrap:wrap;align-items:flex-start;gap:8px 12px;padding:12px 16px}
-  .nav nav{flex-wrap:wrap;gap:0 14px;width:100%}
+  .nav{padding:12px 16px}
+  .nav nav a{font-size:14px}
   .nav nav a,.cta .btn,footer nav a,summary,.link,select{min-height:44px}
   .nav nav a,footer nav a,.link,summary,select{display:inline-flex;align-items:center}
   .btn{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
@@ -51,6 +52,13 @@ html,body{max-width:100%;overflow-x:clip}
 .turnstile{margin:8px 0}.beta{display:inline-block;font-size:11px;font-weight:700;background:#eef2ff;color:#4338ca;border-radius:999px;padding:0 6px;vertical-align:1px}.prose{max-width:760px}.prose h2{margin-top:32px}.prose li{margin:6px 0}.draft{background:#fef3c7;border:1px solid #f59e0b;padding:12px 16px;border-radius:10px}
 footer nav{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-bottom:8px}footer a{color:#64748b}
 footer .logo{display:inline-flex;margin-bottom:12px;color:#0f172a}
+@media(max-width:900px){
+  .nav{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand cta" "links links";align-items:center;column-gap:12px;row-gap:2px}
+  .nav .logo{grid-area:brand;order:0;min-width:0}
+  .nav .nav-try{grid-area:cta;order:0;justify-self:end}
+  .nav nav{grid-area:links;order:0;margin-left:0;width:100%;min-width:0;justify-content:space-between;gap:8px;flex-wrap:nowrap}
+  .nav nav a{white-space:nowrap}
+}
 .to-top{position:fixed;right:16px;bottom:16px;z-index:20;min-width:44px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid #c7d2fe;background:#fff;color:#4f46e5;font:700 14px system-ui,sans-serif;box-shadow:0 4px 16px rgba(15,23,42,.12);cursor:pointer}
 @media(max-width:720px){.to-top{right:12px;bottom:max(12px,env(safe-area-inset-bottom))}footer{padding-bottom:88px}}
 .guides{columns:2;padding-left:18px}.guides li{margin:6px 0}@media(max-width:720px){.guides{columns:1}}
