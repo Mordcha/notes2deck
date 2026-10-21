@@ -21,6 +21,10 @@ const err = (error: string, status: number) => NextResponse.json({ error }, { st
 //  {kind:"assembled", job}                     -> {ok:true}  (Full docs finished; keeps the page charge)
 //  {kind:"release", release}                  -> {ok:true}  (free demo failed before cards; refund that attempt)
 export async function POST(req: Request) {
+  try { return await issueTicket(req); }
+  catch (e) { log.error("ticket_failed", e); return err("Something went wrong. Please try again.", 500); }
+}
+async function issueTicket(req: Request) {
   if (!sameOrigin(req)) return err("Please refresh the page and try again.", 403);
   const body = await req.json().catch(() => ({}));
   // Before Turnstile and before any new rate-limit charge. Invalid tokens still return ok so a retry cannot burn quota.
@@ -28,7 +32,10 @@ export async function POST(req: Request) {
     await releaseFreeAttempt(String(body.release ?? ""));
     return NextResponse.json({ ok: true });
   }
-  if (!process.env.ENGINE_TICKET_SECRET && process.env.VERCEL) return err("Generator not configured yet (ENGINE_TICKET_SECRET).", 503);
+  if (!process.env.ENGINE_TICKET_SECRET && process.env.VERCEL) {
+    log.error("ticket_unconfigured", new Error("ENGINE_TICKET_SECRET missing"));
+    return err("The generator isn't available right now.", 503);
+  }
   const ip = clientIp(req.headers);
   const s = await auth(); const email = s?.user?.email?.toLowerCase();
   if (email) await refundStaleJobs(email);

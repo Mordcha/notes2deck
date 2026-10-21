@@ -2,7 +2,7 @@
 import { useEffect } from "react";
 
 export default function Error({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
-  useEffect(() => { console.error(JSON.stringify({ level: "error", event: "client_error", digest: error.digest, msg: error.message })); }, [error]);
+  useEffect(() => { console.error(JSON.stringify({ level: "error", event: "client_error", digest: error.digest })); }, [error]);
   return <main><section>
     <h1>Something went wrong</h1>
     <p className="lead">Sorry about that. Your notes are still on this device if you haven&apos;t left the page. Try again, or come back in a minute.</p>

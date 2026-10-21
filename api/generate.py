@@ -43,11 +43,12 @@ class handler(BaseHTTPRequestHandler):
         try:
             path, rep = ankigen.generate_deck(text, card_type=card_type, out_path=None, deck_name=p.get("deck", "Notes2Deck"), focus=focus)
         except Exception as e:
-            # xAI HTTP errors carry status, a short response body, the step, and key shape. Never the key or headers.
+            # Provider status and a redacted body stay in the server log. The response below does not include them.
             extra = {}
             if hasattr(e, "xai_body"):
-                extra = {"status": e.xai_status, "body": e.xai_body, "step": e.xai_step, **getattr(e, "xai_key", {})}
-            log("generate_failed", level="error", err=type(e).__name__, msg=str(e)[:300], chars=len(text), **extra)
+                extra = {"status": e.xai_status, "body": e.xai_body, "step": e.xai_step}
+            msg = ankigen._redact(str(e), os.environ.get("XAI_API_KEY") or "")[:300]
+            log("generate_failed", level="error", err=type(e).__name__, msg=msg, chars=len(text), **extra)
             # Ticket is already burned. The release token lets Next give back the free-demo charge.
             # Only this path runs: generate_deck threw, so no cards were returned.
             out = {"error": "Generation failed. Please try again."}

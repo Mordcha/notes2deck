@@ -9,10 +9,10 @@ import { log } from "@/lib/log";
 // Grants entitlements. Subscribe to: checkout.session.completed, customer.subscription.created|updated|deleted.
 export async function POST(req: Request) {
   const sig = req.headers.get("stripe-signature"); const secret = process.env.STRIPE_WEBHOOK_SECRET;
-  if (!sig || !secret) return NextResponse.json({ error: "not configured" }, { status: 400 });
+  if (!sig || !secret) { log.warn("stripe_webhook_rejected"); return NextResponse.json({ error: "rejected" }, { status: 400 }); }
   let ev: Stripe.Event;
   try { ev = stripe().webhooks.constructEvent(await req.text(), sig, secret); }
-  catch { log.warn("stripe_bad_signature"); return NextResponse.json({ error: "bad signature" }, { status: 400 }); }
+  catch { log.warn("stripe_bad_signature"); return NextResponse.json({ error: "rejected" }, { status: 400 }); }
   if (await store.get(`evt:${ev.id}`)) return NextResponse.json({ ok: true, duplicate: true });   // idempotency
 
   if (ev.type === "checkout.session.completed") {
