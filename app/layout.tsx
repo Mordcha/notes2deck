@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 import { SITE_URL, NAME, TAGLINE, DESCRIPTION } from "./site";
 import ScrollTop from "./scroll-top";
@@ -27,6 +28,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <div>© 2026 Notes2Deck · Not affiliated with Anki, AnkiWeb, or Notion.</div>
         </footer>
         <ScrollTop />
+        <Analytics />
       </body>
     </html>
   );
