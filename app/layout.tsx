@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { SITE_URL, NAME, TAGLINE, DESCRIPTION } from "./site";
+import ScrollTop from "./scroll-top";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -21,6 +22,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <nav><a href="/#how">How it works</a><a href="/#pricing">Pricing</a><a href="/guides">Guides</a><a href="/#faq">FAQ</a><a href="/account">Account</a><a className="btn sm" href="/try">Try free</a></nav></header>
         {children}
         <footer><nav><a href="/guides">Guides</a><a href="/#pricing">Pricing</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refunds">Refunds</a><a href="/status">Status</a></nav>© 2026 Notes2Deck · Not affiliated with Anki, AnkiWeb, or Notion.</footer>
+        <ScrollTop />
       </body>
     </html>
   );
