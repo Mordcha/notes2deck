@@ -11,6 +11,7 @@ import { visibleHealth, engineBase } from "../lib/health";
 import { plainNotes, plainFocus } from "../lib/text";
 import { allow, refundCharge, holdAttempt, signRelease, releaseFreeAttempt, signTicket } from "../lib/limits";
 import { store } from "../lib/store";
+import { StoreAdapter } from "../lib/authAdapter";
 import { execFileSync } from "node:child_process";
 
 // chunking: no chunk over max, nothing lost, lines never split
@@ -290,6 +291,18 @@ except ValueError as e:
 print("pdf ok")
 `], { encoding: "utf8" });
   assert.match(out, /pdf ok/);
+}
+
+{
+  const a = StoreAdapter();
+  const id = `magic-${Date.now()}@example.com`;
+  assert.equal(await a.createVerificationToken!({ identifier: id, token: "old", expires: new Date(Date.now() - 1000) }), null);
+  await store.set(`vt:${id}:stale`, { identifier: id, token: "stale", expires: new Date(Date.now() - 5000).toISOString() }, 60);
+  assert.equal(await a.useVerificationToken!({ identifier: id, token: "stale" }), null);
+  assert.equal(await store.get(`vt:${id}:stale`), null);
+  assert.ok(await a.createVerificationToken!({ identifier: id, token: "fresh", expires: new Date(Date.now() + 60_000) }));
+  assert.ok(await a.useVerificationToken!({ identifier: id, token: "fresh" }));
+  assert.equal(await a.useVerificationToken!({ identifier: id, token: "fresh" }), null);
 }
 
 console.log("unit tests passed");

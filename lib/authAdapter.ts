@@ -14,10 +14,19 @@ export function StoreAdapter(): Adapter {
     async getUserByAccount() { return null; },
     async updateUser(u) { const cur = (await store.get<AdapterUser>(uKey(u.id!)))!; const n = { ...cur, ...u } as AdapterUser; await store.set(uKey(n.id), n); return n; },
     async linkAccount() { return undefined; },
-    async createVerificationToken(t) { await store.set(`vt:${t.identifier}:${t.token}`, t, Math.ceil((+new Date(t.expires) - Date.now()) / 1000)); return t; },
+    async createVerificationToken(t) {
+      const ttl = Math.ceil((+new Date(t.expires) - Date.now()) / 1000);
+      if (ttl <= 0) return null;
+      await store.set(`vt:${t.identifier}:${t.token}`, t, ttl);
+      return t;
+    },
     async useVerificationToken({ identifier, token }) {
       const k = `vt:${identifier}:${token}`; const t = await store.get<VerificationToken>(k);
-      if (!t) return null; await store.del(k); return { ...t, expires: new Date(t.expires) };
+      if (!t) return null;
+      await store.del(k);
+      const expires = new Date(t.expires);
+      if (!(expires.getTime() > Date.now())) return null;
+      return { ...t, expires };
     },
   };
 }
