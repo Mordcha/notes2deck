@@ -59,8 +59,15 @@ def release_token(jti, ttl=600):
 
 def send(h, code, obj):
     b = json.dumps(obj).encode()
-    h.send_response(code); h.send_header("Content-Type", "application/json")
-    h.send_header("Content-Length", str(len(b))); h.end_headers(); h.wfile.write(b)
+    h.send_response(code)
+    h.send_header("Content-Type", "application/json")
+    h.send_header("X-Content-Type-Options", "nosniff")
+    h.send_header("X-Frame-Options", "DENY")
+    h.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
+    h.send_header("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
+    h.send_header("Cache-Control", "no-store")
+    h.send_header("Content-Length", str(len(b)))
+    h.end_headers(); h.wfile.write(b)
 
 def read_json(h, limit=4_400_000):
     n = int(h.headers.get("Content-Length", 0) or 0)
