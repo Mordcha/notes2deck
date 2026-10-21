@@ -47,6 +47,16 @@ def verify(ticket, kind, **bind):
 
 def sha(s): return hashlib.sha256(s.encode() if isinstance(s, str) else s).hexdigest()
 
+def release_token(jti, ttl=600):
+    """Signed proof that generation failed before any cards were returned.
+    /api/ticket kind "release" verifies this (same HMAC, unpadded base64url) and refunds the free demo once.
+    Key order kind, jti, exp must match lib/limits.ts signRelease / verifyRelease."""
+    if not SECRET or not jti: raise ValueError("cannot sign release")
+    raw = json.dumps({"kind": "release", "jti": jti, "exp": int(time.time()) + ttl}, separators=(",", ":")).encode()
+    body = base64.urlsafe_b64encode(raw).decode().rstrip("=")
+    sig = hmac.new(SECRET.encode(), body.encode(), hashlib.sha256).hexdigest()
+    return body + "." + sig
+
 def send(h, code, obj):
     b = json.dumps(obj).encode()
     h.send_response(code); h.send_header("Content-Type", "application/json")

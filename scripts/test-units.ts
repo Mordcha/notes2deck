@@ -7,6 +7,10 @@ import { DOCS_PAGES_PER_MONTH } from "../lib/plans";
 import { getEnt, updateEnt, pagesLeft, consumePages } from "../lib/entitlements";
 import { openDocsJob, markJobAssembled, refundStaleJobs, sweepStaleJobs, ASSEMBLE_WINDOW_MS } from "../lib/jobs";
 import { visibleHealth, engineBase } from "../lib/health";
+import { plainNotes } from "../lib/text";
+import { allow, refundCharge, holdAttempt, signRelease, releaseFreeAttempt, signTicket } from "../lib/limits";
+import { store } from "../lib/store";
+import { execFileSync } from "node:child_process";
 
 // chunking: no chunk over max, nothing lost, lines never split
 const doc = Array.from({ length: 400 }, (_, i) => `- fact number ${i} is about topic ${i % 7}.` + (i % 10 === 9 ? "\n" : "")).join("\n");
@@ -40,6 +44,15 @@ assert.match(txt, /1\. first\n2\. second/); assert.match(txt, /\| Market \| Barr
 assert.equal(clientIp(new Headers({ "x-real-ip": "1.2.3.4", "x-forwarded-for": "9.9.9.9" })), "1.2.3.4");
 assert.equal(clientIp(new Headers({ "x-forwarded-for": "5.6.7.8, 10.0.0.1" })), "5.6.7.8");
 assert.equal(clientIp(new Headers({ "x-forwarded-for": "<script>" })), "unknown");
+
+// pasted HTML is decoded and stripped before the character count. Comparisons stay literal.
+assert.equal(plainNotes("A&nbsp;<strong>B</strong>"), "A B");
+assert.equal(plainNotes("5 < 10 and 20 > 3"), "5 < 10 and 20 > 3");
+assert.equal(plainNotes("Tom &amp; Jerry"), "Tom & Jerry");
+assert.equal(plainNotes("&amp;lt;strong&amp;gt;hi&amp;lt;/strong&amp;gt;"), "hi");
+assert.equal(plainNotes("A&nbsp;<strong>B</strong>"), plainNotes(plainNotes("A&nbsp;<strong>B</strong>")));
+assert.equal(plainNotes("Tom &amp; Jerry"), plainNotes(plainNotes("Tom &amp; Jerry")));
+assert.equal(plainNotes("5 < 10 and 20 > 3"), plainNotes(plainNotes("5 < 10 and 20 > 3")));
 
 async function main() {
 // Full docs: pages come back only if the job is still open an hour after the first ticket.
@@ -132,6 +145,62 @@ async function seedDocs(email: string, pack = 0) {
   set({ VERCEL_URL: "deploy.vercel.app" });
   assert.equal(engineBase(), "https://deploy.vercel.app");
   for (const k of keys) { if (prev[k] === undefined) delete process.env[k]; else process.env[k] = prev[k]; }
+}
+
+// A failed generation refunds the free-demo bucket, and a second refund does not go negative.
+{
+  const id = `refund-${Date.now()}`;
+  const at = Date.now();
+  const key = `rl:${id}:3600:${Math.floor(at / 1000 / 3600)}`;
+  assert.equal(await allow(id, 1, 3600, at), true);
+  assert.equal(await allow(id, 1, 3600, at), false);
+  await refundCharge(id, 3600, at);
+  await refundCharge(id, 3600, at);
+  assert.equal(Number(await store.get(key)), 0);
+  await refundCharge(id, 3600, at);
+  assert.equal(Number(await store.get(key)), 0);
+  assert.equal(await allow(id, 1, 3600, at), true);
+}
+{
+  const who = `u:free-${Date.now()}@example.com`;
+  const ip = "203.0.113.9";
+  const at = Date.now();
+  assert.equal(await allow(`${who}:h`, 1, 3600, at), true);
+  assert.equal(await allow(`${who}:d`, 1, 86400, at), true);
+  assert.equal(await allow(`ip:${ip}:free-d`, 1, 86400, at), true);
+  const ticket = signTicket({ sha: "abc", maxChars: 1500, cardTypes: ["cloze"] });
+  await holdAttempt(ticket, who, ip, at);
+  const jti = JSON.parse(Buffer.from(ticket.slice(0, ticket.lastIndexOf(".")), "base64url").toString()).jti as string;
+  const release = signRelease(jti);
+  assert.equal(await releaseFreeAttempt(release), true);
+  assert.equal(await releaseFreeAttempt(release), false);
+  assert.equal(await releaseFreeAttempt(release + "ff"), false);
+  assert.equal(await allow(`${who}:h`, 1, 3600, at), true);
+  assert.equal(await allow(`${who}:d`, 1, 86400, at), true);
+  assert.equal(await allow(`ip:${ip}:free-d`, 1, 86400, at), true);
+}
+{
+  // The token Python signs on a 500 must verify here. Same secret both sides.
+  const who = `u:py-${Date.now()}@example.com`;
+  const ip = "203.0.113.10";
+  const at = Date.now();
+  assert.equal(await allow(`${who}:h`, 1, 3600, at), true);
+  assert.equal(await allow(`${who}:d`, 1, 86400, at), true);
+  assert.equal(await allow(`ip:${ip}:free-d`, 1, 86400, at), true);
+  const ticket = signTicket({ sha: "py", maxChars: 1500, cardTypes: ["cloze"] });
+  await holdAttempt(ticket, who, ip, at);
+  const jti = JSON.parse(Buffer.from(ticket.slice(0, ticket.lastIndexOf(".")), "base64url").toString()).jti as string;
+  const token = execFileSync("python3", ["-c", `
+import sys
+sys.path.insert(0, "api")
+from _shared.common import release_token
+print(release_token(${JSON.stringify(jti)}))
+`], { encoding: "utf8" }).trim();
+  assert.equal(await releaseFreeAttempt(token), true);
+  assert.equal(await allow(`${who}:h`, 1, 3600, at), true);
+  assert.equal(await allow(`${who}:d`, 1, 86400, at), true);
+  assert.equal(await allow(`ip:${ip}:free-d`, 1, 86400, at), true);
+  assert.equal(await releaseFreeAttempt(token), false);
 }
 
 console.log("unit tests passed");

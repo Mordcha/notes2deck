@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler
 HERE = os.path.dirname(__file__)
 sys.path.insert(0, os.path.join(HERE, "_engine")); sys.path.insert(0, HERE)
 import ankigen  # noqa: E402
-from _shared.common import verify, sha, send, read_json, log  # noqa: E402
+from _shared.common import verify, sha, send, read_json, log, release_token  # noqa: E402
 
 FIELDS = ("type", "text", "front", "back", "source", "answer")
 def card_view(c):
@@ -45,7 +45,13 @@ class handler(BaseHTTPRequestHandler):
             if hasattr(e, "xai_body"):
                 extra = {"status": e.xai_status, "body": e.xai_body, "step": e.xai_step, **getattr(e, "xai_key", {})}
             log("generate_failed", level="error", err=type(e).__name__, msg=str(e)[:300], chars=len(text), **extra)
-            return send(self, 500, {"error": "Generation failed. Please try again."})
+            # Ticket is already burned. The release token lets Next give back the free-demo charge.
+            # Only this path runs: generate_deck threw, so no cards were returned.
+            out = {"error": "Generation failed. Please try again."}
+            if p.get("jti"):
+                try: out["release"] = release_token(p["jti"])
+                except Exception: log("release_token_failed", level="error")
+            return send(self, 500, out)
         s = rep["summary"]
         log("generated", mode=mode, cards=s.get("final_cards"), chars=len(text), est_cost_usd=s.get("est_cost_usd"),
             model=s.get("model"), secs=round(time.time() - t0, 1), job=p.get("job"))

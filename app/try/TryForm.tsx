@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { plainNotes } from "@/lib/text";
 
 type Card = { type: "cloze" | "qa"; text?: string; front?: string; back?: string; source: string };
 type Result = { cards: Card[]; finalCards: number; coverage: number | null; url: string; filename: string; duplicates?: number };
@@ -17,7 +18,7 @@ const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 function cloze(t: string) {
   return t.split(/(\{\{c\d+::.*?\}\})/).map((p, i) => p.startsWith("{{") ? <mark key={i}>{p.replace(/^\{\{c\d+::/, "").replace(/(::[^}]*)?\}\}$/, "")}</mark> : p);
 }
-async function post<T>(url: string, body: unknown, tries = 2): Promise<T> {
+async function post<T>(url: string, body: unknown, tries = 1): Promise<T> {
   for (let a = 1; ; a++) {
     let r: Response;
     try { r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); }
@@ -27,6 +28,20 @@ async function post<T>(url: string, body: unknown, tries = 2): Promise<T> {
     if (r.status >= 500 && r.status !== 503 && a < tries) continue;
     throw new Error(j.error || `Request failed (${r.status})`);
   }
+}
+// Generate tickets are single-use. A 500 must not be retried with the same ticket (that 403 hides the real error).
+// The user clicks again, which fetches a new ticket. A server-signed release gives the free demo charge back.
+async function generate<T>(body: unknown): Promise<T> {
+  let r: Response;
+  try { r = await fetch("/api/generate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); }
+  catch { throw new Error("Network error. Check your connection and try again."); }
+  const j = await r.json().catch(() => ({} as { error?: string; release?: string }));
+  if (r.ok) return j as T;
+  if (r.status >= 500) {
+    if (j.release) { try { await post("/api/ticket", { kind: "release", release: j.release }); } catch { /* a lost refund keeps the charge */ } }
+    throw new Error("Generation failed. Please try again.");
+  }
+  throw new Error(j.error || `Request failed (${r.status})`);
 }
 const toBlobUrl = (b64: string) => URL.createObjectURL(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], { type: "application/octet-stream" }));
 async function sha256Hex(buf: ArrayBuffer) {
@@ -56,13 +71,14 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free" }: { maxCh
   async function go() {
     setBusy(true); setErr(""); setRes(null); setProgress(null); setStatus("Checking your plan…");
     try {
-      const body = { text: text.trim(), card_type: type };
+      const notes = plainNotes(text).trim();
+      const body = { text: notes, card_type: type };
       type T = { mode: "deck"; ticket: string; job?: string } | { mode: "chunked"; job: string; chunks: { text: string; ticket: string }[]; assembleTicket: string };
       const t = await post<T>("/api/ticket", { kind: "gen", ...body, turnstile: tsToken.current }, 1);
       if (SITE_KEY && window.turnstile) { window.turnstile.reset(tsId.current); tsToken.current = ""; }
       if (t.mode === "deck") {
         setStatus("Writing your cards… (usually under a minute)");
-        const j = await post<{ cards: Card[]; summary: { final_cards: number; coverage_pct: number }; apkg_base64: string; filename: string }>("/api/generate", { ...body, mode: "deck", ticket: t.ticket });
+        const j = await generate<{ cards: Card[]; summary: { final_cards: number; coverage_pct: number }; apkg_base64: string; filename: string }>({ ...body, mode: "deck", ticket: t.ticket });
         setRes({ cards: j.cards, finalCards: j.summary.final_cards, coverage: j.summary.coverage_pct, url: toBlobUrl(j.apkg_base64), filename: j.filename });
         void ackJob(t.job);
       } else {
@@ -72,14 +88,14 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free" }: { maxCh
         const worker = async () => {
           while (next < n) {
             const i = next++;
-            const j = await post<{ cards: Card[]; summary: { coverage_pct: number } }>("/api/generate", { text: t.chunks[i].text, card_type: type, mode: "cards", ticket: t.chunks[i].ticket });
+            const j = await generate<{ cards: Card[]; summary: { coverage_pct: number } }>({ text: t.chunks[i].text, card_type: type, mode: "cards", ticket: t.chunks[i].ticket });
             all[i] = j.cards; cov += (j.summary.coverage_pct || 0) * t.chunks[i].text.length; setProgress([++done, n]);
           }
         };
         await Promise.all([worker(), worker(), worker()]);
         setStatus("Merging sections and removing duplicates…");
         const merged = all.flat();
-        const a = await post<{ apkg_base64: string; filename: string; final_cards: number; duplicates_removed: number }>("/api/generate", { mode: "assemble", job: t.job, cards: merged, ticket: t.assembleTicket });
+        const a = await generate<{ apkg_base64: string; filename: string; final_cards: number; duplicates_removed: number }>({ mode: "assemble", job: t.job, cards: merged, ticket: t.assembleTicket });
         const totalLen = t.chunks.reduce((s, c) => s + c.text.length, 0);
         setRes({ cards: merged.slice(0, 60), finalCards: a.final_cards, coverage: Math.round((cov / totalLen) * 10) / 10, url: toBlobUrl(a.apkg_base64), filename: a.filename, duplicates: a.duplicates_removed });
         void ackJob(t.job);
@@ -118,7 +134,8 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free" }: { maxCh
     finally { setBusy(false); setStatus(""); }
   }
 
-  const pages = Math.ceil(text.length / 3000);
+  const counted = plainNotes(text).trim();
+  const pages = Math.ceil(counted.length / 3000);
   return <div className="try">
     {tier === "docs" && <div className="imports">
       <label className="btn ghost sm">Upload PDF / .txt / .md<input type="file" accept=".pdf,.txt,.md,.markdown,text/plain,text/markdown,application/pdf" hidden disabled={busy} onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} /></label>
@@ -126,12 +143,12 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free" }: { maxCh
       <input className="input sm" aria-label="Public Notion page link (Beta)" placeholder="Public Notion page link (Share > Publish to web)" value={notionUrl} onChange={(e) => setNotionUrl(e.target.value)} />
       <button className="btn ghost sm" disabled={busy || !notionUrl} onClick={importNotion}>Import</button>
     </div>}
-    <textarea aria-label="Your notes" value={text} maxLength={MAX} onChange={(e) => setText(e.target.value)} placeholder="Paste your notes here…" rows={12} disabled={busy} />
+    <textarea aria-label="Your notes" value={text} maxLength={100000} onChange={(e) => setText(e.target.value)} placeholder="Paste your notes here…" rows={12} disabled={busy} />
     <div className="row">
-      <span className={text.length > MAX * 0.95 ? "warn" : "muted"}>{text.length.toLocaleString()} / {MAX.toLocaleString()}{tier === "docs" && text.length > 0 && ` · ${pages} page${pages > 1 ? "s" : ""}`}</span>
+      <span className={counted.length > MAX * 0.95 ? "warn" : "muted"}>{counted.length.toLocaleString()} / {MAX.toLocaleString()}{tier === "docs" && counted.length > 0 && ` · ${pages} page${pages > 1 ? "s" : ""}`}</span>
       <button className="link" disabled={busy} onClick={() => setText(EXAMPLE)}>Use example notes</button>
       <select aria-label="Card type" value={type} disabled={busy} onChange={(e) => setType(e.target.value)}><option value="cloze">Cloze cards</option><option value="qa">Q/A cards</option>{tier !== "free" && <option value="both">Both (beta)</option>}</select>
-      <button className="btn" disabled={busy || text.trim().length < 40} onClick={go}>{busy ? <><span className="spinner" aria-hidden /> Working…</> : "Make my deck"}</button>
+      <button className="btn" disabled={busy || counted.length < 40} onClick={go}>{busy ? <><span className="spinner" aria-hidden /> Working…</> : "Make my deck"}</button>
     </div>
     {SITE_KEY && tier === "free" && <div ref={tsBox} className="turnstile" />}
     {busy && status && <div className="loading" role="status" aria-live="polite"><span className="spinner" aria-hidden /> {status}

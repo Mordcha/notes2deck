@@ -3,7 +3,8 @@ import { createHash, randomUUID } from "crypto";
 import { safeAuth as auth } from "@/auth";
 import { TIERS, CHARS_PER_PAGE } from "@/lib/plans";
 import { getEnt, tierOf, pagesLeft, consumePages, restorePages } from "@/lib/entitlements";
-import { allow, reserveSpend, estimateCostUsd, signTicket } from "@/lib/limits";
+import { allow, reserveSpend, estimateCostUsd, signTicket, holdAttempt, releaseFreeAttempt } from "@/lib/limits";
+import { plainNotes } from "@/lib/text";
 import { clientIp } from "@/lib/ip";
 import { verifyTurnstile } from "@/lib/turnstile";
 import { chunkText } from "@/lib/chunk";
@@ -18,9 +19,15 @@ const err = (error: string, status: number) => NextResponse.json({ error }, { st
 //  {kind:"gen", text, card_type, turnstile?}  -> {mode:"deck", ticket, job?} or {mode:"chunked", job, chunks:[{text,ticket}], assembleTicket}
 //  {kind:"extract", sha256, bytes}            -> {ticket}   (PDF upload, Full docs only)
 //  {kind:"assembled", job}                     -> {ok:true}  (Full docs finished; keeps the page charge)
+//  {kind:"release", release}                  -> {ok:true}  (free demo failed before cards; refund that attempt)
 export async function POST(req: Request) {
-  if (!process.env.ENGINE_TICKET_SECRET && process.env.VERCEL) return err("Generator not configured yet (ENGINE_TICKET_SECRET).", 503);
   const body = await req.json().catch(() => ({}));
+  // Before Turnstile and before any new rate-limit charge. Invalid tokens still return ok so a retry cannot burn quota.
+  if (body.kind === "release") {
+    await releaseFreeAttempt(String(body.release ?? ""));
+    return NextResponse.json({ ok: true });
+  }
+  if (!process.env.ENGINE_TICKET_SECRET && process.env.VERCEL) return err("Generator not configured yet (ENGINE_TICKET_SECRET).", 503);
   const ip = clientIp(req.headers);
   const s = await auth(); const email = s?.user?.email?.toLowerCase();
   if (email) await refundStaleJobs(email);
@@ -45,15 +52,16 @@ export async function POST(req: Request) {
     return NextResponse.json({ ticket: signTicket({ kind: "extract", sha: body.sha256 }) });
   }
 
-  const t = String(body.text ?? "").trim(); const card_type = String(body.card_type ?? "cloze");
+  const t = plainNotes(String(body.text ?? "")).trim(); const card_type = String(body.card_type ?? "cloze");
   if (t.length < 40) return err("Paste at least a few sentences of notes.", 400);
   if (t.length > lim.maxChars) return err(tier === "free"
     ? `The free demo is capped at ${lim.maxChars.toLocaleString()} characters. Get a $1 day pass for longer notes.`
     : `Your plan allows up to ${lim.maxChars.toLocaleString()} characters per deck.`, 413);
   if (!["cloze", "qa", ...(tier === "free" ? [] : ["both"])].includes(card_type)) return err("Unsupported card type", 400);
 
-  const ok = (await allow(`${who}:h`, lim.perHour, 3600)) && (await allow(`${who}:d`, lim.perDay, 86400))
-    && (tier !== "free" || (await allow(`ip:${ip}:free-d`, TIERS.free.perDay, 86400)));
+  const at = Date.now();
+  const ok = (await allow(`${who}:h`, lim.perHour, 3600, at)) && (await allow(`${who}:d`, lim.perDay, 86400, at))
+    && (tier !== "free" || (await allow(`ip:${ip}:free-d`, TIERS.free.perDay, 86400, at)));
   if (!ok) return err(tier === "free" ? "Demo limit reached. Try again later, or grab a $1 day pass." : "Rate limit reached. Try again in a bit.", 429);
 
   const pages = Math.ceil(t.length / CHARS_PER_PAGE);
@@ -70,8 +78,12 @@ export async function POST(req: Request) {
   }
   log.info("ticket", { tier, chars: t.length, chunks: chunks.length, pages: split ? pages : 0, job });
   const ticketFor = (text: string, ttlSec?: number) => signTicket({ sha: sha(text), maxChars: lim.maxChars, cardTypes: [card_type], ...(job ? { job } : {}), ...(ttlSec ? { ttlSec } : {}) });
-  if (chunks.length === 1)
-    return NextResponse.json({ mode: "deck", tier, ...(job ? { job } : {}), ticket: ticketFor(t) });
+  if (chunks.length === 1) {
+    const ticket = ticketFor(t);
+    // Free notes are one chunk (1,500 chars, chunks are 5,000). Hold that ticket's charges so a pre-card failure can be returned.
+    if (tier === "free") await holdAttempt(ticket, who, ip, at);
+    return NextResponse.json({ mode: "deck", tier, ...(job ? { job } : {}), ticket });
+  }
   return NextResponse.json({
     mode: "chunked", tier, job,
     chunks: chunks.map((c) => ({ text: c, ticket: ticketFor(c, 1800) })),
