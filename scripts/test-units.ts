@@ -6,6 +6,7 @@ import { sameOrigin } from "../lib/origin";
 import { clientIp } from "../lib/ip";
 import { DOCS_PAGES_PER_MONTH, TIERS, CHARS_PER_PAGE, planLine, pagesFor } from "../lib/plans";
 import { acceptedPdfPages, signPdfProof } from "../lib/pdf-proof";
+import { shownPdfPages } from "../app/try/TryForm";
 import { getEnt, updateEnt, pagesLeft, consumePages } from "../lib/entitlements";
 import { openDocsJob, markJobAssembled, refundStaleJobs, sweepStaleJobs, ASSEMBLE_WINDOW_MS } from "../lib/jobs";
 import { visibleHealth, engineBase } from "../lib/health";
@@ -157,6 +158,33 @@ print(json.dumps({"pages": pages, "text": kept, "proof": pdf_proof(pages, kept, 
   assert.equal(pagesFor(notes.length, undefined), Math.ceil(notes.length / CHARS_PER_PAGE));
   assert.notEqual(pagesFor(notes.length, 1), pagesFor(notes.length, undefined));
   assert.equal(acceptedPdfPages(doc.pages, doc.proof, notes + " edited", doc.email), undefined);
+}
+// The on-screen counter uses the PDF page count only while the billed text still matches the signed extract.
+{
+  const email = "docs@example.com";
+  const text = "Mitochondria make ATP. ".repeat(500).slice(0, 9783);
+  const proof = signPdfProof(3, text, email);
+  const show = (notes: string) => shownPdfPages(notes, text, 3, proof);
+  const billed = (notes: string) => pagesFor(notes.length, acceptedPdfPages(show(notes), proof, notes, email));
+  assert.equal(show(text), 3);
+  assert.equal(billed(text), 3);
+  assert.equal(pagesFor(text.length, show(text)), billed(text));
+  const edited = text.slice(0, -1) + "x";
+  assert.equal(show(edited), undefined);
+  assert.equal(billed(edited), 4);
+  assert.equal(pagesFor(edited.length, show(edited)), pagesFor(edited.length));
+  assert.equal(show(text), 3);
+  assert.equal(billed(text), 3);
+  const raw = ("See A&nbsp;<strong>B</strong>. " + "word ".repeat(500)).slice(0, 9783);
+  const rewritten = plainNotes(raw).trim();
+  assert.notEqual(rewritten, raw.trim());
+  const rawProof = signPdfProof(3, raw.trim(), email);
+  assert.equal(shownPdfPages(rewritten, raw.trim(), 3, rawProof), undefined);
+  assert.equal(acceptedPdfPages(3, rawProof, rewritten, email), undefined);
+  assert.equal(pagesFor(rewritten.length, shownPdfPages(rewritten, raw.trim(), 3, rawProof)), pagesFor(rewritten.length));
+  assert.equal(shownPdfPages(raw.trim(), raw.trim(), 3, rawProof), 3);
+  assert.equal(shownPdfPages(text, text, 3, ""), undefined);
+  assert.equal(shownPdfPages(text, null, 3, proof), undefined);
 }
 
 // A rejected Stripe customer is resource_missing plus "No such customer". A missing price uses the same code and must not clear billing.
