@@ -70,10 +70,14 @@ def main():
                 os.environ[k] = v
 
     man = json.load(open(os.path.join(ROOT, "api", "_engine", "prompts", "manifest.json"), encoding="utf-8"))
-    expect(p.PROMPTS["basic"]["sha"] == man["prompts"]["basic_v1"], "basic hash")
-    expect(p.PROMPTS["cloze"]["sha"] == man["prompts"]["cloze_v1"], "cloze hash")
-    expect(p.PROMPTS["basic"]["repair_sha"] == man["prompts"]["basic_repair_v1"], "basic repair hash")
-    expect(p.PROMPTS["cloze"]["repair_sha"] == man["prompts"]["cloze_repair_v1"], "cloze repair hash")
+    ver = man["versions"]
+    for kind in ("basic", "cloze"):
+        pack = p.PROMPTS[kind]
+        expect(pack["version"] == ver[kind], kind + " version")
+        expect(pack["sha"] == man["prompts"][ver[kind]], kind + " hash")
+        expect(pack["repair_sha"] == man["prompts"][ver[kind + "_repair"]], kind + " repair hash")
+        expect(pack["cover_sha"] == man["prompts"][ver[kind + "_cover"]], kind + " cover hash")
+        expect(("PROMPT_VERSION: " + ver[kind] + "\n") in pack["user"], kind + " user template names its version")
 
     g01, by, skips = load("G01")
     wanted = {"B1", "C1", "B2", "C2", "B3", "B13", "C10"}
@@ -162,12 +166,12 @@ def main():
         if "repair" in name:
             cards = [{"id": "C2", "text_before": "", "cloze": "Today", "text_after": " water moves across a membrane by osmosis.",
                       "answer_kind": "term", "source_lines": ["L002"],
-                      "source_quote": "Water moves across a membrane by osmosis today."}]
+                      "source_quote": "Water moves across a membrane by osmosis today"}]
         else:
             cards = [
                 {"id": "C1", "text_before": "Water moves across a membrane by ", "cloze": "osmosis", "text_after": " today.",
                  "answer_kind": "term", "source_lines": ["L002"],
-                 "source_quote": "Water moves across a membrane by osmosis today."},
+                 "source_quote": "Water moves across a membrane by osmosis today"},
                 {"id": "C2", "text_before": "Nope", "cloze": "missing", "text_after": " entirely from the line.",
                  "answer_kind": "term", "source_lines": ["L002"],
                  "source_quote": "this quote is not in the cited fact line at all"},
@@ -176,9 +180,9 @@ def main():
         return {"usage": {"prompt_tokens": 10, "completion_tokens": 10}, "system_fingerprint": "fp_test",
                 "choices": [{"finish_reason": "stop", "message": {"content": json.dumps({"cards": cards, "skipped_lines": skipped})}}]}
 
-    note = "## Osmosis\n\nWater moves across a membrane by osmosis today.\n"
+    note = "## Osmosis\n\nWater moves across a membrane by osmosis today, while solutes move by diffusion down their own gradient.\n"
     rep = p.run_v1(note, "cloze", transport=transport)
-    expect(calls == ["n2d_cloze_v1", "n2d_cloze_repair_v1"], "calls " + str(calls))
+    expect(calls == [p.schema_name(p.PROMPTS["cloze"]["version"]), p.schema_name(p.PROMPTS["cloze"]["repair_version"])], "calls " + str(calls))
     expect(rep["stats"]["repair_calls"] == 1, "one repair")
     expect(rep["skipped"].get("L001") == "heading", "skip reason kept")
     texts = [c["text"] for c in rep["kept"]]
@@ -189,7 +193,7 @@ def main():
     def dup_transport(body):
         card = {"id": "C1", "text_before": "Water moves across a membrane by ", "cloze": "osmosis", "text_after": " today.",
                 "answer_kind": "term", "source_lines": ["L002"],
-                "source_quote": "Water moves across a membrane by osmosis today."}
+                "source_quote": "Water moves across a membrane by osmosis today"}
         other = dict(card, id="C9")
         return {"usage": {"prompt_tokens": 1, "completion_tokens": 1}, "choices": [{"finish_reason": "stop", "message": {"content": json.dumps({
             "cards": [card, other], "skipped_lines": [{"line": "L001", "reason": "heading"}]})}}]}
@@ -206,6 +210,67 @@ def main():
         expect("unavailable" in str(e), "both message")
     finally:
         os.environ.pop("PROMPTS_V1", None)
+
+    # v1.1: one bad card never fails the chunk; over-long fields are cut or repaired on their own.
+    stats = {}
+    parsed = {"cards": [
+        {"id": "C1", "text_before": "Gas laws relate ", "cloze": "pressure", "text_after": " to volume.", "answer_kind": "weird",
+         "source_lines": ["L002"], "source_quote": "pressure"},
+        {"id": "C1", "text_before": "x" * 50 + ", and then a long clause that keeps going, " + "y " * 80, "cloze": "Boyle", "text_after": ".",
+         "answer_kind": "name", "source_lines": ["L002"], "source_quote": "Boyle"},
+        {"id": "C3", "text_before": "", "cloze": "", "text_after": "", "answer_kind": "term", "source_lines": [], "source_quote": ""},
+    ], "skipped_lines": [{"line": "bad", "reason": "nope"}]}
+    cards, skips, err = p.parse_response(parsed, "cloze", False, None, stats)
+    expect(err is None and len(cards) == 2, "per-card parse keeps good cards, got " + str((err, len(cards))))
+    expect(cards[0]["answer_kind"] == "other", "unknown answer_kind becomes other")
+    expect(cards[1]["id"] != "C1" and len(cards[1]["text_before"]) <= 180, "duplicate id renumbered and text_before cut")
+    expect(stats["dropped"]["schema_card"] == 1 and skips == {}, "one bad card and one bad skip entry dropped")
+    long_back = {"cards": [{"id": "B1", "front": "Which three parts make up the gas law apparatus here?", "back": "a" * 90,
+                            "answer_kind": "set", "source_lines": ["L002"], "source_quote": "abc", "reverse_of": None}],
+                 "skipped_lines": []}
+    cards, _, err = p.parse_response(long_back, "basic", False, None, {})
+    expect(err is None and len(cards) == 1, "over-long back goes to the validators, not a chunk failure")
+    expect(p.parse_response({"oops": 1}, "basic", False, None)[2] == "schema", "a non-cards object is still an error")
+    expect(p.trim_after("first part, second part, " + "z " * 120).endswith("."), "trim_after closes the sentence")
+
+    trunc = {"n": 0}
+
+    def trunc_transport(body):
+        trunc["n"] += 1
+        user = body["messages"][1]["content"]
+        if "L001 |" in user and "L003 |" in user:
+            return {"usage": {}, "choices": [{"finish_reason": "length", "message": {"content": "{\"cards\": ["}}]}
+        lid = "L001" if "L001 |" in user else "L003"
+        txt = "Boyle's law relates the pressure of a gas to its volume at constant temperature." if lid == "L001" else \
+              "Charles's law relates the volume of a gas to its temperature at constant pressure."
+        word = "Boyle's law" if lid == "L001" else "Charles's law"
+        card = {"id": "C1", "text_before": "", "cloze": word, "text_after": txt[len(word):], "answer_kind": "name",
+                "source_lines": [lid], "source_quote": txt}
+        return {"usage": {}, "choices": [{"finish_reason": "stop", "message": {"content": json.dumps({"cards": [card], "skipped_lines": []})}}]}
+
+    gas = ("Boyle's law relates the pressure of a gas to its volume at constant temperature.\n"
+           "Gas laws were measured with simple apparatus in early laboratories across Europe.\n"
+           "Charles's law relates the volume of a gas to its temperature at constant pressure.\n")
+    rep2 = p.run_v1(gas, "cloze", transport=trunc_transport)
+    expect(rep2["stats"]["chunk_splits"] >= 1, "a truncated chunk is split, not failed")
+    expect(rep2["stats"]["schema_fail"] == 0 and len(rep2["kept"]) >= 1, "split chunk still yields cards")
+
+    # v1.1 blank rules (generic patterns, no note-specific strings).
+    by2 = {"L001": ("L001", "", "Ideal gas: pressure and volume combined give the state of the gas in most organisms."),
+           "L002": ("L002", "", "Plants and fungi both have cell walls made of distinct polymers.")}
+    def cz(b, c, a, lid="L001", ak="term"):
+        return {"id": "C1", "type": "cloze", "text_before": b, "cloze": c, "text_after": a, "answer_kind": ak,
+                "source_lines": [lid], "source_quote": by2[lid][2]}
+    code = lambda card: (p.validate_card(card, by2, "", {}) or ("ok",))[0]
+    expect(code(cz("The state of an ideal gas is given by pressure and ", "volume combined", ".")) == "fragment", "connector fragment")
+    expect(code(cz("The state of an ideal gas applies in ", "most organisms", ".")) == "weak_target", "quantifier + category")
+    expect(code(cz("Plants and ", "fungi", " both have cell walls made of distinct polymers.", "L002")) == "list_item", "list item blank")
+    expect(code(cz("In an ideal gas the state of the gas is given by ", "pressure and volume", " combined.", ak="set")) == "ok", "whole set is fine")
+    expect(p.cue_grounded("What is demand called when the absolute value of PED is greater than 1?", ["L001"],
+                          {"L001": ("L001", "", "|PED| > 1 → elastic")}, ""), "symbols ground a written-out cue")
+    expect(not p.cue_grounded("Which Venetian admiral besieged the harbour fortress in winter?", ["L001"],
+                              {"L001": ("L001", "", "|PED| > 1 → elastic")}, ""), "an unrelated cue is not grounded")
+    expect(p.line_budget("short line here") == 1 and p.line_budget(" ".join(["w"] * 60)) == 7, "line budget")
 
     print("prompts v1 tests passed")
 

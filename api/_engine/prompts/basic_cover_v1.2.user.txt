@@ -1,0 +1,11 @@
+PROMPT_VERSION: basic_cover_v1.2
+NOTE_TYPE: Basic
+DOCUMENT: {document_title}
+CONTEXT (headings in effect before these lines; for context only, do not cite): {heading_breadcrumb_or_none}
+TARGET LINES: {target_lines}
+
+<<<SOURCE LINES
+{numbered_lines}
+SOURCE LINES>>>
+
+Write the Basic cards for the TARGET LINES as the JSON object.

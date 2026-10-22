@@ -77,29 +77,29 @@ def _sha(system, user):
 
 
 def load_prompts():
-    """Load the locked files and refuse to run if a byte has drifted from the manifest."""
+    """Load the locked prompt files named in the manifest and refuse to run if a byte has drifted.
+
+    manifest["versions"] maps a role (basic, cloze, basic_repair, …) to a version id such as
+    "basic_v1.1"; the files are <version>.system.txt / <version>.user.txt / <version>.addon.txt."""
     man = _manifest()
-    basic_s, basic_u = _read("basic_v1.system.txt"), _read("basic_v1.user.txt")
-    cloze_s, cloze_u = _read("cloze_v1.system.txt"), _read("cloze_v1.user.txt")
-    basic_add, cloze_add = _read("basic_repair_v1.addon.txt"), _read("cloze_repair_v1.addon.txt")
-    basic_ru, cloze_ru = _read("basic_repair_v1.user.txt"), _read("cloze_repair_v1.user.txt")
-    basic_sys_r = basic_s + "\n\n" + basic_add
-    cloze_sys_r = cloze_s + "\n\n" + cloze_add
-    got = {
-        "basic_v1": _sha(basic_s, basic_u),
-        "cloze_v1": _sha(cloze_s, cloze_u),
-        "basic_repair_v1": _sha(basic_sys_r, basic_ru),
-        "cloze_repair_v1": _sha(cloze_sys_r, cloze_ru),
-    }
+    ver = man["versions"]
+    packs, got = {}, {}
+    for kind in ("basic", "cloze"):
+        gen, rep, cov = ver[kind], ver[kind + "_repair"], ver[kind + "_cover"]
+        system, user = _read(gen + ".system.txt"), _read(gen + ".user.txt")
+        rsys = system + "\n\n" + _read(rep + ".addon.txt")
+        ruser = _read(rep + ".user.txt")
+        csys = system + "\n\n" + _read(cov + ".addon.txt")
+        cuser = _read(cov + ".user.txt")
+        got[gen], got[rep], got[cov] = _sha(system, user), _sha(rsys, ruser), _sha(csys, cuser)
+        packs[kind] = {"system": system, "user": user, "repair_system": rsys, "repair_user": ruser,
+                       "cover_system": csys, "cover_user": cuser,
+                       "sha": got[gen], "repair_sha": got[rep], "cover_sha": got[cov],
+                       "version": gen, "repair_version": rep, "cover_version": cov}
     for k, h in got.items():
-        if h != man["prompts"][k]:
+        if h != man["prompts"].get(k):
             raise PromptV1Error(f"{k} prompt hash does not match the locked manifest")
-    return {
-        "basic": {"system": basic_s, "user": basic_u, "repair_system": basic_sys_r, "repair_user": basic_ru,
-                  "sha": got["basic_v1"], "repair_sha": got["basic_repair_v1"], "version": "basic_v1"},
-        "cloze": {"system": cloze_s, "user": cloze_u, "repair_system": cloze_sys_r, "repair_user": cloze_ru,
-                  "sha": got["cloze_v1"], "repair_sha": got["cloze_repair_v1"], "version": "cloze_v1"},
-    }
+    return packs
 
 
 PROMPTS = load_prompts()
@@ -213,6 +213,8 @@ def chunk_lines(lines):
             lid, indent, text = lines[i]
             formatted = f"{lid} | {indent}{text}"
             if buf and size + len(formatted) + 1 > CHUNK_CHARS: break
+            # Prefer to start the next chunk at a heading once this one is most of the way full.
+            if buf and _heading_level(text) and size >= CHUNK_CHARS * 0.6: break
             buf.append(lines[i])
             size += len(formatted) + 1
             lvl = _heading_level(text)
@@ -253,14 +255,14 @@ def fill_template(template, **kw):
 
 def _schema(kind, repair=False):
     cloze = kind == "cloze"
-    id_pat = (r"^C[0-9]{1,4}[ab]?$" if repair else r"^C[0-9]{1,4}$") if cloze else (r"^B[0-9]{1,4}[ab]?$" if repair else r"^B[0-9]{1,4}$")
+    id_pat = (r"^C[0-9]{1,4}[a-e]?$" if repair else r"^C[0-9]{1,4}$") if cloze else (r"^B[0-9]{1,4}[a-e]?$" if repair else r"^B[0-9]{1,4}$")
     kinds = sorted(CLOZE_KINDS if cloze else BASIC_KINDS)
     if cloze:
         props = {
             "id": {"type": "string", "pattern": id_pat},
-            "text_before": {"type": "string", "maxLength": 200},
-            "cloze": {"type": "string", "minLength": 1, "maxLength": 80},
-            "text_after": {"type": "string", "maxLength": 200},
+            "text_before": {"type": "string", "maxLength": 180},
+            "cloze": {"type": "string", "minLength": 1, "maxLength": 60},
+            "text_after": {"type": "string", "maxLength": 180},
             "answer_kind": {"type": "string", "enum": kinds},
             "source_lines": {"type": "array", "minItems": 1, "maxItems": 3, "items": {"type": "string", "pattern": r"^L[0-9]{3,5}$"}},
             "source_quote": {"type": "string", "minLength": 3, "maxLength": 400},
@@ -269,8 +271,8 @@ def _schema(kind, repair=False):
     else:
         props = {
             "id": {"type": "string", "pattern": id_pat},
-            "front": {"type": "string", "minLength": 15, "maxLength": 200},
-            "back": {"type": "string", "minLength": 1, "maxLength": 80},
+            "front": {"type": "string", "minLength": 15, "maxLength": 160},
+            "back": {"type": "string", "minLength": 1, "maxLength": 60},
             "answer_kind": {"type": "string", "enum": kinds},
             "source_lines": {"type": "array", "minItems": 1, "maxItems": 3, "items": {"type": "string", "pattern": r"^L[0-9]{3,5}$"}},
             "source_quote": {"type": "string", "minLength": 3, "maxLength": 400},
@@ -367,53 +369,89 @@ def _kind_name(card_type):
     raise PromptV1Error("card type must be cloze or basic")
 
 
-def parse_response(data, kind, repair, allowed_ids):
-    """V1. Returns (cards, skipped_reasons, error). skipped_reasons maps a line id to its reason."""
+def parse_response(data, kind, repair, allowed_ids, stats=None):
+    """V1, per card. Returns (cards, skipped_reasons, error).
+
+    Only a response that is not a {"cards": [...]} object is an error. A single card with a bad
+    field is fixed when that is safe (ids, enums, over-long text cut on a clause boundary) and
+    dropped on its own otherwise, so one card can never fail the chunk."""
     if not isinstance(data, dict): return [], {}, "schema"
     cards, skipped = data.get("cards"), data.get("skipped_lines")
-    if not isinstance(cards, list) or not isinstance(skipped, list): return [], {}, "schema"
-    if any(k for k in data.keys() if k not in ("cards", "skipped_lines")): return [], {}, "schema"
-    id_re = re.compile(r"^C[0-9]{1,4}[ab]?$" if repair else r"^C[0-9]{1,4}$") if kind == "cloze" else re.compile(r"^B[0-9]{1,4}[ab]?$" if repair else r"^B[0-9]{1,4}$")
+    if not isinstance(cards, list): return [], {}, "schema"
+    if not isinstance(skipped, list):
+        _bump(stats, "skipped_lines_missing"); skipped = []
+    prefix = "C" if kind == "cloze" else "B"
+    id_re = re.compile((r"^%s[0-9]{1,4}[a-e]?$" if repair else r"^%s[0-9]{1,4}$") % prefix)
     kinds = CLOZE_KINDS if kind == "cloze" else BASIC_KINDS
-    seen, out = set(), []
+    seen, out, fresh = set(), [], 900
     for c in cards:
-        if not isinstance(c, dict): return [], {}, "schema"
+        if not isinstance(c, dict):
+            _drop(stats, "schema_card"); continue
         cid = c.get("id")
-        if not isinstance(cid, str) or not id_re.match(cid) or cid in seen: return [], {}, "schema"
-        if repair and allowed_ids is not None and not _repair_id_ok(cid, allowed_ids): return [], {}, "schema"
-        seen.add(cid)
+        if not isinstance(cid, str) or not id_re.match(cid) or cid in seen:
+            if repair:
+                _drop(stats, "schema_card"); continue
+            while f"{prefix}{fresh}" in seen: fresh += 1
+            cid = f"{prefix}{fresh}"; _bump(stats, "id")
+        if repair and allowed_ids is not None and not _repair_id_ok(cid, allowed_ids):
+            _drop(stats, "repair_foreign_id"); continue
         lines = c.get("source_lines")
-        if not isinstance(lines, list) or not (1 <= len(lines) <= 3) or any(not isinstance(x, str) or not LINE_ID.match(x) for x in lines):
-            return [], {}, "schema"
+        if isinstance(lines, str): lines = [lines]
+        lines = [x for x in (lines if isinstance(lines, list) else []) if isinstance(x, str) and LINE_ID.match(x)]
+        lines = list(dict.fromkeys(lines))
+        if not lines or len(lines) > 3:
+            _drop(stats, "schema_card"); continue
         quote = c.get("source_quote")
-        if not isinstance(quote, str) or not (3 <= len(quote.strip()) <= 400): return [], {}, "schema"
+        if not isinstance(quote, str) or len(quote.strip()) < 3:
+            _drop(stats, "schema_card"); continue
         ak = c.get("answer_kind")
-        if ak not in kinds: return [], {}, "schema"
+        if ak not in kinds:
+            ak = "other"; _bump(stats, "answer_kind")
         if kind == "cloze":
             before, cloze, after = c.get("text_before"), c.get("cloze"), c.get("text_after")
-            if not all(isinstance(x, str) for x in (before, cloze, after)): return [], {}, "schema"
-            if not (1 <= len(cloze.strip()) <= 80) or len(before) > 200 or len(after) > 200: return [], {}, "schema"
-            item = {"id": cid, "type": "cloze", "text_before": before, "cloze": cloze.strip(), "text_after": after,
-                    "answer_kind": ak, "source_lines": list(lines), "source_quote": quote.strip()}
+            if not isinstance(cloze, str) or not cloze.strip():
+                _drop(stats, "schema_card"); continue
+            before = before if isinstance(before, str) else ""
+            after = after if isinstance(after, str) else ""
+            if len(before) > 180: before = trim_before(before); _bump(stats, "trim_before")
+            if len(after) > 180: after = trim_after(after); _bump(stats, "trim_after")
+            quote = quote.strip()
+            if len(quote) > 400: quote = trim_quote(quote, cloze); _bump(stats, "trim_quote")
+            cloze = cloze.strip()
+            # Safe mechanical fixes: the word boundary around the blank, a leading capital, the final period.
+            if before and before[-1].isalnum() and cloze[:1].isalnum(): before += " "; _bump(stats, "boundary")
+            if after and after[0].isalnum() and cloze[-1:].isalnum(): after = " " + after; _bump(stats, "boundary")
+            if before and before[0].islower(): before = before[0].upper() + before[1:]; _bump(stats, "capital")
+            if not before and cloze[:1].islower() and not re.match(r"^[a-z]+[A-Z0-9+]", cloze): cloze = cloze[0].upper() + cloze[1:]; _bump(stats, "capital")
+            if not (before + cloze + after).rstrip().endswith((".", "!", "?")):
+                after = after.rstrip() + "."; _bump(stats, "period")
+            item = {"id": cid, "type": "cloze", "text_before": before, "cloze": cloze, "text_after": after,
+                    "answer_kind": ak, "source_lines": lines, "source_quote": quote}
         else:
             front, back, rev = c.get("front"), c.get("back"), c.get("reverse_of")
-            if not isinstance(front, str) or not isinstance(back, str): return [], {}, "schema"
-            if not (15 <= len(front.strip()) <= 200) or not (1 <= len(back.strip()) <= 80): return [], {}, "schema"
-            if rev is not None and not isinstance(rev, str): return [], {}, "schema"
+            if not isinstance(front, str) or not isinstance(back, str) or not front.strip() or not back.strip():
+                _drop(stats, "schema_card"); continue
+            if rev is not None and not isinstance(rev, str): rev = None
+            front = front.strip()
+            if front[:1].islower(): front = front[0].upper() + front[1:]; _bump(stats, "capital")
+            if not front.endswith("?") and re.match(r"(?i)^(what|which|who|whom|whose|when|where|why|how|in|on|at|for|by|under|during|after|before|according)\b", front):
+                front = front.rstrip(".") + "?"; _bump(stats, "question_mark")
+            quote = quote.strip()
+            if len(quote) > 400: quote = trim_quote(quote, back); _bump(stats, "trim_quote")
             item = {"id": cid, "type": "qa", "front": front.strip(), "back": back.strip(), "answer_kind": ak,
-                    "source_lines": list(lines), "source_quote": quote.strip(), "reverse_of": rev}
+                    "source_lines": lines, "source_quote": quote, "reverse_of": rev}
+        seen.add(cid)
         out.append(item)
     skip_reasons = {}
     for s in skipped:
-        if not isinstance(s, dict): return [], {}, "schema"
-        if s.get("reason") not in SKIP_REASONS or not isinstance(s.get("line"), str) or not LINE_ID.match(s["line"]):
-            return [], {}, "schema"
+        if not isinstance(s, dict) or s.get("reason") not in SKIP_REASONS or not isinstance(s.get("line"), str) or not LINE_ID.match(s["line"]):
+            _bump(stats, "skipped_entry"); continue
         skip_reasons[s["line"]] = s["reason"]
     return out, skip_reasons, None
 
 
 def _repair_id_ok(cid, allowed):
-    base = re.sub(r"[ab]$", "", cid)
+    base = re.sub(r"[a-e]$", "", cid)
     return cid in allowed or base in allowed
 
 
@@ -424,6 +462,8 @@ def _joined(ids, by_id):
 def _orphan(visible):
     if re.search(r"\b(the latter|the former|the above)\b", visible or "", re.I):
         return "dangling reference"
+    if re.match(r"(?i)^\s*(because of|due to|as a result of|in addition to|despite|unlike|besides|after|before|from)\s+(this|these|that|those|it|them)\b", visible or ""):
+        return "refers back to an earlier sentence"
     text = visible or ""
     for m in re.finditer(r"\b(this|these|those|it|they|them|such)\b", text, re.I):
         pron = m.group(1).lower()
@@ -586,6 +626,8 @@ def validate_card(card, by_id, breadcrumb, skipped):
             return "skipped_but_carded", "cites a line the model skipped"
     if not fact_ids:
         return "logistics", "no fact line cited"
+    if re.search(r"\?\?|\(\s*\?\s*\)", card.get("source_quote") or ""):
+        return "logistics", "the source marks this as a guess (??)"
     kind = card["type"]
     answer = card["cloze"] if kind == "cloze" else card["back"]
     context = _context_blob(ids, by_id, breadcrumb, skips)
@@ -612,11 +654,10 @@ def validate_card(card, by_id, breadcrumb, skipped):
             return "answer_not_in_quote", "a number in the back is not in the source quote"
         visible = card.get("front") or ""
         sentence = visible
-    cue_w = [stem(w) for w in content_words(visible)]
-    ground = " ".join(_joined(ids, by_id) for _ in (0,)) + " " + (breadcrumb or "")
-    g_stems = {stem(w) for w in content_words(ground)}
-    if not cue_w or sum(w in g_stems for w in cue_w) / len(cue_w) < 0.6:
-        return "cue_not_grounded", "the cue is not grounded in the cited lines"
+    if not content_words(visible):
+        return "cue_not_grounded", "the cue has no content words"
+    if not cue_grounded(visible, ids, by_id, breadcrumb):
+        return "cue_not_grounded", "the cue's key words are not in the cited lines or their headings"
     if _leaks(answer, visible):
         return "answer_leak", "the answer appears in the visible cue"
     ak = card.get("answer_kind")
@@ -631,10 +672,14 @@ def validate_card(card, by_id, breadcrumb, skipped):
             return "length", f"front {fw} words, back {bw} words"
     if ak == "formula" or _symbolish(answer) or ankigen.PAIR.fullmatch(answer.strip()) or ankigen.RANGE.fullmatch(answer.strip()):
         pass
-    elif ak == "set":
+    elif ak == "set" or len(_multi_items(answer)) > 1:
         items = _multi_items(answer)
+        if ak != "set" and (len(items) > 1 or _slash_list(answer) or ";" in answer):
+            return "multi_item", "answer holds more than one item"
         if not (1 <= len(items) <= 3 and all(word_count(i) <= 3 for i in items)):
             return "multi_item", "set answer is too long"
+        if any(re.search(r"ly$", i.split()[0]) for i in items if i.split()) and len(items) > 1:
+            return "multi_item", "two qualities in one answer are two facts"
     elif len(_multi_items(answer)) > 1 or _slash_list(answer) or ";" in answer or re.search(r"\s\+\s", answer):
         return "multi_item", "answer holds more than one item"
     if kind != "cloze":
@@ -643,6 +688,9 @@ def validate_card(card, by_id, breadcrumb, skipped):
             return "yes_no", "yes/no question or answer"
     if kind == "cloze" and _weak(answer):
         return "weak_target", "cloze is a filler, generic noun, unit, or hedge"
+    if kind == "cloze" and ak not in ("formula",) and not _symbolish(answer):
+        bp = _blank_problem(card.get("text_before") or "", answer, card.get("text_after") or "", sentence, card.get("source_quote") or "")
+        if bp: return bp
     why = _orphan(visible)
     if why: return "orphan", why
     blob = sentence + " " + answer
@@ -671,28 +719,14 @@ def answer_key(card):
 
 
 def ambiguous_indexes(cards):
-    cues = [cue_key(c) for c in cards]
-    ans = [answer_key(c) for c in cards]
-    parent = list(range(len(cards)))
-
-    def find(i):
-        while parent[i] != i:
-            parent[i] = parent[parent[i]]
-            i = parent[i]
-        return i
-
-    for i in range(len(cards)):
-        for j in range(i + 1, len(cards)):
-            if not cues[i] or not cues[j] or ans[i] == ans[j]: continue
-            sim = 1.0 if cues[i] == cues[j] else SequenceMatcher(None, cues[i], cues[j]).ratio()
-            if sim >= 0.9:
-                parent[find(i)] = find(j)
+    """Cards whose cues are identical (same content tokens) but whose answers differ."""
     groups = {}
-    for i in range(len(cards)):
-        groups.setdefault(find(i), []).append(i)
+    for i, c in enumerate(cards):
+        sig = _cue_sig(c)
+        if sig: groups.setdefault(sig, []).append(i)
     bad = []
     for ix in groups.values():
-        if len(ix) >= 2 and len({ans[i] for i in ix}) >= 2:
+        if len(ix) >= 2 and len({answer_key(cards[i]) for i in ix}) >= 2:
             bad.extend(ix)
     return sorted(set(bad))
 
@@ -731,12 +765,13 @@ def dedupe_cards(cards):
 def _to_note(card, kind):
     ids = " ".join(card["source_lines"])
     source = f"{ids}: {card['source_quote']}"
+    tag = "n2d::" + re.sub(r"[^A-Za-z0-9_-]", "_", PROMPTS[kind]["version"])
     if kind == "cloze":
         text = card["text_before"] + "{{c1::" + card["cloze"] + "}}" + card["text_after"]
-        return {"type": "cloze", "text": text, "answer": card["cloze"], "source": source, "tags": ["n2d::cloze_v1"],
+        return {"type": "cloze", "text": text, "answer": card["cloze"], "source": source, "tags": [tag],
                 "source_lines": list(card["source_lines"])}
     return {"type": "qa", "front": card["front"], "back": card["back"], "answer": card["back"], "source": source,
-            "tags": ["n2d::basic_v1"], "source_lines": list(card["source_lines"])}
+            "tags": [tag], "source_lines": list(card["source_lines"])}
 
 
 def _cited_payload(card, by_id, breadcrumb):
@@ -747,124 +782,70 @@ def _cited_payload(card, by_id, breadcrumb):
 
 
 def _original_lines(cid, originals):
-    base = re.sub(r"[ab]$", "", cid)
+    base = re.sub(r"[a-e]$", "", cid)
     src = originals.get(cid) or originals.get(base)
     return set(src["source_lines"]) if src else None
 
 
-def _generate_once(pack, user, schema, name, step, chunk_index, transport):
-    parsed, fp, err = call_model(pack["system"] if step == "generate" else pack["repair_system"], user, schema, name,
-                                 pack["version"] if step == "generate" else pack["version"].replace("_v1", "_repair_v1"),
-                                 pack["sha"] if step == "generate" else pack["repair_sha"], step, chunk_index, transport)
-    return parsed, fp, err
-
-
-def _run_chunk(pack, kind, crumb, chunk, chunk_index, chunk_count, title, focus, transport, stats):
+def _run_chunk(pack, kind, crumb, chunk, chunk_index, chunk_count, title, focus, transport, stats, depth=0):
     by_id = {lid: (lid, indent, text) for lid, indent, text in chunk}
     numbered = "\n".join(f"{lid} | {indent}{text}" for lid, indent, text in chunk)
     user = fill_template(pack["user"], document_title=title, chunk_index=chunk_index, chunk_count=chunk_count,
                          heading_breadcrumb_or_none=_safe(crumb, "none", 400), sanitized_focus_or_none=focus or "none",
                          numbered_lines=numbered)
-    schema = _schema(kind, repair=False)
-    name = "n2d_" + pack["version"]
-    parsed, fp, err = _generate_once(pack, user, schema, name, "generate", chunk_index, transport)
-    cards, skipped, schema_err = parse_response(parsed, kind, False, None) if parsed is not None else ([], {}, err or "schema")
-    if schema_err:
-        stats["schema_retry"] += 1
-        parsed, fp, err = _generate_once(pack, user, schema, name, "generate", chunk_index, transport)
-        cards, skipped, schema_err = parse_response(parsed, kind, False, None) if parsed is not None else ([], {}, err or "schema")
-        if schema_err:
-            stats["schema_fail"] += 1
-            raise PromptV1Error("model output did not match the schema", step="generate")
-    else:
-        stats["schema_first_pass"] += 1
-    if fp: stats["fingerprints"].append(fp)
+    cards, skipped, attempt = _call(pack, kind, "generate", user, chunk_index, transport, stats)
+    if attempt == 0:
+        # Truncated or unparseable twice. Split the chunk instead of failing the job.
+        if len(chunk) >= 2 and depth < 3:
+            stats["chunk_splits"] += 1
+            half = len(chunk) // 2
+            g1, b1, s1 = _run_chunk(pack, kind, crumb, chunk[:half], chunk_index, chunk_count, title, focus, transport, stats, depth + 1)
+            g2, b2, s2 = _run_chunk(pack, kind, _split_crumb(crumb, chunk[:half]), chunk[half:], chunk_index, chunk_count,
+                                    title, focus, transport, stats, depth + 1)
+            return g1 + g2, {**b1, **b2}, {**s1, **s2}
+        stats["schema_fail"] += 1
+        return [], by_id, {}
     stats["chunks"] += 1
+    if attempt == 1: stats["schema_first_pass"] += 1
     good, repair = [], []
-    for c in cards:
-        stats["cards_in"] += 1
-        hit = validate_card(c, by_id, crumb, skipped)
-        if not hit:
-            good.append(c); stats["pass_before_repair"] += 1; continue
-        code, detail = hit
-        stats["reject_before"][code] = stats["reject_before"].get(code, 0) + 1
-        if code in ("logistics", "skipped_but_carded"):
-            stats["dropped"][code] = stats["dropped"].get(code, 0) + 1
-            continue
-        c["_code"], c["_detail"] = code, detail
-        repair.append(c)
-    amb = ambiguous_indexes(good + repair)
-    if amb:
-        pool = good + repair
-        for i in amb:
-            c = pool[i]
-            # A card already rejected keeps its first code and is already in the repair batch.
-            if c not in good: continue
-            good.remove(c)
-            stats["pass_before_repair"] -= 1
-            c["_code"], c["_detail"] = "ambiguous_cue", "siblings share a cue and differ in the answer"
-            repair.append(c)
-            stats["reject_before"]["ambiguous_cue"] = stats["reject_before"].get("ambiguous_cue", 0) + 1
-    if repair:
-        stats["repair_calls"] += 1
-        originals = {}
-        for c in repair:
-            originals[c["id"]] = c
-        payload = json.dumps([_cited_payload(c, by_id, crumb) for c in repair], ensure_ascii=False)
-        ruser = fill_template(pack["repair_user"], rejected_json=payload)
-        rschema = _schema(kind, repair=True)
-        rname = "n2d_" + pack["version"].replace("_v1", "_repair_v1")
-        fixed, kept_ids, schema_ok = [], set(originals), False
-        for _try in range(2):
-            parsed, fp, err = _generate_once(pack, ruser, rschema, rname, "repair", chunk_index, transport)
-            if fp: stats["fingerprints"].append(fp)
-            rcards, _, schema_err = parse_response(parsed, kind, True, kept_ids) if parsed is not None else ([], {}, err or "schema")
-            if not schema_err:
-                fixed, schema_ok = rcards, True
-                break
-            stats["repair_schema_retry"] += 1
-        if not schema_ok:
-            stats["dropped"]["repair_schema"] = stats["dropped"].get("repair_schema", 0) + len(repair)
-        else:
-            returned = set()
-            for c in fixed:
-                returned.add(c["id"])
-                returned.add(re.sub(r"[ab]$", "", c["id"]))
-            for cid in originals:
-                base = re.sub(r"[ab]$", "", cid)
-                if cid not in returned and base not in returned:
-                    stats["dropped"]["repair_omitted"] = stats["dropped"].get("repair_omitted", 0) + 1
-        for c in fixed:
-            allowed = _original_lines(c["id"], originals)
-            if allowed is None or not set(c["source_lines"]) <= allowed:
-                stats["dropped"]["repair_new_lines"] = stats["dropped"].get("repair_new_lines", 0) + 1
+    _validate_into(cards, by_id, crumb, skipped, stats, good, repair)
+    _mark_conflicts(kind, good, repair, stats)
+    good += _repair(pack, kind, repair, by_id, crumb, skipped, chunk_index, transport, stats)
+    good = _drop_ambiguous(good, stats)
+    # Coverage: fact lines that no surviving card cites and that were not skipped as heading / logistics / chrome.
+    cited = set()
+    for c in good: cited.update(c["source_lines"])
+    targets = [lid for lid, _, text in chunk if lid not in cited and is_fact_bearing(text) and not is_logistics(text)
+               and skipped.get(lid) not in HARD_SKIPS]
+    if targets and pack.get("cover_user"):
+        stats["cover_calls"] += 1
+        cuser = fill_template(pack["cover_user"], document_title=title, heading_breadcrumb_or_none=_safe(crumb, "none", 400),
+                              target_lines=", ".join(targets), numbered_lines=numbered)
+        ccards, cskipped, _ = _call(pack, kind, "cover", cuser, chunk_index, transport, stats)
+        prefix = "C" if kind == "cloze" else "B"
+        tset, fresh = set(targets), []
+        for k, c in enumerate(ccards):
+            if not set(c["source_lines"]) & tset:
+                stats["dropped"]["cover_off_target"] = stats["dropped"].get("cover_off_target", 0) + 1
                 continue
-            hit = validate_card(c, by_id, crumb, skipped)
-            if hit:
-                stats["dropped"][hit[0]] = stats["dropped"].get(hit[0], 0) + 1
-                continue
-            good.append(c)
-        still = ambiguous_indexes(good)
-        if still:
-            drop_ids = {good[i]["id"] for i in still}
-            # Originally accepted cards were not in the repair set. Drop only cards that
-            # came back from repair and still share a cue with a sibling.
-            repaired_ids = {c["id"] for c in fixed}
-            keep, gone = [], []
-            for c in good:
-                if c["id"] in drop_ids and c["id"] in repaired_ids:
-                    gone.append(c)
-                else:
-                    keep.append(c)
-            # If an original pair is still ambiguous, both were sent to repair, so both
-            # ids are repaired ids and both drop. That leaves no identical-cue siblings.
-            if ambiguous_indexes(keep):
-                bad = {keep[i]["id"] for i in ambiguous_indexes(keep)}
-                gone.extend(c for c in keep if c["id"] in bad)
-                keep = [c for c in keep if c["id"] not in bad]
-            for c in gone:
-                stats["dropped"]["ambiguous_cue"] = stats["dropped"].get("ambiguous_cue", 0) + 1
-            good = keep
+            c["id"] = f"{prefix}{500 + k}"
+            fresh.append(c)
+        stats["cover_cards"] += len(fresh)
+        for lid, why in cskipped.items():
+            if lid in tset and lid not in skipped: skipped[lid] = why
+        cgood, crepair = [], []
+        _validate_into(fresh, by_id, crumb, skipped, stats, cgood, crepair)
+        # A cover card that clashes with an accepted card goes to repair; accepted cards stay.
+        merged = good + cgood
+        for i in ambiguous_indexes(merged):
+            c = merged[i]
+            if c in cgood:
+                cgood.remove(c); stats["pass_before_repair"] -= 1
+                c["_code"], c["_detail"] = "ambiguous_cue", "another card already asks this cue"
+                crepair.append(c)
+        good += cgood
+        good += _repair(pack, kind, crepair, by_id, crumb, skipped, chunk_index, transport, stats)
+        good = _drop_ambiguous(good, stats)
     for c in good:
         hit = validate_card(c, by_id, crumb, skipped)
         if hit and hit[0] in ("bad_citation", "answer_not_in_quote"):
@@ -922,6 +903,378 @@ def adapt_legacy(card, lines):
             "answer_kind": "other", "source_lines": ids, "source_quote": card.get("source") or ""}
 
 
+def schema_name(version):
+    """Provider schema names allow [A-Za-z0-9_-] only."""
+    return "n2d_" + re.sub(r"[^A-Za-z0-9_-]", "_", version)
+
+
+def _bump(stats, key, n=1):
+    if stats is None: return
+    d = stats.setdefault("coerced", {})
+    d[key] = d.get(key, 0) + n
+
+
+def _drop(stats, key, n=1):
+    if stats is None: return
+    d = stats.setdefault("dropped", {})
+    d[key] = d.get(key, 0) + n
+
+
+def trim_before(s, cap=180):
+    """Keep the clause nearest the blank when text_before is over-long. Cut on a clause boundary."""
+    if len(s) <= cap: return s
+    tail = s[-cap:]
+    m = re.search(r"(?:[.;:!?]|,|\s[-–—])\s+", tail)
+    tail = tail[m.end():] if m else tail[tail.find(" ") + 1:]
+    return tail[:1].upper() + tail[1:]
+
+
+def trim_after(s, cap=180):
+    """Keep text_after up to the last clause boundary under the cap, then close the sentence."""
+    if len(s) <= cap: return s
+    head = s[:cap]
+    marks = list(re.finditer(r"[,;:]\s|\.\s|\s[-–—]\s", head))
+    head = head[:marks[-1].start()] if marks else head[:head.rfind(" ")]
+    return head.rstrip(" ,;:-–—") + "."
+
+
+def trim_quote(quote, answer, cap=400):
+    """Shorten an over-long source_quote to a contiguous window that keeps the answer."""
+    if len(quote) <= cap: return quote
+    i = quote.lower().find((answer or "").lower()) if answer else -1
+    if i < 0: i = 0
+    start = max(0, min(i - cap // 3, len(quote) - cap))
+    win = quote[start:start + cap]
+    if start > 0 and " " in win[:40]: win = win[win.find(" ") + 1:]
+    if start + cap < len(quote) and " " in win[-40:]: win = win[:win.rfind(" ")]
+    return win.strip()
+
+
+FRAME = {
+    "what", "which", "who", "whom", "whose", "when", "where", "why", "how", "many", "much", "term", "terms",
+    "describes", "describe", "described", "called", "call", "name", "named", "names", "known", "refer", "refers",
+    "indicate", "indicates", "indicated", "mean", "means", "meaning", "happen", "happens", "happened", "role", "play",
+    "plays", "according", "notes", "following", "occur", "occurs", "occurred", "kind", "type", "types", "given",
+    "give", "gives", "say", "says", "said", "word", "words", "phrase", "concept", "idea", "property", "properties",
+    "characteristic", "characteristics", "feature", "features", "relation", "related", "associated", "involved",
+    "involve", "involves", "affect", "affects", "influence", "influences", "happen", "become", "becomes", "besides",
+    "other", "another", "used", "use", "uses", "using", "make", "makes", "made", "take", "takes", "took", "get", "gets",
+    "found", "find", "finds", "show", "shows", "measure", "measured", "measures", "specific", "particular", "main",
+    "major", "key", "important", "common", "commonly", "exact", "exactly", "precise", "precisely", "date", "year",
+    "number", "percentage", "share", "fraction", "proportion", "amount", "quantity", "approximately", "roughly",
+    "having", "during", "across", "under", "out", "over", "after", "before", "through", "toward", "towards",
+    "against", "among", "per", "via", "upon", "while", "whereas", "both", "either", "neither", "only", "just",
+    "even", "between", "within", "without", "two", "three", "four", "five", "six", "first", "second", "third",
+}
+# Note symbols mean words. Expanding them lets a written-out cue match the line ("|PED| > 1" → "absolute value … greater").
+
+
+_SYMBOL_WORDS = [
+    (re.compile(r"\|([^|]{1,40})\|"), r" absolute value \1 "),
+    (re.compile(r"≥|>="), " greater equal least "), (re.compile(r"≤|<="), " less equal most "),
+    (re.compile(r">"), " greater more above exceeds "), (re.compile(r"<"), " less below fewer under "),
+    (re.compile(r"→|->|=>|⇒"), " leads causes gives results "), (re.compile(r"="), " equals equal "),
+    (re.compile(r"%"), " percent percentage share "), (re.compile(r"Δ"), " change "),
+    (re.compile(r"↑"), " increase increases rises higher "), (re.compile(r"↓"), " decrease decreases falls lower "),
+    (re.compile(r"\+"), " and plus "), (re.compile(r"∞"), " infinity infinite "), (re.compile(r"≈|~"), " about approximately "),
+    (re.compile(r"\bvs\.?\b", re.I), " versus compared "), (re.compile(r"\be\.g\.", re.I), " example "),
+]
+# Broad category or scope words. Hiding one of these alone is a weak blank.
+
+
+GENERIC_HEAD = set(ankigen.WEAK) | {"help", "firm", "firms", "company", "companies", "thing",
+    "curve", "curves", "organelle", "organelles", "substance", "substances", "material", "materials", "factor",
+    "factors", "feature", "features", "item", "items", "body", "area", "areas", "region", "regions", "group", "groups",
+    "example", "examples", "value", "values", "amount", "level", "levels", "form", "forms", "kind", "sort", "stuff",
+    "shape", "object", "objects", "things", "role", "people", "person", "place", "places", "event", "events",
+    "organism", "organisms", "tissue", "tissues", "compound", "compounds", "chemical", "chemicals", "component",
+    "components", "element", "elements", "line", "graph", "result", "results", "effect", "effects", "change", "changes",
+}
+
+
+QUANT = {"all", "most", "many", "some", "every", "any", "several", "various", "each", "numerous", "certain"}
+# Words that never make a blank on their own: determiners, vague adjectives, and empty verbs.
+WEAK_SINGLE = QUANT | {"few", "either", "neither", "both", "same", "different", "other", "others", "such", "help",
+                       "began", "begins", "begin", "followed", "follows", "issued", "made", "used", "called", "known",
+                       "occurred", "became", "took", "gave", "led", "found", "charging", "having", "being", "doing"}
+
+
+FRAG_END = {"combined", "together", "respectively", "overall", "etc", "alike", "and", "or", "of", "with", "to", "by",
+            "for", "in", "on", "at", "from", "the", "a", "an", "as", "than", "that", "which"}
+
+
+FRAG_START = {"and", "or", "of", "with", "by", "for", "to", "combined", "than", "as", "which", "that"}
+# Figures of speech and stock phrases. A blank on one of these tests a slogan, not a fact.
+
+
+IDIOM = re.compile(r"(?i)\b(powerhouses? of|shadows? of (?:its|their|his|her) former sel(?:f|ves)|"
+                   r"(?:heart|brain|backbone|engine|cornerstone|workhorse|building blocks?|lifeblood|nerve cent(?:er|re)) of)\b")
+
+
+def ground_text(s):
+    s = s or ""
+    for pat, rep in _SYMBOL_WORDS:
+        s = pat.sub(rep, s)
+    return s
+
+
+def _parents(lid, by_id, limit=3):
+    """Headings and less-indented parent lines above a cited line, inside this chunk."""
+    order = list(by_id)
+    if lid not in by_id: return []
+    i = order.index(lid)
+    ind = len(by_id[lid][1])
+    out, heads = [], 0
+    for j in range(i - 1, -1, -1):
+        _, ind2, t = by_id[order[j]]
+        if is_heading(t):
+            if heads < 2: out.append(t)
+            heads += 1
+        elif len(ind2) < ind:
+            out.append(t)
+            ind = len(ind2)
+        if len(out) >= limit + 2: break
+    return out
+
+
+def cue_grounded(visible, ids, by_id, breadcrumb):
+    """Key content words of the cue must come from the cited lines, their parent bullets, or headings.
+
+    Question-frame words and generic topic words are ignored. Up to half of the key words (at least
+    one) may be paraphrase, so "What is demand called when |PED| > 1?" grounds on "|PED| > 1 → elastic"."""
+    key = [w for w in content_words(visible) if w not in GENERIC and w not in FRAME and len(w) > 2]
+    if not key: return True
+    blob = [by_id[i][2] for i in ids if i in by_id]
+    for i in ids: blob += _parents(i, by_id)
+    blob.append(breadcrumb or "")
+    joined = " ".join(blob)
+    pool = {stem(w) for w in content_words(ground_text(joined))}
+    acr = {w.lower() for w in re.findall(r"\b[A-Z][A-Za-z]*[A-Z]\b", joined)}
+    # "Full Name Index (FNI)": when the acronym is in the source, its spelled-out form is grounded too.
+    for m in re.finditer(r"((?:[A-Z][\w'-]*[\s-]+){1,6})\(([A-Z][A-Za-z]*[A-Z])\)", visible or ""):
+        if m.group(2).lower() in acr or stem(m.group(2).lower()) in pool:
+            pool |= {stem(w) for w in content_words(m.group(1))}
+    miss = [w for w in key if stem(w) not in pool and w not in acr]
+    return len(miss) <= max(1, len(key) // 2)
+
+
+def _blank_problem(before, answer, after, sentence, quote=""):
+    """Cloze-only blank checks that generalize: fragments, vague scope, list items, slogans."""
+    toks = re.findall(r"[a-z0-9]+(?:[-'][a-z0-9]+)*", norm_text(with_shorthand(answer)))
+    if not toks: return "weak_target", "empty blank"
+    if toks[-1] in FRAG_END or toks[0] in FRAG_START:
+        return "fragment", "blank starts or ends with a connector word"
+    core = [t for t in toks if t not in ("a", "an", "the") and t not in QUANT]
+    if len(toks) == 1 and toks[0] in WEAK_SINGLE:
+        return "weak_target", "blank is a determiner, vague adjective, or empty verb"
+    if core and all(t in GENERIC_HEAD or t in ankigen.STOP for t in core):
+        return "weak_target", "blank is a generic category word"
+    prev = re.findall(r"[a-z]+", norm_text(before))[-1:] or [""]
+    if (prev[0] in QUANT or toks[0] in QUANT) and toks[-1] in GENERIC_HEAD | {"cells", "cell", "molecules"}:
+        return "weak_target", "blank is a vague scope (quantifier + category)"
+    if re.search(r"(?:\band|\bor|&)(?:\s+(?:the|a|an))?\s*$", before) or re.search(r",\s*[^,]{1,40},\s*$", before) \
+            or re.match(r"^\s*,\s*[^,]{1,40},\s+(?:and|or)\s", after):
+        return "list_item", "blank is one item of a list whose other items stay visible"
+    if re.search(r"(?i)(?:such as|including|includes?|e\.g\.,?|for example,?|for instance,?|like)\s*$", before) \
+            and (quote or "").count(",") + len(re.findall(r"\band\b", quote or "")) >= 2 and "," in (quote or ""):
+        return "list_item", "blank is one example out of a listed set"
+    m = IDIOM.search(sentence)
+    if m:
+        a0, a1 = len(before), len(before) + len(answer)
+        if m.start() < a1 and m.end() > a0 - 1:
+            return "weak_target", "blank is part of a figure of speech"
+        if norm_text(answer) in norm_text(sentence[m.end():m.end() + 40]):
+            return "weak_target", "blank completes a figure of speech"
+    return None
+
+
+HARD_SKIPS = {"heading", "todo", "logistics", "crossed_out", "caption_or_chrome"}
+
+
+def _step_pack(pack, step):
+    if step == "generate": return pack["system"], pack["version"], pack["sha"]
+    if step == "repair": return pack["repair_system"], pack["repair_version"], pack["repair_sha"]
+    return pack["cover_system"], pack["cover_version"], pack["cover_sha"]
+
+
+def _call(pack, kind, step, user, chunk_index, transport, stats, allowed=None):
+    """One model call plus one retry when the response is not a cards object (truncated, not JSON).
+    Returns (cards, skipped, attempt) where attempt 0 means both tries failed."""
+    system, version, sha = _step_pack(pack, step)
+    schema = _schema(kind, repair=(step == "repair"))
+    for attempt in (1, 2):
+        parsed, fp, err = call_model(system, user, schema, schema_name(version), version, sha, step, chunk_index, transport)
+        if fp: stats["fingerprints"].append(fp)
+        if parsed is not None:
+            cards, skipped, perr = parse_response(parsed, kind, step == "repair", allowed, stats)
+            if not perr:
+                return cards, skipped, attempt
+            err = perr
+        stats["schema_retry"] += 1
+        stats.setdefault("retry_reasons", {})
+        stats["retry_reasons"][f"{step}:{err}"] = stats["retry_reasons"].get(f"{step}:{err}", 0) + 1
+    return [], {}, 0
+
+
+def _primary(card):
+    ids = card.get("source_lines") or []
+    return min(ids, key=lambda i: int(i[1:])) if ids else "L99999"
+
+
+def line_budget(text):
+    """Fixed card budget for one fact line: 1 for a very short line, 2 for a bullet, about one per 9 words for prose."""
+    w = word_count(re.sub(r"<[^>]+>", " ", text or ""))
+    if w <= 6: return 1
+    if w <= 20: return 2
+    return min(12, (w + 8) // 9)
+
+
+def _sort_key(card):
+    return (int(_primary(card)[1:]), card.get("_order", 0))
+
+
+def _split_crumb(crumb, first_half):
+    heads = [t for _, _, t in first_half if _heading_level(t)]
+    if not heads: return crumb
+    return heads[-1] if crumb in ("", "none") else crumb + " > " + heads[-1]
+
+
+def _validate_into(cards, by_id, crumb, skipped, stats, good, repair, count=True):
+    for c in cards:
+        if count: stats["cards_in"] += 1
+        hit = validate_card(c, by_id, crumb, skipped)
+        if not hit:
+            good.append(c)
+            if count: stats["pass_before_repair"] += 1
+            continue
+        code, detail = hit
+        stats["reject_before"][code] = stats["reject_before"].get(code, 0) + 1
+        samples = stats.setdefault("reject_samples", [])
+        if len(samples) < 60:
+            samples.append({"code": code, "detail": detail, "card": {k: v for k, v in c.items() if not k.startswith("_")}})
+        if code in ("logistics", "skipped_but_carded"):
+            stats["dropped"][code] = stats["dropped"].get(code, 0) + 1
+            continue
+        c["_code"], c["_detail"] = code, detail
+        repair.append(c)
+
+
+def _mark_conflicts(kind, good, repair, stats):
+    """Identical cues with different answers (V13), and for Cloze the same hidden answer on two
+    different lines: the blank then fits both sentences, so both go to repair."""
+    pool = good + repair
+    flagged = set(ambiguous_indexes(pool))
+    reason = {i: ("ambiguous_cue", "siblings share a cue and differ in the answer") for i in flagged}
+    if kind == "cloze":
+        by_ans = {}
+        for i, c in enumerate(pool):
+            by_ans.setdefault(answer_key(c), []).append(i)
+        for ans, ix in by_ans.items():
+            if ans and len(ix) >= 2 and len({_primary(pool[i]) for i in ix}) >= 2:
+                for i in ix:
+                    if i not in reason:
+                        reason[i] = ("shared_answer", "the same hidden answer also completes another card's sentence")
+        # A short answer that is also part of another card's answer on a different line fits both blanks.
+        for i, c in enumerate(pool):
+            a = answer_key(c)
+            if not a or len(a.split()) > 2 or i in reason: continue
+            pat = re.compile(r"(?<![a-z0-9])" + re.escape(a) + r"(?![a-z0-9])")
+            for j, d in enumerate(pool):
+                if j != i and _primary(d) != _primary(c) and answer_key(d) != a and pat.search(answer_key(d)):
+                    reason[i] = ("shared_answer", "this answer is also part of another card's answer")
+                    break
+    for i, (code, detail) in reason.items():
+        c = pool[i]
+        if c in good:
+            good.remove(c)
+            stats["pass_before_repair"] -= 1
+            c["_code"], c["_detail"] = code, detail
+            repair.append(c)
+            stats["reject_before"][code] = stats["reject_before"].get(code, 0) + 1
+
+
+def finalize_cards(raw, lines, kind, stats):
+    """Deterministic post-processing: V14 dedupe, one card per hidden answer per document,
+    the fixed per-line budget, then source-line order."""
+    kept, removed = dedupe_cards(raw)
+    stats["dropped"]["duplicate"] = stats["dropped"].get("duplicate", 0) + len(removed)
+    kept.sort(key=_sort_key)
+    seen, out = set(), []
+    for c in kept:
+        a = answer_key(c)
+        if a and a in seen:
+            stats["dropped"]["same_answer"] = stats["dropped"].get("same_answer", 0) + 1
+            continue
+        seen.add(a); out.append(c)
+    text_of = {lid: t for lid, _, t in lines}
+    used, final = {}, []
+    for c in out:
+        p = _primary(c)
+        if used.get(p, 0) >= line_budget(text_of.get(p, "")):
+            stats["dropped"]["over_budget"] = stats["dropped"].get("over_budget", 0) + 1
+            continue
+        used[p] = used.get(p, 0) + 1
+        final.append(c)
+    return final, removed
+
+
+def _cue_sig(card):
+    """Identity of a cue for V13: its content tokens, numbers and comparison words. Cues that differ
+    in any of these ("> 1" vs "< 1", "perfect" vs "monopolistic") ask different questions."""
+    def sig(raw):
+        toks = re.findall(r"[a-z0-9]+", norm_text(ground_text(with_shorthand(raw))))
+        return frozenset(t for t in toks if t not in ankigen.STOP or t in ("not", "no", "than"))
+    if card.get("type") == "cloze":
+        b, a = sig(card.get("text_before") or ""), sig(card.get("text_after") or "")
+        return (b, a) if (b or a) else None
+    return sig(card.get("front") or "") or None
+
+
+def _repair(pack, kind, repair, by_id, crumb, skipped, chunk_index, transport, stats):
+    """One repair call for the rejected cards. Returns the repaired cards that now pass."""
+    if not repair: return []
+    stats["repair_calls"] += 1
+    originals = {c["id"]: c for c in repair}
+    payload = json.dumps([_cited_payload(c, by_id, crumb) for c in repair], ensure_ascii=False)
+    ruser = fill_template(pack["repair_user"], rejected_json=payload)
+    fixed, _, rattempt = _call(pack, kind, "repair", ruser, chunk_index, transport, stats, allowed=set(originals))
+    if rattempt == 0:
+        stats["dropped"]["repair_schema"] = stats["dropped"].get("repair_schema", 0) + len(repair)
+        return []
+    returned = set()
+    for c in fixed:
+        returned.add(c["id"]); returned.add(re.sub(r"[a-e]$", "", c["id"]))
+    for cid in originals:
+        if cid not in returned and re.sub(r"[a-e]$", "", cid) not in returned:
+            stats["dropped"]["repair_omitted"] = stats["dropped"].get("repair_omitted", 0) + 1
+    out = []
+    for c in fixed:
+        allowed = _original_lines(c["id"], originals)
+        if allowed is None or not set(c["source_lines"]) <= allowed:
+            stats["dropped"]["repair_new_lines"] = stats["dropped"].get("repair_new_lines", 0) + 1
+            continue
+        hit = validate_card(c, by_id, crumb, skipped)
+        if hit:
+            stats["dropped"][hit[0]] = stats["dropped"].get(hit[0], 0) + 1
+            continue
+        c["_repaired"] = True
+        out.append(c)
+    return out
+
+
+def _drop_ambiguous(good, stats):
+    """After repair: keep the first card (source order) of each identical-cue group and drop the rest."""
+    if not ambiguous_indexes(good): return good
+    seen, keep = set(), []
+    for c in sorted(good, key=_sort_key):
+        sig = _cue_sig(c)
+        if sig and sig in seen:
+            stats["dropped"]["ambiguous_cue"] = stats["dropped"].get("ambiguous_cue", 0) + 1
+            continue
+        seen.add(sig); keep.append(c)
+    return keep
+
+
 def run_v1(text, card_type="cloze", focus="", transport=None):
     kind = _kind_name(card_type)
     pack = PROMPTS[kind]
@@ -930,39 +1283,38 @@ def run_v1(text, card_type="cloze", focus="", transport=None):
     title = document_title(lines)
     chunks = [c for c in chunk_lines(lines) if c[1]]
     stats = {"chunks": 0, "schema_first_pass": 0, "schema_retry": 0, "schema_fail": 0, "cards_in": 0,
-             "pass_before_repair": 0, "reject_before": {}, "dropped": {}, "repair_calls": 0,
-             "repair_schema_retry": 0, "ungrounded_final": 0, "fingerprints": []}
+             "pass_before_repair": 0, "reject_before": {}, "dropped": {}, "repair_calls": 0, "cover_calls": 0,
+             "cover_cards": 0, "chunk_splits": 0, "repair_schema_retry": 0, "ungrounded_final": 0, "fingerprints": [],
+             "coerced": {}}
     raw = []
     skipped_all = {}
     for n, (crumb, chunk) in enumerate(chunks, 1):
         cards, _by, skipped = _run_chunk(pack, kind, crumb, chunk, n, len(chunks), title, focus, transport, stats)
-        for c in cards:
+        for c in sorted(cards, key=_sort_key):
             c["_order"] = len(raw)
             raw.append(c)
         skipped_all.update(skipped)
-    kept, removed = dedupe_cards(raw)
-    for c in removed:
-        stats["dropped"]["duplicate"] = stats["dropped"].get("duplicate", 0) + 1
+    kept, removed = finalize_cards(raw, lines, kind, stats)
     notes = []
     for c in kept:
         note = _to_note(c, kind)
         note["_order"] = c.get("_order", 0)
-        # Keep the internal fields for scoring, and the Anki fields for build().
         note.update({k: c[k] for k in c if k in ("text_before", "text_after", "cloze", "front", "back", "source_quote", "answer_kind", "id")})
         notes.append(note)
     fact_n, fact_hit, pct = coverage_of(lines, notes)
     cited = set()
     for c in notes: cited.update(c.get("source_lines") or [])
-    # V15: a line the model neither cited nor listed in skipped_lines.
     gaps = [lid for lid, _, _ in lines if lid not in cited and lid not in skipped_all]
     fact_gaps = [lid for lid, _, text in lines if lid not in cited and lid not in skipped_all and is_fact_bearing(text)]
+    attempted = stats["chunks"] + stats["schema_fail"]
     stats.update(lines=len(lines), fact_lines=fact_n, fact_lines_covered=fact_hit, coverage_pct=pct,
                  silent_gap_lines=len(gaps), silent_fact_gaps=len(fact_gaps), duplicates_removed=len(removed),
-                 final_cards=len(notes), prompt_version=pack["version"], prompt_sha=pack["sha"])
+                 final_cards=len(notes), prompt_version=pack["version"], prompt_sha=pack["sha"],
+                 schema_valid_after_retry_pct=round(100.0 * stats["chunks"] / attempted, 1) if attempted else 100.0)
     _log("prompt_v1_counts", prompt_version=pack["version"], prompt_sha=pack["sha"], prep_version=PREP_VERSION, model=MODEL,
          cards_in=stats["cards_in"], pass_before_repair=stats["pass_before_repair"], reject_before=stats["reject_before"],
-         dropped=stats["dropped"], repair_calls=stats["repair_calls"], final_cards=len(notes), coverage_pct=pct,
-         fact_lines=fact_n, fact_lines_covered=fact_hit, silent_fact_gaps=len(fact_gaps),
+         dropped=stats["dropped"], repair_calls=stats["repair_calls"], cover_calls=stats["cover_calls"], final_cards=len(notes),
+         coverage_pct=pct, fact_lines=fact_n, fact_lines_covered=fact_hit, silent_fact_gaps=len(fact_gaps),
          system_fingerprint=(stats["fingerprints"] or [""])[-1])
     return {"kept": notes, "lines": lines, "stats": stats, "skipped": skipped_all}
 
@@ -993,7 +1345,8 @@ def generate_deck_v1(text, card_type="cloze", out_path=None, deck_name="Notes2De
         "source_units": st["fact_lines"], "schema_first_pass_pct": fmt, "rule_pass_before_repair_pct": rule_pass,
         "reject_before": st["reject_before"], "dropped": st["dropped"], "repair_calls": st["repair_calls"],
         "duplicates_removed": st["duplicates_removed"], "ungrounded_final": st["ungrounded_final"],
-        "silent_fact_gaps": st["silent_fact_gaps"], "tokens_in": ankigen.USAGE["in"], "tokens_out": ankigen.USAGE["out"],
+        "silent_fact_gaps": st["silent_fact_gaps"], "cover_calls": st.get("cover_calls", 0),
+        "schema_valid_after_retry_pct": st.get("schema_valid_after_retry_pct"), "tokens_in": ankigen.USAGE["in"], "tokens_out": ankigen.USAGE["out"],
         "reasoning_tokens": ankigen.USAGE["reasoning"], "est_cost_usd": round(cost, 6), "apkg": out_path,
         "pipeline": "prompts_v1",
     }
