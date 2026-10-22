@@ -143,6 +143,21 @@ def _load_cached(dirpath, nid, kind):
     return d
 
 
+def _load_resumable(dirpath, nid, kind, pipe, tag):
+    name = f"{nid}_{kind}_{pipe}{('_' + tag) if tag else ''}.json"
+    path = os.path.join(dirpath, name)
+    if not os.path.isfile(path):
+        return None
+    d = json.load(open(path, encoding="utf-8"))
+    if d.get("crashed") or "score" not in d:
+        return None
+    if pipe == "v1":
+        want = "n2d::" + prompts_v1.PROMPTS[kind]["version"].replace(".", "_")
+        if any(want not in (c.get("tags") or []) for c in d.get("kept") or []):
+            return None
+    return d
+
+
 def _jaccard_sets(nid, kind, runs):
     expected = _expected(nid)
     sets = []
@@ -237,6 +252,8 @@ def main(argv=None):
     ap.add_argument("--stability", type=int, default=0)
     ap.add_argument("--notes")
     ap.add_argument("--report", default=REPORT)
+    ap.add_argument("--resume", action="store_true",
+                    help="reuse finished, non-crashed cells already in --raw that were made by the current prompt versions")
     args = ap.parse_args(argv)
     cap = float(os.environ.get("EVAL_MAX_USD") or 5)
     self_rows, stale = _self_check()
@@ -284,7 +301,19 @@ def main(argv=None):
                 for kind in ("basic", "cloze"):
                     for r in range(1, args.stability + 1):
                         todo.append((nid, kind, "v1", f"stab{r}"))
-    spent, stab, stopped = 0.0, [], False
+    stab, resumed_cost = [], 0.0
+    if args.resume and args.raw:
+        left = []
+        for t in todo:
+            d = _load_resumable(args.raw, *t)
+            if d is None:
+                left.append(t)
+                continue
+            resumed_cost += d.get("cost", 0)
+            (stab if d.get("tag") else cells).append(d)
+        print(f"resumed {len(todo) - len(left)} cells (${resumed_cost:.3f} already spent); {len(left)} to run", flush=True)
+        todo = left
+    spent, stopped = 0.0, False
     with ProcessPoolExecutor(max_workers=max(1, args.jobs)) as ex:
         futs = {ex.submit(run_cell, *t): t for t in todo}
         for f in as_completed(futs):
