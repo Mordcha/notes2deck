@@ -157,6 +157,12 @@ def is_heading(text):
     body = re.sub(r"<[^>]+>", "", t).strip()
     if body.startswith(("-", "*", ">", "|")): return False
     if len(body.split()) <= 6 and not re.search(r"[=→:;,.\d]|->", body): return True
+    # "Updated Terminology (AHA 2024)": a short Title Case label with a source/date tag in parentheses.
+    core = re.sub(r"\s*\([^()]{1,30}\)\s*$", "", body)
+    words = core.split()
+    if core != body and 1 <= len(words) <= 5 and not re.search(r"[=→:;,.\d]|->", core) \
+            and all(w[:1].isupper() or w.lower() in ("of", "and", "the", "in", "for", "to", "a", "an", "on") for w in words):
+        return True
     return False
 
 
@@ -422,8 +428,12 @@ def parse_response(data, kind, repair, allowed_ids, stats=None):
             before, after = expand_safe_shorthand(before), expand_safe_shorthand(after)
             fixed = unrestate_cloze(before, cloze, after)
             if fixed: before, after = fixed; _bump(stats, "restated_sentence")
+            elif _appended_blank(before):
+                moved = reposition_from_quote(cloze, after, quote)
+                if moved: before, after = moved; _bump(stats, "blank_repositioned")
+            before, after = space_sentences(before), space_sentences(after)
             # Safe mechanical fixes: the word boundary around the blank, a leading capital, the final period.
-            if before and before[-1].isalnum() and cloze[:1] and cloze[0] not in ".,;:!?)]}'\"’-/": before += " "; _bump(stats, "boundary")
+            if before and (before[-1].isalnum() or before[-1] in ".!?;:,)]") and cloze[:1] and cloze[0] not in ".,;:!?)]}'\"’-/": before += " "; _bump(stats, "boundary")
             if after and after[0].isalnum() and cloze[-1:] and cloze[-1] not in "([{'\"‘-/$": after = " " + after; _bump(stats, "boundary")
             if before and before[0].islower(): before = before[0].upper() + before[1:]; _bump(stats, "capital")
             if not before and cloze[:1].islower() and not re.match(r"^[a-z]+[A-Z0-9+]", cloze): cloze = cloze[0].upper() + cloze[1:]; _bump(stats, "capital")
@@ -570,9 +580,34 @@ def _symbolish(ans):
     return sum(1 for t in toks if sym(t)) / len(toks) >= 0.5
 
 
+CLAUSE_START = {"with", "without", "when", "if", "because", "due", "that", "which", "while", "after", "before",
+                "unless", "until", "where", "and", "but", "so", "despite"}
+
+
+def _formula_ok(ans):
+    """A formula or threshold, not a prose clause wearing a formula label. 'SBP ≥180 or DBP ≥110-120 mmHg
+    with new or worsening target-organ damage' fails: a clause trails the last symbol, and it runs 13 words."""
+    toks = re.findall(r"\S+", ans or "")
+    if not toks or len(toks) > 12: return False
+    def sym(t): return bool(re.search(r"[=/^%Δ≤≥≈<>+\d]", t))
+    last = max((i for i, t in enumerate(toks) if sym(t)), default=-1)
+    tail = [re.sub(r"[^A-Za-z'-]", "", t).lower() for t in toks[last + 1:]]
+    tail = [t for t in tail if t]
+    if len(tail) >= 2 and (tail[0] in CLAUSE_START or (len(tail) >= 2 and tail[1] in CLAUSE_START)): return False
+    run = best = 0
+    for t in toks:
+        run = 0 if sym(t) or not re.search(r"[A-Za-z]{2,}", t) else run + 1
+        best = max(best, run)
+    return best <= 4
+
+
+def _is_formula(answer, ak):
+    return (ak == "formula" or _symbolish(answer)) and _formula_ok(answer)
+
+
 def _answer_cap(kind, answer, ak):
     """Formulas and symbol-heavy equations are not held to the short-phrase cap."""
-    if ak == "formula" or _symbolish(answer): return 20
+    if _is_formula(answer, ak): return 20
     if ak == "number": return 8 if kind == "cloze" else 10
     return 5 if kind == "cloze" else 6
 
@@ -685,6 +720,8 @@ def validate_card(card, by_id, breadcrumb, skipped):
     kind = card["type"]
     answer = card["cloze"] if kind == "cloze" else card["back"]
     context = _context_blob(ids, by_id, breadcrumb, skips)
+    if kind == "cloze" and _appended_blank(card.get("text_before") or ""):
+        return "format", "the blank is tacked on after the end of the sentence; put the hidden words back where they belong in the sentence"
     if kind == "cloze":
         have = norm_text(with_shorthand(card.get("source_quote") or ""))
         need = norm_text(with_shorthand(answer))
@@ -724,7 +761,7 @@ def validate_card(card, by_id, breadcrumb, skipped):
         fw, bw = word_count(card.get("front")), word_count(answer)
         if not (4 <= fw <= 20) or not str(card.get("front") or "").rstrip().endswith("?") or not (1 <= bw <= cap):
             return "length", f"front {fw} words, back {bw} words"
-    if ak == "formula" or _symbolish(answer) or ankigen.PAIR.fullmatch(answer.strip()) or ankigen.RANGE.fullmatch(answer.strip()):
+    if _is_formula(answer, ak) or ankigen.PAIR.fullmatch(answer.strip()) or ankigen.RANGE.fullmatch(answer.strip()):
         pass
     elif context_ids and len(fact_ids) >= 2 and _items_span_lines(answer, fact_ids, by_id):
         return "multi_item", "answer lists items taken from several lines under a heading; card each line on its own"
@@ -750,7 +787,7 @@ def validate_card(card, by_id, breadcrumb, skipped):
             return "yes_no", "yes/no question or answer"
     if kind == "cloze" and _weak(answer):
         return "weak_target", "cloze is a filler, generic noun, unit, or hedge"
-    if kind == "cloze" and ak not in ("formula",) and not _symbolish(answer):
+    if kind == "cloze" and not _is_formula(answer, ak):
         bp = _blank_problem(card.get("text_before") or "", answer, card.get("text_after") or "", sentence, card.get("source_quote") or "")
         if bp: return bp
         if _effect_shared(card.get("text_before") or "", answer, ids, by_id):
@@ -899,7 +936,7 @@ def _run_chunk(pack, kind, crumb, chunk, chunk_index, chunk_count, title, focus,
     _mark_conflicts(kind, good, repair, stats)
     good += _repair(pack, kind, repair, by_id, crumb, skipped, chunk_index, transport, stats)
     good = _drop_ambiguous(good, stats)
-    good = _drop_contained(kind, good, stats)
+    good = _drop_contained(kind, good, stats, by_id, crumb, skipped)
     # Coverage: fact lines that no surviving card cites and that were not skipped as heading / logistics / chrome.
     cited = set()
     for c in good: cited.update(c["source_lines"])
@@ -939,7 +976,7 @@ def _run_chunk(pack, kind, crumb, chunk, chunk_index, chunk_count, title, focus,
         good += cgood
         good += _repair(pack, kind, crepair, by_id, crumb, skipped, chunk_index, transport, stats)
         good = _drop_ambiguous(good, stats)
-        good = _drop_contained(kind, good, stats)
+        good = _drop_contained(kind, good, stats, by_id, crumb, skipped)
     for c in good:
         hit = validate_card(c, by_id, crumb, skipped)
         if hit and hit[0] in ("bad_citation", "answer_not_in_quote"):
@@ -1024,6 +1061,42 @@ def expand_safe_shorthand(s):
     for pat, rep in _SAFE_SHORT:
         s = pat.sub(rep, s)
     return s
+
+
+ABBREV_END = re.compile(r"(?i)(?:\b(?:e\.g|i\.e|etc|vs|approx|cf|al|dr|st|no|fig|ca)\.|\b(?:[A-Z]\.){2,})$")
+
+
+def _appended_blank(before):
+    """text_before already ends a sentence: the blank would sit after its final punctuation."""
+    b = (before or "").rstrip()
+    if not re.search(r"[.!?][\"'”’)\]]*$", b) or word_count(b) < 3: return False
+    return not ABBREV_END.search(re.sub(r"[\"'”’)\]]+$", "", b))
+
+
+def space_sentences(s):
+    """One space after a sentence's final punctuation when text follows ('end.Next' -> 'end. Next'),
+    and no runs of spaces. Abbreviations like 'U.S.' and decimals are left alone."""
+    s = re.sub(r"(?<=[a-z0-9%)\]])([.!?])(?=[A-Z])", r"\1 ", s or "")
+    return re.sub(r"[ \t]{2,}", " ", s)
+
+
+def reposition_from_quote(cloze, after, quote):
+    """Put an appended blank back in its source position: rebuild the sentence from the cited source
+    wording around the one place the answer occurs. Returns (before, after) or None."""
+    if (after or "").strip(" .!?") or not cloze or not quote: return None
+    q = _no_cite(re.sub(r"^\s*(?:[-*•]|\d+[.)])\s+", "", quote)).strip()
+    hits = [m.start() for m in re.finditer(r"(?<![A-Za-z0-9])" + re.escape(cloze) + r"(?![A-Za-z0-9])", q, re.I)]
+    if len(hits) != 1: return None
+    i = hits[0]
+    # Keep only the sentence of the quote that holds the answer.
+    starts = [0] + [m.end() for m in re.finditer(r"[.!?]\s+(?=[A-Z0-9])", q) if m.end() <= i]
+    st = max(starts)
+    m = re.search(r"[.!?](?:\s+(?=[A-Z0-9])|$)", q[i + len(cloze):])
+    en = i + len(cloze) + (m.start() if m else len(q) - i - len(cloze))
+    pre, post = q[st:i], q[i + len(cloze):en].rstrip()
+    if pre[:1].islower(): pre = pre[0].upper() + pre[1:]
+    if not post.endswith((".", "!", "?")): post += "."
+    return pre, post
 
 
 def unrestate_cloze(before, cloze, after):
@@ -1417,7 +1490,7 @@ def _repair(pack, kind, repair, by_id, crumb, skipped, chunk_index, transport, s
     for cid in originals:
         if cid not in returned and re.sub(r"[a-e]$", "", cid) not in returned:
             stats["dropped"]["repair_omitted"] = stats["dropped"].get("repair_omitted", 0) + 1
-    out = []
+    out, failed = [], {}
     for c in fixed:
         allowed = _original_lines(c["id"], originals)
         if allowed is None or not set(c["source_lines"]) <= allowed:
@@ -1426,15 +1499,61 @@ def _repair(pack, kind, repair, by_id, crumb, skipped, chunk_index, transport, s
         hit = validate_card(c, by_id, crumb, skipped)
         if hit:
             stats["dropped"][hit[0]] = stats["dropped"].get(hit[0], 0) + 1
+            failed.setdefault(re.sub(r"[a-e]$", "", c["id"]), c)
             continue
         c["_repaired"] = True
         out.append(c)
+    # A Cloze on a "Term: definition" line that repair could not save is re-aimed at the defined term.
+    saved = {re.sub(r"[a-e]$", "", c["id"]) for c in out}
+    for cid, c in originals.items():
+        if cid in saved or kind != "cloze": continue
+        new = None
+        for cand in (failed.get(cid), c):
+            t = retarget_to_term(cand, by_id) if cand else None
+            if t and validate_card(t, by_id, crumb, skipped) is None:
+                new = t
+                break
+        if new:
+            new["_repaired"] = True
+            out.append(new)
+            stats["coerced"]["retarget_term"] = stats["coerced"].get("retarget_term", 0) + 1
     return out
 
 
-def _drop_contained(kind, good, stats):
+TERM_LINE = re.compile(r"^\s*(?:[-*•]\s+)?([A-Za-z][^:=]{1,60}?)\s*:\s+\S")
+LABEL_WORDS = {"definition", "note", "notes", "example", "examples", "e.g", "tip", "summary", "background", "q", "a"}
+
+
+def retarget_to_term(card, by_id):
+    """A Cloze on a 'Term: definition' line whose blank is shared with a neighbour line is re-aimed at the
+    defined term when the sentence starts with it (the fixed hide order puts the term first). No model call."""
+    if card.get("type") != "cloze": return None
+    lid = _primary(card)
+    if lid not in by_id: return None
+    m = TERM_LINE.match(by_id[lid][2])
+    if not m: return None
+    term = m.group(1).strip()
+    if not (1 <= word_count(term) <= 6) or norm_text(term) in LABEL_WORDS: return None
+    sentence = (card.get("text_before") or "") + card["cloze"] + (card.get("text_after") or "")
+    lead = re.match(r"(?i)^((?:the|an?)\s+)?" + re.escape(term) + r"(?![A-Za-z0-9])", sentence)
+    if not lead: return None
+    pre = lead.group(1) or ""
+    return dict(card, text_before=pre, cloze=sentence[len(pre):lead.end()], text_after=sentence[lead.end():], answer_kind="term",
+                source_quote=_no_cite(re.sub(r"^\s*[-*•]\s+", "", by_id[lid][2])).strip())
+
+
+def _drop_contained(kind, good, stats, by_id=None, crumb="", skipped=None):
     if kind != "cloze": return good
     bad = set(contained_answers(good))
+    if bad and by_id:
+        for i in sorted(bad):
+            new = retarget_to_term(good[i], by_id)
+            if new and validate_card(new, by_id, crumb, skipped or {}) is None:
+                trial = good[:i] + [new] + good[i + 1:]
+                if i not in contained_answers(trial):
+                    good = trial
+                    stats["coerced"]["retarget_term"] = stats["coerced"].get("retarget_term", 0) + 1
+        bad = set(contained_answers(good))
     if not bad: return good
     stats["dropped"]["shared_answer"] = stats["dropped"].get("shared_answer", 0) + len(bad)
     return [c for i, c in enumerate(good) if i not in bad]

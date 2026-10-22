@@ -290,6 +290,36 @@ def main():
     expect(p._blank_problem("The fort withstood two sieges, in ", "1201-1203", " and 1210-1212.", "") is not None, "parallel number ranges")
     expect(p._blank_problem("Enzymes here include alpha oxidase, a very long rotenone-insensitive reductase name here, ",
                             "beta hydroxylase", " and gamma ligase.", "") is not None, "list item after a long neighbour item")
+    by = {"L001": ("L001", "", "Stage A drought: rainfall below 60% of normal for 3 months")}
+    rt = p.retarget_to_term({"type": "cloze", "text_before": "Stage A drought is rainfall below 60% of normal for ", "cloze": "3 months",
+                             "text_after": ".", "source_lines": ["L001"], "source_quote": "rainfall below 60% of normal for 3 months"}, by)
+    expect(rt and rt["cloze"] == "Stage A drought" and rt["text_before"] == "" and "Stage A drought" in rt["source_quote"], "shared blank re-aimed at the defined term")
+    expect(p.is_heading("Updated Terminology (AHA 2024)") and not p.is_heading("Blood pressure rises (stage 2)."), "title label with a tag is a heading")
+    # Owner's preview bug: the blank tacked on after a rephrased sentence, with no space.
+    src = "1%-6% of all ED patients will present with severe hypertension, but less than half of those will have target organ damage[1]"
+    owner = {"cards": [{"id": "C1", "text_before": "A certain percent of all emergency department patients will present with severe hypertension.",
+                        "cloze": "1%-6%", "text_after": ".", "answer_kind": "number", "source_lines": ["L006"], "source_quote": src}],
+             "skipped_lines": []}
+    oc, _, _ = p.parse_response(owner, "cloze", False, None, {})
+    otext = oc[0]["text_before"] + "{{" + oc[0]["cloze"] + "}}" + oc[0]["text_after"]
+    expect(otext == "{{1%-6%}} of all ED patients will present with severe hypertension, but less than half of those will have target organ damage.",
+           "appended blank moved back to its source position: " + otext)
+    by = {"L006": ("L006", "", src)}
+    stuck = {"type": "cloze", "id": "C2", "text_before": "Some patients present with severe hypertension.", "cloze": "1%-6%", "text_after": ".",
+             "answer_kind": "number", "source_lines": ["L006"], "source_quote": src}
+    expect(p.validate_card(stuck, by, "", {})[0] == "format", "appended blank that cannot be moved is rejected")
+    expect(not p._appended_blank("Most ships are registered in the U.S.") and p._appended_blank("The war ended in a stalemate."), "abbreviation end is not a sentence end")
+    expect(p.space_sentences("severe hypertension.Less than half") == "severe hypertension. Less than half"
+           and p.space_sentences("in the U.S.A and 2.5 mg") == "in the U.S.A and 2.5 mg", "single space after final punctuation")
+    # A prose clause cannot pass as a formula; real formulas and thresholds still can.
+    expect(not p._is_formula("SBP ≥180 or DBP ≥110-120 mmHg with new or worsening target-organ damage", "formula"), "13-word clause is not a formula")
+    expect(p._is_formula("≥180/110-120", "formula") and p._is_formula("% change in quantity demanded / % change in price", "formula")
+           and p._is_formula("MR = MC", "formula"), "real formulas keep the exemption")
+    longf = {"type": "cloze", "id": "C3", "text_before": "Hypertensive emergency is defined as ",
+             "cloze": "SBP ≥180 or DBP ≥110-120 mmHg with new or worsening target-organ damage", "text_after": ".", "answer_kind": "formula",
+             "source_lines": ["L010"], "source_quote": "SBP ≥180 or DBP ≥110-120 mmHg with new or worsening target-organ damage"}
+    expect(p.validate_card(longf, {"L010": ("L010", "", "Hypertensive emergency: SBP ≥180 or DBP ≥110-120 mmHg with new or worsening target-organ damage")}, "", {}) is not None,
+           "a definition labelled formula is sent to repair")
 
     print("prompts v1 tests passed")
 
