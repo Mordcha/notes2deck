@@ -606,6 +606,22 @@ def _context_blob(ids, by_id, breadcrumb, skips):
     return " ".join(parts)
 
 
+CAUSAL_END = re.compile(r"(?i)\b(?:triggers?|triggered|causes?|caused|induces?|induced|leads? to|led to|results? in|resulted in)\s*$")
+
+
+def _effect_shared(before, answer, ids, by_id):
+    """A cloze that hides the effect of a causal verb when a neighbouring fact line names the same effect."""
+    if not CAUSAL_END.search(before or "") or _symbolish(answer) or numbers_in(answer): return False
+    a = norm_text(answer)
+    if not a: return False
+    pat = re.compile(r"(?<![a-z0-9])" + re.escape(a) + r"(?![a-z0-9])")
+    order = sorted(by_id, key=lambda i: int(i[1:]))
+    pos = [order.index(i) for i in ids if i in by_id]
+    if not pos: return False
+    near = order[max(0, min(pos) - 2):max(pos) + 3]
+    return any(j not in ids and is_fact_bearing(by_id[j][2]) and pat.search(norm_text(by_id[j][2])) for j in near)
+
+
 def _no_cite(t):
     """Drop wiki-style citation markers ("[14]"): page furniture, never part of a fact."""
     return re.sub(r"\s*\[\d+\]", "", t or "")
@@ -721,6 +737,8 @@ def validate_card(card, by_id, breadcrumb, skipped):
     if kind == "cloze" and ak not in ("formula",) and not _symbolish(answer):
         bp = _blank_problem(card.get("text_before") or "", answer, card.get("text_after") or "", sentence, card.get("source_quote") or "")
         if bp: return bp
+        if _effect_shared(card.get("text_before") or "", answer, ids, by_id):
+            return "shared_answer", "the hidden effect is also stated on a neighbouring line, so the blank fits both; hide the cause or agent"
     why = _orphan(visible)
     if why: return "orphan", why
     blob = sentence + " " + answer
@@ -1175,6 +1193,8 @@ def _blank_problem(before, answer, after, sentence, quote=""):
         return "weak_target", "blank is a vague scope (quantifier + category)"
     if re.search(r"(?:\band|\bor|&)(?:\s+(?:the|a|an))?\s*$", before) or re.search(r",\s*[^,]{1,40},\s*$", before) \
             or re.match(r"^\s*,\s*[^,]{1,40},\s+(?:and|or)\s", after):
+        return "list_item", "blank is one item of a list whose other items stay visible"
+    if re.search(r"(?i)\b(?:such as|including|includes?|e\.g\.)\s[^.;:]*\band\s+(?:\w+\s+){0,2}$", before):
         return "list_item", "blank is one item of a list whose other items stay visible"
     if re.search(r"(?i)(?:such as|including|includes?|e\.g\.,?|for example,?|for instance,?|like)(?:\s+(?:the|a|an))?\s*$", before) \
             and (quote or "").count(",") + len(re.findall(r"\band\b", quote or "")) >= 2 and "," in (quote or ""):

@@ -282,6 +282,11 @@ def main():
     expect(sec == [("L001", "faster signal relay", "enzyme kinase X phosphorylates Y")], "arrow line with one card gets a second-card slot")
     expect(p.unrestate_cloze("The abbey was founded in 910.", "910", ".") == ("The abbey was founded in ", "."), "restated sentence rebuilt")
     expect(p.unrestate_cloze("The abbey was founded in ", "910", ".") is None, "normal cloze untouched")
+    by = {"L001": ("L001", "", "Plants take part in growth signalling and dormancy."),
+          "L002": ("L002", "", "Abscisic acid release from seeds triggers dormancy.")}
+    expect(p._effect_shared("Abscisic acid release from seeds triggers ", "dormancy", ["L002"], by), "effect stated on a neighbour line")
+    expect(p._blank_problem("Major roles include the Calvin cycle and fixation of ", "carbon and nitrogen", ".", "", "") is not None,
+           "later item after a list marker")
 
     print("prompts v1 tests passed")
 
