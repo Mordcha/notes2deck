@@ -22,9 +22,15 @@ def tighten_pdf_limits():
         if isinstance(cur, int): setattr(filters, name, min(cur, MAX_PDF_OUTPUT))
 
 def bounded(fn, seconds=PDF_TIMEOUT_S):
+    """Stop a runaway parse. SIGALRM only works in the main interpreter; Vercel's Python
+    runtime is not that, and signal.signal then raises ValueError for every file."""
     import signal
-    def handler(signum, frame): raise TimeoutError("pdf")
-    old = signal.signal(signal.SIGALRM, handler)
+    if not hasattr(signal, "SIGALRM"): return fn()
+    try:
+        def handler(signum, frame): raise TimeoutError("pdf")
+        old = signal.signal(signal.SIGALRM, handler)
+    except ValueError:
+        return fn()
     signal.alarm(seconds)
     try: return fn()
     finally:

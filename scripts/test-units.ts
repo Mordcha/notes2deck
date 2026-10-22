@@ -288,6 +288,17 @@ try:
     raise SystemExit("page cap missed")
 except ValueError as e:
     assert str(e).startswith("pages:"), e
+wiki = open("scripts/fixtures/wiki-mitochondrion.pdf", "rb").read()
+text, pages = extract.pdf_text(wiki, 300)
+assert pages == 3 and "Mitochondrion" in text and len(text) > 1000, (pages, len(text))
+import threading
+box = {}
+def off_main():
+    try: box["r"] = extract.pdf_text(wiki, 300)
+    except Exception as e: box["e"] = "%s: %s" % (type(e).__name__, e)
+th = threading.Thread(target=off_main); th.start(); th.join()
+assert "e" not in box, box.get("e")
+assert box["r"][1] == 3 and "Mitochondrion" in box["r"][0]
 print("pdf ok")
 `], { encoding: "utf8" });
   assert.match(out, /pdf ok/);
