@@ -19,3 +19,14 @@ export const TIERS = {
   docs:  { maxChars: 60000, perHour: 60, perDay: 300, maxUploadBytes: 3_000_000, maxPdfPages: 300 },
 } as const;
 export type Tier = keyof typeof TIERS;
+
+// The /try plan sentence. Full docs names the deck cap and the pages still left (monthly allowance plus packs).
+export function planLine(tier: Tier, pagesRemaining = 0): string {
+  const max = TIERS[tier].maxChars.toLocaleString();
+  if (tier === "free") return `Free demo: paste up to ${max} characters of notes.`;
+  if (tier === "docs") {
+    const deckPages = Math.ceil(TIERS.docs.maxChars / CHARS_PER_PAGE);
+    return `Full docs: up to ${max} characters per deck (about ${deckPages} pages). ${pagesRemaining.toLocaleString()} pages left this period, including page packs.`;
+  }
+  return `Paste plan: up to ${max} characters of notes.`;
+}

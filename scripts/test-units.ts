@@ -4,7 +4,7 @@ import { chunkText } from "../lib/chunk";
 import { blocksToText, notionPageId, safeNotionRedirect } from "../lib/notion";
 import { sameOrigin } from "../lib/origin";
 import { clientIp } from "../lib/ip";
-import { DOCS_PAGES_PER_MONTH, TIERS, CHARS_PER_PAGE } from "../lib/plans";
+import { DOCS_PAGES_PER_MONTH, TIERS, CHARS_PER_PAGE, planLine } from "../lib/plans";
 import { getEnt, updateEnt, pagesLeft, consumePages } from "../lib/entitlements";
 import { openDocsJob, markJobAssembled, refundStaleJobs, sweepStaleJobs, ASSEMBLE_WINDOW_MS } from "../lib/jobs";
 import { visibleHealth, engineBase } from "../lib/health";
@@ -68,6 +68,11 @@ assert.equal(TIERS.paste.maxPdfPages, 0);
 assert.equal(TIERS.docs.maxUploadBytes, 3_000_000);
 assert.equal(TIERS.docs.maxPdfPages, 300);
 assert.equal(Math.ceil(TIERS.docs.maxChars / CHARS_PER_PAGE), 20);
+assert.equal(planLine("free"), `Free demo: paste up to ${TIERS.free.maxChars.toLocaleString()} characters of notes.`);
+assert.equal(planLine("paste"), `Paste plan: up to ${TIERS.paste.maxChars.toLocaleString()} characters of notes.`);
+assert.equal(planLine("docs", 280), `Full docs: up to ${TIERS.docs.maxChars.toLocaleString()} characters per deck (about 20 pages). ${(280).toLocaleString()} pages left this period, including page packs.`);
+assert.equal(planLine("docs", 0).includes("Full docs"), true);
+assert.equal(planLine("docs", 12).includes("Your plan: paste"), false);
 
 // pasted HTML is decoded and stripped before the character count. Comparisons stay literal.
 assert.equal(plainNotes("A&nbsp;<strong>B</strong>"), "A B");
