@@ -1,9 +1,10 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { plainNotes, plainFocus } from "@/lib/text";
+import { pagesFor } from "@/lib/plans";
 
 type Card = { type: "cloze" | "qa"; text?: string; front?: string; back?: string; source: string };
-type Result = { cards: Card[]; finalCards: number; coverage: number | null; url: string; filename: string; duplicates?: number };
+type Result = { cards: Card[]; finalCards: number; notes?: number; coverage: number | null; url: string; filename: string; duplicates?: number };
 type Tier = "free" | "paste" | "docs";
 declare global { interface Window { turnstile?: { render: (el: HTMLElement, o: object) => string; reset: (id?: string) => void } } }
 
@@ -16,7 +17,9 @@ const EXAMPLE = `Cell membrane notes
 const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
 function cloze(t: string) {
-  return t.split(/(\{\{c\d+::.*?\}\})/).map((p, i) => p.startsWith("{{") ? <mark key={i}>{p.replace(/^\{\{c\d+::/, "").replace(/(::[^}]*)?\}\}$/, "")}</mark> : p);
+  // Show each deletion as a blank, so one sentence with three facts does not look like the raw sentence three times.
+  return t.split(/(\{\{c\d+::.*?\}\})/).map((p, i) => p.startsWith("{{")
+    ? <mark key={i}>[{p.replace(/^\{\{c\d+::/, "").replace(/(::[^}]*)?\}\}$/, "")}]</mark> : p);
 }
 async function post<T>(url: string, body: unknown, tries = 1): Promise<T> {
   for (let a = 1; ; a++) {
@@ -59,6 +62,7 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free" }: { maxCh
   const [err, setErr] = useState("");
   const [res, setRes] = useState<Result | null>(null);
   const [notionUrl, setNotionUrl] = useState("");
+  const [pdfPages, setPdfPages] = useState<number | null>(null);
   const tsBox = useRef<HTMLDivElement>(null); const tsId = useRef<string>(""); const tsToken = useRef<string>("");
 
   useEffect(() => {
@@ -75,12 +79,12 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free" }: { maxCh
       const notes = plainNotes(text).trim();
       const body = { text: notes, card_type: type, focus: plainFocus(focus) };
       type T = { mode: "deck"; ticket: string; job?: string } | { mode: "chunked"; job: string; chunks: { text: string; ticket: string }[]; assembleTicket: string };
-      const t = await post<T>("/api/ticket", { kind: "gen", ...body, turnstile: tsToken.current }, 1);
+      const t = await post<T>("/api/ticket", { kind: "gen", ...body, ...(pdfPages ? { pdfPages } : {}), turnstile: tsToken.current }, 1);
       if (SITE_KEY && window.turnstile) { window.turnstile.reset(tsId.current); tsToken.current = ""; }
       if (t.mode === "deck") {
         setStatus("Writing your cards… (usually under a minute)");
-        const j = await generate<{ cards: Card[]; summary: { final_cards: number; coverage_pct: number }; apkg_base64: string; filename: string }>({ ...body, mode: "deck", ticket: t.ticket });
-        setRes({ cards: j.cards, finalCards: j.summary.final_cards, coverage: j.summary.coverage_pct, url: toBlobUrl(j.apkg_base64), filename: j.filename });
+        const j = await generate<{ cards: Card[]; summary: { final_cards: number; note_count?: number; coverage_pct: number }; apkg_base64: string; filename: string }>({ ...body, mode: "deck", ticket: t.ticket });
+        setRes({ cards: j.cards, finalCards: j.summary.final_cards, notes: j.summary.note_count, coverage: j.summary.coverage_pct, url: toBlobUrl(j.apkg_base64), filename: j.filename });
         void ackJob(t.job);
       } else {
         const n = t.chunks.length; const all: Card[][] = new Array(n); let done = 0; let cov = 0;
@@ -96,9 +100,9 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free" }: { maxCh
         await Promise.all([worker(), worker(), worker()]);
         setStatus("Merging sections and removing duplicates…");
         const merged = all.flat();
-        const a = await generate<{ apkg_base64: string; filename: string; final_cards: number; duplicates_removed: number }>({ mode: "assemble", job: t.job, cards: merged, ticket: t.assembleTicket });
+        const a = await generate<{ apkg_base64: string; filename: string; final_cards: number; note_count?: number; duplicates_removed: number }>({ mode: "assemble", job: t.job, cards: merged, ticket: t.assembleTicket });
         const totalLen = t.chunks.reduce((s, c) => s + c.text.length, 0);
-        setRes({ cards: merged.slice(0, 60), finalCards: a.final_cards, coverage: Math.round((cov / totalLen) * 10) / 10, url: toBlobUrl(a.apkg_base64), filename: a.filename, duplicates: a.duplicates_removed });
+        setRes({ cards: merged.slice(0, 60), finalCards: a.final_cards, notes: a.note_count, coverage: Math.round((cov / totalLen) * 10) / 10, url: toBlobUrl(a.apkg_base64), filename: a.filename, duplicates: a.duplicates_removed });
         void ackJob(t.job);
       }
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); setStatus(""); }
@@ -108,7 +112,7 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free" }: { maxCh
     setErr("");
     if (/\.(txt|md|markdown)$/i.test(f.name) || f.type.startsWith("text/")) {
       if (f.size > 1_000_000) return setErr("Text file too large (max 1 MB).");
-      const s = await f.text(); setText(s.slice(0, MAX)); if (s.length > MAX) setErr(`File trimmed to your plan's ${MAX.toLocaleString()} characters.`); return;
+      const s = await f.text(); setPdfPages(null); setText(s.slice(0, MAX)); if (s.length > MAX) setErr(`File trimmed to your plan's ${MAX.toLocaleString()} characters.`); return;
     }
     if (!/\.pdf$/i.test(f.name)) return setErr("Upload a .pdf, .txt or .md file.");
     if (f.size > 3_000_000) return setErr("PDF too large (max 3 MB).");
@@ -117,7 +121,7 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free" }: { maxCh
       const buf = await f.arrayBuffer();
       const tk = await post<{ ticket: string }>("/api/ticket", { kind: "extract", sha256: await sha256Hex(buf), bytes: f.size }, 1);
       const j = await post<{ text: string; pdf_pages: number }>("/api/extract", { filename: f.name, data_base64: b64(buf), ticket: tk.ticket }, 1);
-      setText(j.text.slice(0, MAX));
+      setText(j.text.slice(0, MAX)); setPdfPages(j.pdf_pages > 0 ? j.pdf_pages : null);
       if (j.text.length > MAX) setErr(`Extracted ${j.text.length.toLocaleString()} characters from ${j.pdf_pages} PDF pages; trimmed to ${MAX.toLocaleString()} per deck.`);
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); setStatus(""); }
   }
@@ -130,7 +134,7 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free" }: { maxCh
 
   async function importNotion() {
     setErr(""); setBusy(true); setStatus("Importing from Notion…");
-    try { const j = await post<{ title: string; text: string }>("/api/import/notion", { url: notionUrl }, 1); setText(j.text.slice(0, MAX)); if (j.text.length > MAX) setErr(`Page trimmed to ${MAX.toLocaleString()} characters.`); }
+    try { const j = await post<{ title: string; text: string }>("/api/import/notion", { url: notionUrl }, 1); setPdfPages(null); setText(j.text.slice(0, MAX)); if (j.text.length > MAX) setErr(`Page trimmed to ${MAX.toLocaleString()} characters.`); }
     catch (e) {
       const m = (e as Error).message;
       setErr(/isn.t public|Publish to web|public Notion link/.test(m) ? m : `${m} Notion import is in beta. Copy the page text and paste it into the box instead.`);
@@ -139,7 +143,7 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free" }: { maxCh
   }
 
   const counted = plainNotes(text).trim();
-  const pages = Math.ceil(counted.length / 3000);
+  const pages = pagesFor(counted.length, pdfPages ?? undefined);
   return <div className="try">
     {tier === "docs" && <div className="imports">
       <label className="btn ghost sm">Upload PDF / .txt / .md<input type="file" accept=".pdf,.txt,.md,.markdown,text/plain,text/markdown,application/pdf" hidden disabled={busy} onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} /></label>
@@ -155,7 +159,7 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free" }: { maxCh
     </label>
     <div className="row">
       <span className={counted.length > MAX * 0.95 ? "warn" : "muted"}>{counted.length.toLocaleString()} / {MAX.toLocaleString()}{tier === "docs" && counted.length > 0 && ` · ${pages} page${pages > 1 ? "s" : ""}`}</span>
-      <button className="link" disabled={busy} onClick={() => setText(EXAMPLE)}>Use example notes</button>
+      <button className="link" disabled={busy} onClick={() => { setPdfPages(null); setText(EXAMPLE); }}>Use example notes</button>
       <select aria-label="Card type" value={type} disabled={busy} onChange={(e) => setType(e.target.value)}><option value="cloze">Cloze cards</option><option value="qa">Q/A cards</option>{tier !== "free" && <option value="both">Both (beta)</option>}</select>
       <button className="btn" disabled={busy || counted.length < 40} onClick={go}>{busy ? <><span className="spinner" aria-hidden /> Working…</> : "Make my deck"}</button>
     </div>
@@ -165,7 +169,7 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free" }: { maxCh
       {progress && <span className="small"> {progress[0]} / {progress[1]} sections</span>}</div>}
     {err && <p className="error" role="alert">{err}</p>}
     {res && <div className="result">
-      <p><b>{res.finalCards} cards</b>{res.coverage != null && <> · {res.coverage}% of your lines covered</>}{res.duplicates ? <> · {res.duplicates} duplicates removed</> : null} · <a className="btn sm" href={res.url} download={res.filename}>Download .apkg</a></p>
+      <p><b>{res.finalCards} cards</b>{res.notes != null && res.notes !== res.finalCards && <> from {res.notes} notes</>}{res.coverage != null && <> · {res.coverage}% of your lines covered</>}{res.duplicates ? <> · {res.duplicates} duplicates removed</> : null} · <a className="btn sm" href={res.url} download={res.filename}>Download .apkg</a></p>
       {res.cards.length < res.finalCards && <p className="small">Showing a preview of {res.cards.length} cards. The download has all of them.</p>}
       {res.finalCards === 0 && <p className="warn">No cards could be made from this text. Try notes with concrete facts (definitions, names, numbers).</p>}
       <div className="cards">{res.cards.map((c, i) => <div className="card" key={i}>

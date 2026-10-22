@@ -62,7 +62,7 @@ class handler(BaseHTTPRequestHandler):
         log("generated", mode=mode, cards=s.get("final_cards"), chars=len(text), est_cost_usd=s.get("est_cost_usd"),
             model=s.get("model"), secs=round(time.time() - t0, 1), job=p.get("job"))
         out = {"cards": [card_view(c) for c in rep["kept"]],
-               "summary": {k: s.get(k) for k in ("final_cards", "coverage_pct", "card_type", "model", "source_units")}}
+               "summary": {k: s.get(k) for k in ("final_cards", "note_count", "coverage_pct", "card_type", "model", "source_units")}}
         try:
             if mode == "deck":
                 with open(path, "rb") as f: out["apkg_base64"] = base64.b64encode(f.read()).decode()
@@ -87,6 +87,7 @@ class handler(BaseHTTPRequestHandler):
             c["_unit"] = ankigen.norm(c["source"])   # cross-chunk dedupe key: same cited line
             clean.append(c)
         kept, removed = ankigen.dedupe(clean)
+        kept = ankigen.merge_clozes(kept)
         log("assembled", job=p.get("job"), cards_in=len(clean), kept=len(kept), duplicates=len(removed))
         return send(self, 200, {"apkg_base64": apkg_b64(kept, p.get("deck", "Notes2Deck")), "filename": "notes2deck.apkg",
-                                "final_cards": len(kept), "duplicates_removed": len(removed)})
+                                "final_cards": ankigen.study_count(kept), "note_count": len(kept), "duplicates_removed": len(removed)})

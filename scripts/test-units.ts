@@ -4,7 +4,7 @@ import { chunkText } from "../lib/chunk";
 import { blocksToText, notionPageId, notionImportError, safeNotionRedirect } from "../lib/notion";
 import { sameOrigin } from "../lib/origin";
 import { clientIp } from "../lib/ip";
-import { DOCS_PAGES_PER_MONTH, TIERS, CHARS_PER_PAGE, planLine } from "../lib/plans";
+import { DOCS_PAGES_PER_MONTH, TIERS, CHARS_PER_PAGE, planLine, pagesFor } from "../lib/plans";
 import { getEnt, updateEnt, pagesLeft, consumePages } from "../lib/entitlements";
 import { openDocsJob, markJobAssembled, refundStaleJobs, sweepStaleJobs, ASSEMBLE_WINDOW_MS } from "../lib/jobs";
 import { visibleHealth, engineBase } from "../lib/health";
@@ -84,6 +84,14 @@ assert.equal(planLine("paste"), `Paste plan: up to ${TIERS.paste.maxChars.toLoca
 assert.equal(planLine("docs", 280), `Full docs: up to ${TIERS.docs.maxChars.toLocaleString()} characters per deck (about 20 pages). ${(280).toLocaleString()} pages left this period, including page packs.`);
 assert.equal(planLine("docs", 0).includes("Full docs"), true);
 assert.equal(planLine("docs", 12).includes("Your plan: paste"), false);
+// A PDF is billed its real page count, and never more than that. Pasted text stays on the character estimate.
+assert.equal(pagesFor(9783, 3), 3);
+assert.equal(pagesFor(9783), 4);
+assert.equal(pagesFor(8878, 3), 3);
+assert.equal(pagesFor(1000, 3), 1);
+assert.equal(pagesFor(1000), 1);
+assert.equal(pagesFor(0, 3), 0);
+assert.equal(pagesFor(3000), 1);
 
 // pasted HTML is decoded and stripped before the character count. Comparisons stay literal.
 assert.equal(plainNotes("A&nbsp;<strong>B</strong>"), "A B");
@@ -389,6 +397,9 @@ except ValueError as e:
 wiki = open("scripts/fixtures/wiki-mitochondrion.pdf", "rb").read()
 text, pages = extract.pdf_text(wiki, 300)
 assert pages == 3 and "Mitochondrion" in text and len(text) > 1000, (pages, len(text))
+assert "1Password" not in text and "ology.org" not in text and "Nucleolus" not in text
+assert "Carl Benda" in text and "animals, plants and fungi" in text
+assert extract.clean_document(text) == text
 import threading
 box = {}
 def off_main():
@@ -400,6 +411,31 @@ assert box["r"][1] == 3 and "Mitochondrion" in box["r"][0]
 print("pdf ok")
 `], { encoding: "utf8" });
   assert.match(out, /pdf ok/);
+}
+
+{
+  const out = execFileSync("python3", ["-c", `
+import sys
+sys.path.insert(0, "api")
+sys.path.insert(0, "api/_engine")
+import extract, ankigen
+wiki = open("scripts/fixtures/wiki-mitochondrion.pdf", "rb").read()
+text, pages = extract.pdf_text(wiki, 300)
+rep = ankigen.run(text, stub=True)
+assert pages == 3 and rep["coverage_pct"] >= 90, (pages, rep["coverage_pct"], rep["units"])
+assert rep["uncovered"] == [], rep["uncovered"][:3]
+# Different blanks of one sentence are one note. The same blank twice is dropped.
+src = "Mitochondria are implicated in human disorders and conditions such as mitochondrial diseases, cardiac dysfunction, heart failure, and autism."
+def card(ans):
+    return {"type":"cloze","text":src.replace(ans, "{{c1::%s}}" % ans, 1),"answer":ans,"source":src}
+merged = ankigen.merge_clozes([card("mitochondrial diseases"), card("cardiac dysfunction"), card("heart failure"), card("heart failure")])
+assert len(merged) == 1, len(merged)
+text = merged[0]["text"]
+assert "{{c1::mitochondrial diseases}}" in text and "{{c2::cardiac dysfunction}}" in text and "{{c3::heart failure}}" in text, text
+assert ankigen.study_count(merged) == 3
+print("coverage ok", rep["coverage_pct"], rep["units"])
+`], { encoding: "utf8" });
+  assert.match(out, /coverage ok/);
 }
 
 {
