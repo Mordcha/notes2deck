@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createHash, randomUUID } from "crypto";
 import { safeAuth as auth } from "@/auth";
-import { TIERS, CHARS_PER_PAGE } from "@/lib/plans";
+import { TIERS, CHARS_PER_PAGE, pagesFor } from "@/lib/plans";
 import { getEnt, tierOf, pagesLeft, consumePages, restorePages } from "@/lib/entitlements";
 import { allow, reserveSpend, estimateCostUsd, signTicket, holdAttempt, releaseFreeAttempt } from "@/lib/limits";
 import { plainNotes, plainFocus } from "@/lib/text";
@@ -78,7 +78,11 @@ async function issueTicket(req: Request) {
     && (tier !== "free" || (await allow(`ip:${ip}:free-d`, TIERS.free.perDay, 86400, at)));
   if (!ok) return err(tier === "free" ? "Demo limit reached. Try again later, or grab a $1 day pass." : "Rate limit reached. Try again in a bit.", 429);
 
-  const pages = Math.ceil(t.length / CHARS_PER_PAGE);
+  const rawPdf = Number(body.pdfPages);
+  const pdfPages = Number.isInteger(rawPdf) && rawPdf > 0 && rawPdf <= TIERS.docs.maxPdfPages ? rawPdf : undefined;
+  // Pasted text is billed by length. A PDF is billed the real page count, capped by that length, so a
+  // 3-page file is never charged as 4 because its characters round up.
+  const pages = pagesFor(t.length, tier === "docs" ? pdfPages : undefined);
   if (tier === "docs" && (await pagesLeft(email!, ent)) < pages) return err("Out of pages this period. Add a page pack on your account page.", 402);
   if (!(await reserveSpend(estimateCostUsd(t.length)))) return err("We're at today's capacity. Please try again tomorrow.", 503);
   const split = tier === "docs" ? await consumePages(email!, ent, pages) : undefined;

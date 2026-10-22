@@ -20,6 +20,16 @@ export const TIERS = {
 } as const;
 export type Tier = keyof typeof TIERS;
 
+// Pasted notes are billed by length (3,000 characters is one page). A PDF is billed the real
+// page count, and never more than that: a 3-page file whose text estimates as 4 pages is 3.
+export function pagesFor(chars: number, pdfPages?: number): number {
+  if (chars <= 0) return 0;
+  const estimate = Math.ceil(chars / CHARS_PER_PAGE);
+  const pdf = Number(pdfPages);
+  if (Number.isInteger(pdf) && pdf > 0) return Math.min(pdf, estimate);
+  return estimate;
+}
+
 // The /try plan sentence. Full docs names the deck cap and the pages still left (monthly allowance plus packs).
 export function planLine(tier: Tier, pagesRemaining = 0): string {
   const max = TIERS[tier].maxChars.toLocaleString();
