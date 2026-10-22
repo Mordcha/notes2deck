@@ -131,7 +131,10 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free" }: { maxCh
   async function importNotion() {
     setErr(""); setBusy(true); setStatus("Importing from Notion…");
     try { const j = await post<{ title: string; text: string }>("/api/import/notion", { url: notionUrl }, 1); setText(j.text.slice(0, MAX)); if (j.text.length > MAX) setErr(`Page trimmed to ${MAX.toLocaleString()} characters.`); }
-    catch (e) { setErr(`${(e as Error).message} Notion import is in beta. Copy the page text and paste it into the box instead.`); }
+    catch (e) {
+      const m = (e as Error).message;
+      setErr(/isn.t public|Publish to web|public Notion link/.test(m) ? m : `${m} Notion import is in beta. Copy the page text and paste it into the box instead.`);
+    }
     finally { setBusy(false); setStatus(""); }
   }
 

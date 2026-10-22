@@ -1,7 +1,7 @@
 // Run: npx tsx scripts/test-units.ts
 import assert from "node:assert/strict";
 import { chunkText } from "../lib/chunk";
-import { blocksToText, notionPageId, safeNotionRedirect } from "../lib/notion";
+import { blocksToText, notionPageId, notionImportError, safeNotionRedirect } from "../lib/notion";
 import { sameOrigin } from "../lib/origin";
 import { clientIp } from "../lib/ip";
 import { DOCS_PAGES_PER_MONTH, TIERS, CHARS_PER_PAGE, planLine } from "../lib/plans";
@@ -56,6 +56,15 @@ const blocks = {
 const txt = blocksToText("r", blocks as never);
 assert.match(txt, /# Membranes/); assert.match(txt, /- fluid mosaic model\n  - Singer and Nicolson 1972/);
 assert.match(txt, /1\. first\n2\. second/); assert.match(txt, /\| Market \| Barriers \|\n\|---\|---\|\n\| Oligopoly \| High \|/);
+const unpublished = notionImportError("not_public");
+assert.equal(unpublished.status, 422);
+assert.match(unpublished.error, /Publish to web/);
+assert.equal(notionImportError("notion 400").error, unpublished.error);
+assert.equal(notionImportError("notion 404").status, 422);
+assert.equal(notionImportError("bad_url").status, 400);
+assert.match(notionImportError("bad_url").error, /public Notion link/);
+assert.match(notionImportError("notion 500").error, /didn't respond/);
+assert.equal(notionImportError("notion 500").status, 422);
 
 // ip
 assert.equal(clientIp(new Headers({ "x-real-ip": "1.2.3.4", "x-forwarded-for": "9.9.9.9" })), "1.2.3.4");

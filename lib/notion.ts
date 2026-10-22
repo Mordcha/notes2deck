@@ -108,6 +108,17 @@ export function blocksToText(rootId: string, blocks: Record<string, Block>): str
   return out.join("\n").replace(/\n{3,}/g, "\n\n").trim();
 }
 
+export function notionImportError(message: string): { error: string; status: number } {
+  if (message === "bad_url") return { error: "Paste a public Notion link (a notion.so or notion.site address).", status: 400 };
+  if (message === "not_public" || /^notion 4\d\d$/.test(message)) {
+    return {
+      error: "That page isn't public. In Notion, open the page, choose Share, then Publish, and turn on Publish to web. Paste the notion.site link it gives you.",
+      status: 422,
+    };
+  }
+  return { error: "Notion didn't respond. Please try again.", status: 422 };
+}
+
 export async function importPublicNotionPage(url: string): Promise<{ title: string; text: string }> {
   const id = notionPageId(url);
   if (!id) throw new Error("bad_url");

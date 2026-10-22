@@ -3,7 +3,7 @@ import { safeAuth as auth } from "@/auth";
 import { getEnt, tierOf } from "@/lib/entitlements";
 import { allow } from "@/lib/limits";
 import { TIERS, CHARS_PER_PAGE } from "@/lib/plans";
-import { importPublicNotionPage } from "@/lib/notion";
+import { importPublicNotionPage, notionImportError } from "@/lib/notion";
 import { sameOrigin } from "@/lib/origin";
 import { log } from "@/lib/log";
 
@@ -26,9 +26,8 @@ export async function POST(req: Request) {
     return NextResponse.json(r);
   } catch (e) {
     const m = (e as Error).message;
-    if (m !== "bad_url" && m !== "not_public") log.error("notion_import_failed", e);
-    return NextResponse.json({ error: m === "bad_url" ? "Paste a Notion page link (notion.so or notion.site)."
-      : m === "not_public" ? "We couldn't read that page. In Notion, use Share > Publish to web, then paste the link."
-      : "Notion didn't respond. Please try again." }, { status: m === "bad_url" ? 400 : 422 });
+    const resp = notionImportError(m);
+    if (resp.error === "Notion didn't respond. Please try again.") log.error("notion_import_failed", e);
+    return NextResponse.json({ error: resp.error }, { status: resp.status });
   }
 }
