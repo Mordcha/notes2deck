@@ -250,20 +250,30 @@ def quality_score(c):  # higher = better worded
     if c.get("type") == "qa" and p.strip().endswith("?"): s += 1
     return s
 
+def same_fact(c, k):
+    """Exact or near-duplicate fronts that test the same answer. Different blanks in one sentence
+    (O2 vs CO2) have different answers and are not the same fact."""
+    a, ka = norm(answer_of(c)), norm(answer_of(k))
+    if not a or not ka: return False
+    if not (a == ka or SequenceMatcher(None, a, ka).ratio() >= 0.9): return False
+    p, kp = norm(prompt_of(c)), norm(prompt_of(k))
+    if p == kp or (p and kp and SequenceMatcher(None, p, kp).ratio() >= 0.92): return True
+    return c.get("_unit") == k.get("_unit")
+
 def dedupe(cards):
     kept, removed = [], []
     for c in sorted(cards, key=quality_score, reverse=True):
-        a, p = norm(answer_of(c)), norm(prompt_of(c))
-        dup = None
-        for k in kept:
-            ka, kp = norm(answer_of(k)), norm(prompt_of(k))
-            same_ans = a == ka or SequenceMatcher(None, a, ka).ratio() > 0.95
-            # duplicate = same answer for the same fact (same cited line, or near-identical prompt). Different blanks
-            # in the same sentence (e.g. O2 / CO2 / N2) are different facts and are kept.
-            if same_ans and (k["_unit"] == c["_unit"] or SequenceMatcher(None, p, kp).ratio() > 0.95):
-                dup = k; break
+        dup = next((k for k in kept if same_fact(c, k)), None)
         (removed if dup else kept).append(c)
-    return kept, removed
+    # A dropped card is the only coverage for its source line: put it back.
+    covered = {c.get("_unit") for c in kept}
+    still = []
+    for c in removed:
+        u = c.get("_unit")
+        if u not in covered:
+            kept.append(c); covered.add(u)
+        else: still.append(c)
+    return kept, still
 
 # ---------- stub ----------
 def stub_cards(text, card_type):

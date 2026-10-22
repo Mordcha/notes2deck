@@ -263,6 +263,28 @@ fd, ap = tempfile.mkstemp(suffix=".apkg"); os.close(fd)
 ankigen.build([{"type":"cloze","text":nasty,"source":'<img src="https://evil.test/a.png">Water is H2O.',"answer":"H2O"}], "T", ap)
 blob = open(ap,"rb").read(); os.remove(ap)
 assert b"<script" not in blob.lower() and b"evil.test" not in blob and b"onerror" not in blob.lower() and b"H2O" in blob
+def C(text, unit):
+    return {"type":"cloze","text":text,"source":"src","_unit":unit}
+kept, removed = ankigen.dedupe([
+    C("ATP synthase makes {{c1::ATP}}.", 0),
+    C("ATP synthase makes {{c1::ATP}}", 0),
+])
+assert len(kept)==1 and len(removed)==1, (len(kept), len(removed))
+kept, removed = ankigen.dedupe([
+    C("Lynn Margulis proposed {{c1::endosymbiotic theory}}.", 1),
+    C("Lynn Margulis proposed the {{c1::endosymbiotic theory}}.", 1),
+])
+assert len(kept)==1 and len(removed)==1
+kept, removed = ankigen.dedupe([
+    C("Small molecules like {{c1::O2}} cross easily.", 2),
+    C("Small molecules like {{c1::CO2}} cross easily.", 2),
+])
+assert len(kept)==2 and len(removed)==0
+kept, removed = ankigen.dedupe([
+    C("ATP synthase makes {{c1::ATP}}.", 3),
+    C("ATP synthase makes {{c1::ATP}}.", 4),
+])
+assert {c["_unit"] for c in kept}=={3,4} and len(removed)==0
 print("focus ok")
 `], { encoding: "utf8" });
   assert.match(out, /focus ok/);
