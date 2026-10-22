@@ -86,6 +86,8 @@ async function issueTicket(req: Request) {
   if (tier === "docs" && (await pagesLeft(email!, ent)) < pages) return err("Out of pages this period. Add a page pack on your account page.", 402);
   if (!(await reserveSpend(estimateCostUsd(t.length)))) return err("We're at today's capacity. Please try again tomorrow.", 503);
   const split = tier === "docs" ? await consumePages(email!, ent, pages) : undefined;
+  // Read after the deduction. Pack pages live on the entitlement, monthly use lives in the counter.
+  const pagesLeftNow = split ? await pagesLeft(email!, await getEnt(email!)) : undefined;
 
   const sha = (x: string) => createHash("sha256").update(x).digest("hex");
   const chunks = chunkText(t);
@@ -95,16 +97,17 @@ async function issueTicket(req: Request) {
     catch (e) { await restorePages(email!, split); throw e; }
   }
   log.info("ticket", { tier, chars: t.length, chunks: chunks.length, pages: split ? pages : 0, job });
-  const ticketFor = (text: string, ttlSec?: number) => signTicket({ sha: sha(text), maxChars: lim.maxChars, cardTypes: [card_type], focus, ...(job ? { job } : {}), ...(ttlSec ? { ttlSec } : {}) });
+  const balance = pagesLeftNow != null ? { pagesLeft: pagesLeftNow } : {};
+  const ticketFor = (text: string, ttlSec?: number) => signTicket({ sha: sha(text), maxChars: lim.maxChars, cardTypes: [card_type], focus, ...balance, ...(job ? { job } : {}), ...(ttlSec ? { ttlSec } : {}) });
   if (chunks.length === 1) {
     const ticket = ticketFor(t);
     // Free notes are one chunk (1,500 chars, chunks are 5,000). Hold that ticket's charges so a pre-card failure can be returned.
     if (tier === "free") await holdAttempt(ticket, who, ip, at);
-    return NextResponse.json({ mode: "deck", tier, ...(job ? { job } : {}), ticket });
+    return NextResponse.json({ mode: "deck", tier, ...balance, ...(job ? { job } : {}), ticket });
   }
   return NextResponse.json({
-    mode: "chunked", tier, job,
+    mode: "chunked", tier, job, ...balance,
     chunks: chunks.map((c) => ({ text: c, ticket: ticketFor(c, 1800) })),
-    assembleTicket: signTicket({ kind: "assemble", job, maxCards: 5000, ttlSec: 3600 }),
+    assembleTicket: signTicket({ kind: "assemble", job, maxCards: 5000, ttlSec: 3600, ...balance }),
   });
 }

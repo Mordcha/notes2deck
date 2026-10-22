@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { plainNotes, plainFocus } from "@/lib/text";
-import { pagesFor } from "@/lib/plans";
+import { pagesFor, planLine } from "@/lib/plans";
 
 type Card = { type: "cloze" | "qa"; text?: string; front?: string; back?: string; source: string };
 type Result = { cards: Card[]; finalCards: number; notes?: number; coverage: number | null; url: string; filename: string; duplicates?: number };
@@ -52,7 +52,7 @@ async function sha256Hex(buf: ArrayBuffer) {
 }
 function b64(buf: ArrayBuffer) { let s = ""; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); }
 
-export default function TryForm({ maxChars: MAX = 1500, tier = "free" }: { maxChars?: number; tier?: Tier }) {
+export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRemaining = 0 }: { maxChars?: number; tier?: Tier; pagesRemaining?: number }) {
   const [text, setText] = useState("");
   const [focus, setFocus] = useState("");
   const [type, setType] = useState("cloze");
@@ -63,6 +63,8 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free" }: { maxCh
   const [res, setRes] = useState<Result | null>(null);
   const [notionUrl, setNotionUrl] = useState("");
   const [pdfPages, setPdfPages] = useState<number | null>(null);
+  const [left, setLeft] = useState(pagesRemaining);
+  const notePages = (n: unknown) => { if (typeof n === "number" && Number.isInteger(n) && n >= 0) setLeft(n); };
   const tsBox = useRef<HTMLDivElement>(null); const tsId = useRef<string>(""); const tsToken = useRef<string>("");
 
   useEffect(() => {
@@ -79,11 +81,13 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free" }: { maxCh
       const notes = plainNotes(text).trim();
       const body = { text: notes, card_type: type, focus: plainFocus(focus) };
       type T = { mode: "deck"; ticket: string; job?: string } | { mode: "chunked"; job: string; chunks: { text: string; ticket: string }[]; assembleTicket: string };
-      const t = await post<T>("/api/ticket", { kind: "gen", ...body, ...(pdfPages ? { pdfPages } : {}), turnstile: tsToken.current }, 1);
+      const t = await post<T & { pagesLeft?: number }>("/api/ticket", { kind: "gen", ...body, ...(pdfPages ? { pdfPages } : {}), turnstile: tsToken.current }, 1);
+      notePages(t.pagesLeft);
       if (SITE_KEY && window.turnstile) { window.turnstile.reset(tsId.current); tsToken.current = ""; }
       if (t.mode === "deck") {
         setStatus("Writing your cards… (usually under a minute)");
-        const j = await generate<{ cards: Card[]; summary: { final_cards: number; note_count?: number; coverage_pct: number }; apkg_base64: string; filename: string }>({ ...body, mode: "deck", ticket: t.ticket });
+        const j = await generate<{ cards: Card[]; summary: { final_cards: number; note_count?: number; coverage_pct: number }; apkg_base64: string; filename: string; pagesLeft?: number }>({ ...body, mode: "deck", ticket: t.ticket });
+        notePages(j.pagesLeft);
         setRes({ cards: j.cards, finalCards: j.summary.final_cards, notes: j.summary.note_count, coverage: j.summary.coverage_pct, url: toBlobUrl(j.apkg_base64), filename: j.filename });
         void ackJob(t.job);
       } else {
@@ -93,14 +97,16 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free" }: { maxCh
         const worker = async () => {
           while (next < n) {
             const i = next++;
-            const j = await generate<{ cards: Card[]; summary: { coverage_pct: number } }>({ text: t.chunks[i].text, card_type: type, focus: body.focus, mode: "cards", ticket: t.chunks[i].ticket });
+            const j = await generate<{ cards: Card[]; summary: { coverage_pct: number }; pagesLeft?: number }>({ text: t.chunks[i].text, card_type: type, focus: body.focus, mode: "cards", ticket: t.chunks[i].ticket });
+            notePages(j.pagesLeft);
             all[i] = j.cards; cov += (j.summary.coverage_pct || 0) * t.chunks[i].text.length; setProgress([++done, n]);
           }
         };
         await Promise.all([worker(), worker(), worker()]);
         setStatus("Merging sections and removing duplicates…");
         const merged = all.flat();
-        const a = await generate<{ apkg_base64: string; filename: string; final_cards: number; note_count?: number; duplicates_removed: number }>({ mode: "assemble", job: t.job, cards: merged, ticket: t.assembleTicket });
+        const a = await generate<{ apkg_base64: string; filename: string; final_cards: number; note_count?: number; duplicates_removed: number; pagesLeft?: number }>({ mode: "assemble", job: t.job, cards: merged, ticket: t.assembleTicket });
+        notePages(a.pagesLeft);
         const totalLen = t.chunks.reduce((s, c) => s + c.text.length, 0);
         setRes({ cards: merged.slice(0, 60), finalCards: a.final_cards, notes: a.note_count, coverage: Math.round((cov / totalLen) * 10) / 10, url: toBlobUrl(a.apkg_base64), filename: a.filename, duplicates: a.duplicates_removed });
         void ackJob(t.job);
@@ -144,7 +150,9 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free" }: { maxCh
 
   const counted = plainNotes(text).trim();
   const pages = pagesFor(counted.length, pdfPages ?? undefined);
-  return <div className="try">
+  return <>
+    <p className="muted" aria-live="polite">{planLine(tier, left)} You get a preview and a downloadable .apkg.</p>
+    <div className="try">
     {tier === "docs" && <div className="imports">
       <label className="btn ghost sm">Upload PDF / .txt / .md<input type="file" accept=".pdf,.txt,.md,.markdown,text/plain,text/markdown,application/pdf" hidden disabled={busy} onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} /></label>
       <span className="small">Notion <span className="beta">Beta</span></span>
@@ -176,5 +184,5 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free" }: { maxCh
         <div className="q">{c.type === "cloze" ? cloze(c.text || "") : <><b>Q:</b> {c.front}<br /><b>A:</b> {c.back}</>}</div>
         <div className="src">Source: “{c.source}”</div></div>)}</div>
     </div>}
-  </div>;
+  </div></>;
 }
