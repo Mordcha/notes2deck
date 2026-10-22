@@ -4,6 +4,7 @@ import { safeAuth as auth } from "@/auth";
 import { TIERS, CHARS_PER_PAGE, pagesFor } from "@/lib/plans";
 import { getEnt, tierOf, pagesLeft, consumePages, restorePages } from "@/lib/entitlements";
 import { allow, reserveSpend, estimateCostUsd, signTicket, holdAttempt, releaseFreeAttempt } from "@/lib/limits";
+import { acceptedPdfPages } from "@/lib/pdf-proof";
 import { plainNotes, plainFocus } from "@/lib/text";
 import { clientIp } from "@/lib/ip";
 import { verifyTurnstile } from "@/lib/turnstile";
@@ -54,11 +55,11 @@ async function issueTicket(req: Request) {
   if (tier === "free" && !(await verifyTurnstile(body.turnstile, ip))) return err("Please complete the bot check and try again.", 403);
 
   if (body.kind === "extract") {
-    if (tier !== "docs") return err("File upload is part of the Full docs plan.", 402);
+    if (tier !== "docs" || !email) return err("File upload is part of the Full docs plan.", 402);
     if (!/^[0-9a-f]{64}$/.test(String(body.sha256)) || !(Number(body.bytes) > 0)) return err("Bad request", 400);
     if (Number(body.bytes) > TIERS.docs.maxUploadBytes) return err(`That file is too big for your plan. Full docs accepts uploads up to ${TIERS.docs.maxUploadBytes / 1_000_000} MB.`, 413);
     if (!(await allow(`${who}:x`, 30, 3600))) return err("Too many uploads. Try again in a bit.", 429);
-    return NextResponse.json({ ticket: signTicket({ kind: "extract", sha: body.sha256, maxPages: TIERS.docs.maxPdfPages }) });
+    return NextResponse.json({ ticket: signTicket({ kind: "extract", sha: body.sha256, maxPages: TIERS.docs.maxPdfPages, maxChars: TIERS.docs.maxChars, sub: email }) });
   }
 
   const t = plainNotes(String(body.text ?? "")).trim(); const card_type = String(body.card_type ?? "cloze");
@@ -80,11 +81,10 @@ async function issueTicket(req: Request) {
     && (tier !== "free" || (await allow(`ip:${ip}:free-d`, TIERS.free.perDay, 86400, at)));
   if (!ok) return err(tier === "free" ? "Demo limit reached. Try again later, or grab a $1 day pass." : "Rate limit reached. Try again in a bit.", 429);
 
-  const rawPdf = Number(body.pdfPages);
-  const pdfPages = Number.isInteger(rawPdf) && rawPdf > 0 && rawPdf <= TIERS.docs.maxPdfPages ? rawPdf : undefined;
-  // Pasted text is billed by length. A PDF is billed the real page count, capped by that length, so a
-  // 3-page file is never charged as 4 because its characters round up.
-  const pages = pagesFor(t.length, tier === "docs" ? pdfPages : undefined);
+  // Pasted text is billed by length. A PDF page count counts only when extract signed it for this
+  // account and this exact text. A missing or lowered pdfPages falls back to the character estimate.
+  const pdfPages = tier === "docs" && email ? acceptedPdfPages(body.pdfPages, body.pdfProof, t, email) : undefined;
+  const pages = pagesFor(t.length, pdfPages);
   if (tier === "docs" && (await pagesLeft(email!, ent)) < pages) return err("Out of pages this period. Add a page pack on your account page.", 402);
   const spend = await reserveSpend(estimateCostUsd(t.length), tier === "free");
   if (spend === "free") return err("Free capacity is used for today. Try again tomorrow, or get a $1 day pass.", 503);

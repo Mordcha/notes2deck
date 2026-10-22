@@ -2,12 +2,13 @@ import { SITE_URL, NAME, DESCRIPTION, FAQ, PRICING } from "./site";
 import { PLANS } from "@/lib/plans";
 import { ContactLink, LegalLinks } from "./legal";
 import { GUIDES } from "./guides/content";
+import { GuideCard } from "./guides/ui";
 
-const SAMPLES = [
-  { text: "Small nonpolar molecules like {{O2}} cross the plasma membrane easily.", source: "selectively permeable: small nonpolar molecules (O2, CO2, N2) cross easily" },
-  { text: "Small nonpolar molecules like O2, {{CO2}} cross the plasma membrane easily.", source: "selectively permeable: small nonpolar molecules (O2, CO2, N2) cross easily" },
-  { text: "{{Aquaporins}} are water channels discovered by Peter Agre.", source: "aquaporins = water channels, discovered by Peter Agre (Nobel Chem 2003)" },
-  { text: "Ions and large polar molecules like {{glucose}} cannot cross the membrane without help.", source: "ions + large polar molecules (glucose) basically can't cross w/o help" },
+const SAMPLES: ({ kind: "cloze"; text: string; source: string } | { kind: "basic"; front: string; back: string; source: string })[] = [
+  { kind: "cloze", text: "Small nonpolar molecules ({{O2}}, {{CO2}}, {{N2}}) cross the plasma membrane easily.", source: "selectively permeable: small nonpolar molecules (O2, CO2, N2) cross easily" },
+  { kind: "cloze", text: "The fluid mosaic model was proposed by {{Singer and Nicolson}} in 1972.", source: "fluid mosaic model proposed by Singer and Nicolson in 1972" },
+  { kind: "cloze", text: "{{Aquaporins}} are water channels discovered by Peter Agre.", source: "aquaporins = water channels, discovered by Peter Agre (Nobel Chem 2003)" },
+  { kind: "basic", front: "What does the Na+/K+ pump move per ATP?", back: "3 Na+ out and 2 K+ in", source: "Na+/K+ pump moves 3 Na+ out and 2 K+ in per ATP" },
 ];
 
 function Cloze({ t }: { t: string }) {
@@ -43,14 +44,18 @@ export default function Home() {
       <section id="how"><h2>How it works</h2>
         <ol className="steps">
           <li><b>Paste</b><span>Lecture notes, textbook summaries, messy bullets with shorthand. Tables work too.</span></li>
-          <li><b>We split facts</b><span>Lists become one card per item. Each card keeps the exact source line it came from, and anything not backed by your notes is dropped.</span></li>
+          <li><b>One note</b><span>One sentence becomes one note. A Cloze list keeps a blank for each item. Every card keeps the source line it came from, and anything not in your notes is dropped.</span></li>
           <li><b>Import into Anki</b><span>Download the .apkg, double-click, study. A coverage report shows which lines got cards.</span></li>
         </ol>
       </section>
 
-      <section id="samples"><h2>Sample cards</h2><p className="muted">Real output from messy biology notes. Note how one list becomes several single-fact cards.</p>
+      <section id="samples"><h2>Sample cards</h2><p className="muted">Real output from messy biology notes. One sentence stays one note: a Cloze list keeps a blank for each item, and a Basic card asks for a short answer.</p>
         <div className="cards">{SAMPLES.map((c, i) => (
-          <div className="card" key={i}><div className="q"><Cloze t={c.text} /></div><div className="src">Source: “{c.source}”</div></div>))}</div>
+          <div className="card" key={i}>
+            <p className="kind">{c.kind === "basic" ? "Basic" : "Cloze"}</p>
+            <div className="q">{c.kind === "cloze" ? <Cloze t={c.text} /> : <><span className="face">Front</span> {c.front}<br /><span className="face">Back</span> {c.back}</>}</div>
+            <div className="src">Source: “{c.source}”</div>
+          </div>))}</div>
       </section>
 
       <section id="pricing"><h2>Pricing</h2>
@@ -63,7 +68,10 @@ export default function Home() {
         <p className="small">Need more pages on Full docs? Page packs: 100 pages for $4 or 500 pages for $15, used after your monthly allowance and never expire. Cancel anytime from your account.</p>
       </section>
 
-      <section id="guides"><h2>Guides</h2><ul className="guides">{GUIDES.map((g) => <li key={g.slug}><a href={`/guides/${g.slug}`}>{g.title}</a></li>)}</ul></section>
+      <section id="guides"><h2>Guides</h2>
+        <p className="muted">Short reads on atomic cards, Cloze and Basic, public Notion pages, and lecture notes.</p>
+        <div className="guide-grid">{GUIDES.map((g) => <GuideCard key={g.slug} g={g} heading="h3" />)}</div>
+      </section>
 
       <section id="contact"><h2>Contact</h2>
         <p>Questions about billing, your deck, or the site: email <ContactLink />.</p>

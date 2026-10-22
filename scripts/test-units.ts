@@ -5,6 +5,8 @@ import { blocksToText, notionPageId, notionImportError, safeNotionRedirect } fro
 import { sameOrigin } from "../lib/origin";
 import { clientIp } from "../lib/ip";
 import { DOCS_PAGES_PER_MONTH, TIERS, CHARS_PER_PAGE, planLine, pagesFor } from "../lib/plans";
+import { acceptedPdfPages, signPdfProof } from "../lib/pdf-proof";
+import { shownPdfPages } from "../app/try/TryForm";
 import { getEnt, updateEnt, pagesLeft, consumePages } from "../lib/entitlements";
 import { openDocsJob, markJobAssembled, refundStaleJobs, sweepStaleJobs, ASSEMBLE_WINDOW_MS } from "../lib/jobs";
 import { visibleHealth, engineBase } from "../lib/health";
@@ -14,6 +16,7 @@ import { missingStripeCustomer, dropStaleBilling } from "../lib/stripe-customer"
 import { turnstileEnabled } from "../lib/turnstile";
 import { claimGrant } from "../lib/grants";
 import { DESCRIPTION, FAQ, NAME, PRICING, TAGLINE } from "../app/site";
+import { GUIDES } from "../app/guides/content";
 import { signInAddress, signInWithinLimit, SIGNIN_EMAIL_LIMIT, SIGNIN_IP_LIMIT } from "../lib/signin-limit";
 import { mailFrom, pinProductionAuthUrl, verificationBody, SUPPORT_REPLY_TO } from "../lib/auth-mail";
 import { store } from "../lib/store";
@@ -97,6 +100,93 @@ assert.equal(pagesFor(1000, 3), 1);
 assert.equal(pagesFor(1000), 1);
 assert.equal(pagesFor(0, 3), 0);
 assert.equal(pagesFor(3000), 1);
+// A client pdfPages counts only when extract signed that count for this text and account.
+{
+  const email = "docs@example.com";
+  const text = "Mitochondria make ATP. ".repeat(500).slice(0, 9783);
+  assert.equal(text.length, 9783);
+  const proof = signPdfProof(3, text, email);
+  assert.equal(acceptedPdfPages(3, proof, text, email), 3);
+  assert.equal(pagesFor(text.length, acceptedPdfPages(3, proof, text, email)), 3);
+  assert.equal(acceptedPdfPages(1, proof, text, email), undefined);
+  assert.equal(pagesFor(text.length, acceptedPdfPages(1, proof, text, email)), 4);
+  assert.notEqual(pagesFor(text.length, 1), 4);
+  const flip = proof.slice(0, -1) + (proof.endsWith("a") ? "b" : "a");
+  assert.equal(acceptedPdfPages(3, flip, text, email), undefined);
+  assert.equal(acceptedPdfPages(1, undefined, text, email), undefined);
+  assert.equal(pagesFor(text.length, acceptedPdfPages(1, "", text, email)), 4);
+  assert.equal(acceptedPdfPages(3, proof, text + "x", email), undefined);
+  assert.equal(acceptedPdfPages(3, proof, text, "other@example.com"), undefined);
+  assert.equal(acceptedPdfPages(3, signPdfProof(3, text, email, -30), text, email), undefined);
+  assert.equal(acceptedPdfPages(301, signPdfProof(301, text, email), text, email), undefined);
+  const py = execFileSync("python3", ["-c", `
+import sys
+sys.path.insert(0, "api")
+from _shared.common import pdf_proof
+print(pdf_proof(3, sys.stdin.read(), "docs@example.com"))
+`], { input: text, encoding: "utf8" }).trim();
+  assert.equal(acceptedPdfPages(3, py, text, email), 3);
+  assert.equal(pagesFor(text.length, acceptedPdfPages(3, py, text, email)), 3);
+  assert.equal(pagesFor(text.length, acceptedPdfPages(1, py, text, email)), 4);
+  const slices = execFileSync("python3", ["-c", `
+import json, sys
+sys.path.insert(0, "api")
+from _shared.common import js_slice
+samples = ["a😀b", "hello", ""]
+ns = [0, 1, 2, 3, 4, 100]
+print(json.dumps([[js_slice(s, n) for n in ns] for s in samples]))
+`], { encoding: "utf8" }).trim();
+  const samples = ["a😀b", "hello", ""];
+  const ns = [0, 1, 2, 3, 4, 100];
+  assert.deepEqual(JSON.parse(slices), samples.map((s) => ns.map((n) => s.slice(0, n))));
+  const wiki = execFileSync("python3", ["-c", `
+import json, sys
+sys.path.insert(0, "api")
+import extract
+from _shared.common import js_slice, pdf_proof
+text, pages = extract.pdf_text(open("scripts/fixtures/wiki-mitochondrion.pdf", "rb").read(), 300)
+kept = js_slice(text, 60000).strip()
+email = "docs@example.com"
+print(json.dumps({"pages": pages, "text": kept, "proof": pdf_proof(pages, kept, email), "email": email}))
+`], { encoding: "utf8" });
+  const doc = JSON.parse(wiki) as { pages: number; text: string; proof: string; email: string };
+  const notes = plainNotes(doc.text).trim();
+  assert.equal(notes, doc.text.slice(0, TIERS.docs.maxChars).trim());
+  const genuine = acceptedPdfPages(doc.pages, doc.proof, notes, doc.email);
+  assert.equal(genuine, doc.pages);
+  assert.equal(pagesFor(notes.length, genuine), Math.min(doc.pages, Math.ceil(notes.length / CHARS_PER_PAGE)));
+  assert.equal(acceptedPdfPages(1, doc.proof, notes, doc.email), undefined);
+  assert.equal(pagesFor(notes.length, undefined), Math.ceil(notes.length / CHARS_PER_PAGE));
+  assert.notEqual(pagesFor(notes.length, 1), pagesFor(notes.length, undefined));
+  assert.equal(acceptedPdfPages(doc.pages, doc.proof, notes + " edited", doc.email), undefined);
+}
+// The on-screen counter uses the PDF page count only while the billed text still matches the signed extract.
+{
+  const email = "docs@example.com";
+  const text = "Mitochondria make ATP. ".repeat(500).slice(0, 9783);
+  const proof = signPdfProof(3, text, email);
+  const show = (notes: string) => shownPdfPages(notes, text, 3, proof);
+  const billed = (notes: string) => pagesFor(notes.length, acceptedPdfPages(show(notes), proof, notes, email));
+  assert.equal(show(text), 3);
+  assert.equal(billed(text), 3);
+  assert.equal(pagesFor(text.length, show(text)), billed(text));
+  const edited = text.slice(0, -1) + "x";
+  assert.equal(show(edited), undefined);
+  assert.equal(billed(edited), 4);
+  assert.equal(pagesFor(edited.length, show(edited)), pagesFor(edited.length));
+  assert.equal(show(text), 3);
+  assert.equal(billed(text), 3);
+  const raw = ("See A&nbsp;<strong>B</strong>. " + "word ".repeat(500)).slice(0, 9783);
+  const rewritten = plainNotes(raw).trim();
+  assert.notEqual(rewritten, raw.trim());
+  const rawProof = signPdfProof(3, raw.trim(), email);
+  assert.equal(shownPdfPages(rewritten, raw.trim(), 3, rawProof), undefined);
+  assert.equal(acceptedPdfPages(3, rawProof, rewritten, email), undefined);
+  assert.equal(pagesFor(rewritten.length, shownPdfPages(rewritten, raw.trim(), 3, rawProof)), pagesFor(rewritten.length));
+  assert.equal(shownPdfPages(raw.trim(), raw.trim(), 3, rawProof), 3);
+  assert.equal(shownPdfPages(text, text, 3, ""), undefined);
+  assert.equal(shownPdfPages(text, null, 3, proof), undefined);
+}
 
 // A rejected Stripe customer is resource_missing plus "No such customer". A missing price uses the same code and must not clear billing.
 assert.equal(missingStripeCustomer({ code: "resource_missing", message: "No such customer: cus_x" }), true);
@@ -152,6 +242,19 @@ assert.doesNotMatch(DESCRIPTION, /\$\d/);
 const publicCopy = [...FAQ.flat(), ...PRICING.flatMap((p) => [p.name, ...p.features])].join("\n");
 assert.match(publicCopy, /Basic/);
 assert.doesNotMatch(publicCopy, /Q\/A|Q&A|question-and-answer|question\/answer/i);
+{
+  const guideCopy = GUIDES.map((g) => [g.title, g.description, g.intro, g.tip, ...g.steps.flatMap((s) => [s.title, s.text]), ...(g.faq ?? []).flat()]).join("\n");
+  assert.equal(new Set(GUIDES.map((g) => g.slug)).size, GUIDES.length);
+  assert.match(guideCopy, /Basic/);
+  assert.match(guideCopy, /Cloze/);
+  assert.doesNotMatch(guideCopy, /Q\/A|Q&A|question-and-answer|question\/answer/i);
+  for (const g of GUIDES) {
+    assert.ok(g.minutes >= 2 && g.minutes <= 8);
+    assert.equal(g.examples.some((e) => e.kind === "basic"), true);
+    assert.equal(g.examples.some((e) => e.kind === "cloze"), true);
+    assert.ok(g.related.every((slug) => GUIDES.some((x) => x.slug === slug && x.slug !== g.slug)));
+  }
+}
 
 // pasted HTML is decoded and stripped before the character count. Comparisons stay literal.
 assert.equal(plainNotes("A&nbsp;<strong>B</strong>"), "A B");
@@ -404,9 +507,29 @@ assert "<script" not in safe.lower() and "evil.test" not in safe and "H2O" in sa
 assert ankigen.esc("5 < 10 and a > b") == "5 &lt; 10 and a &gt; b"
 import tempfile, os
 fd, ap = tempfile.mkstemp(suffix=".apkg"); os.close(fd)
-ankigen.build([{"type":"cloze","text":nasty,"source":'<img src="https://evil.test/a.png">Water is H2O.',"answer":"H2O"}], "T", ap)
-blob = open(ap,"rb").read(); os.remove(ap)
+ankigen.build([
+    {"type":"cloze","text":nasty,"source":'<img src="https://evil.test/a.png">Water is H2O.',"answer":"H2O"},
+    {"type":"qa","front":"What is water?","back":"H2O","source":"Water is H2O."},
+], "T", ap)
+blob = open(ap,"rb").read()
 assert b"<script" not in blob.lower() and b"evil.test" not in blob and b"onerror" not in blob.lower() and b"H2O" in blob
+import zipfile, sqlite3, json
+z = zipfile.ZipFile(ap)
+db = z.read("collection.anki2")
+open(ap + ".db","wb").write(db)
+conn = sqlite3.connect(ap + ".db")
+models = json.loads(conn.execute("select models from col").fetchone()[0])
+conn.close(); z.close(); os.remove(ap); os.remove(ap + ".db")
+by_name = {m["name"]: m for m in models.values()}
+basic, cloze = by_name["Notes2Deck Basic"], by_name["Notes2Deck Cloze"]
+assert basic["css"] == ankigen._CARD_CSS and "font-family: arial" in basic["css"] and "line-height: 1.5" in basic["css"]
+assert cloze["css"] == ankigen._CLOZE_CSS
+assert ".cloze" in cloze["css"] and "color: blue" in cloze["css"] and ".nightMode .cloze" in cloze["css"] and "lightblue" in cloze["css"]
+assert basic["tmpls"][0]["qfmt"] == "{{Front}}" and basic["tmpls"][0]["afmt"] == "{{FrontSide}}\\n\\n<hr id=answer>\\n\\n{{Back}}"
+assert cloze["tmpls"][0]["qfmt"] == "{{cloze:Text}}" and cloze["tmpls"][0]["afmt"] == "{{cloze:Text}}<br>\\n{{Source}}"
+assert [f["name"] for f in basic["flds"]] == ["Front", "Back", "Source"]
+assert [f["name"] for f in cloze["flds"]] == ["Text", "Source"]
+assert int(basic["id"]) == ankigen.sid("notes2deck-qa") and int(cloze["id"]) == ankigen.sid("notes2deck-cloze")
 def C(text, unit):
     return {"type":"cloze","text":text,"source":"src","_unit":unit}
 kept, removed = ankigen.dedupe([
