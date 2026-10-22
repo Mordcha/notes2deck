@@ -395,7 +395,7 @@ def main(argv=None):
     ok, items = _gate(agg)
     parts += ["## Ship gate", ""] + [f"- {name}: {val} ({'pass' if p else 'fail'})" for name, val, p in items]
     parts += ["- rule pass before repair is informational (target ≥ 80%), not a blocking criterion.",
-              f"- estimated spend this run: ${spent:.3f}.", "", f"**Gate: {'PASS' if ok and not crashed else 'FAIL'}**", ""]
+              f"- estimated spend this run: ${spent:.3f}" + (f" (plus ${resumed_cost:.3f} in resumed cells)" if resumed_cost else "") + ".", "", f"**Gate: {'PASS' if ok and not crashed else 'FAIL'}**", ""]
     _write(args.report, parts)
     print(args.report)
     print("gate", "PASS" if ok and not crashed else "FAIL", f"spent ${spent:.3f}")
