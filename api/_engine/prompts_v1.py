@@ -416,10 +416,12 @@ def parse_response(data, kind, repair, allowed_ids, stats=None):
             after = after if isinstance(after, str) else ""
             if len(before) > 180: before = trim_before(before); _bump(stats, "trim_before")
             if len(after) > 180: after = trim_after(after); _bump(stats, "trim_after")
-            quote = quote.strip()
+            quote = _no_cite(quote).strip()
             if len(quote) > 400: quote = trim_quote(quote, cloze); _bump(stats, "trim_quote")
             cloze = expand_safe_shorthand(cloze.strip())
             before, after = expand_safe_shorthand(before), expand_safe_shorthand(after)
+            fixed = unrestate_cloze(before, cloze, after)
+            if fixed: before, after = fixed; _bump(stats, "restated_sentence")
             # Safe mechanical fixes: the word boundary around the blank, a leading capital, the final period.
             if before and before[-1].isalnum() and cloze[:1] and cloze[0] not in ".,;:!?)]}'\"’-/": before += " "; _bump(stats, "boundary")
             if after and after[0].isalnum() and cloze[-1:] and cloze[-1] not in "([{'\"‘-/$": after = " " + after; _bump(stats, "boundary")
@@ -439,7 +441,7 @@ def parse_response(data, kind, repair, allowed_ids, stats=None):
             if front[:1].islower(): front = front[0].upper() + front[1:]; _bump(stats, "capital")
             if not front.endswith("?") and re.match(r"(?i)^(what|which|who|whom|whose|when|where|why|how|in|on|at|for|by|under|during|after|before|according)\b", front):
                 front = front.rstrip(".") + "?"; _bump(stats, "question_mark")
-            quote = quote.strip()
+            quote = _no_cite(quote).strip()
             if len(quote) > 400: quote = trim_quote(quote, back); _bump(stats, "trim_quote")
             item = {"id": cid, "type": "qa", "front": front.strip(), "back": back.strip(), "answer_kind": ak,
                     "source_lines": lines, "source_quote": quote, "reverse_of": rev}
@@ -577,7 +579,7 @@ def _leaks(answer, cue):
     if not distinctive and not nums:
         return bool(all_content) and all(w in cue_words for w in all_content)
     # The cue is still missing the number that the answer is actually giving.
-    if hidden_nums and len(distinctive) <= 1:
+    if hidden_nums and (len(distinctive) <= 1 or len(hidden_nums) == len(nums)):
         return False
     if not distinctive:
         return bool(nums) and not hidden_nums
@@ -604,6 +606,11 @@ def _context_blob(ids, by_id, breadcrumb, skips):
     return " ".join(parts)
 
 
+def _no_cite(t):
+    """Drop wiki-style citation markers ("[14]"): page furniture, never part of a fact."""
+    return re.sub(r"\s*\[\d+\]", "", t or "")
+
+
 def validate_card(card, by_id, breadcrumb, skipped):
     """First failing rule among V2–V12, or None. V13 is applied across cards."""
     ids = card.get("source_lines") or []
@@ -626,9 +633,9 @@ def validate_card(card, by_id, breadcrumb, skipped):
         span = sorted(int(i[1:]) for i in fact_ids + other_ids)
         if span[-1] - span[0] != len(span) - 1:
             return "bad_citation", "cited lines are not adjacent"
-    quote = norm_text(card.get("source_quote") or "")
-    fact_join = norm_text(" ".join(by_id[i][2] for i in fact_ids)) if fact_ids else ""
-    full_join = norm_text(_joined(sorted(ids, key=lambda i: int(i[1:])), by_id))
+    quote = norm_text(_no_cite(card.get("source_quote") or ""))
+    fact_join = norm_text(_no_cite(" ".join(by_id[i][2] for i in fact_ids))) if fact_ids else ""
+    full_join = norm_text(_no_cite(_joined(sorted(ids, key=lambda i: int(i[1:])), by_id)))
     if not quote or (quote not in fact_join and quote not in full_join):
         return "bad_citation", "source quote is not in a cited fact line"
     for i in ids:
@@ -818,10 +825,10 @@ def second_card_lines(chunk, good):
     exactly one card whose answer sits on one side only. The cover call may add the other side."""
     out = []
     for lid, _, text in chunk:
+        mine = [c for c in good if _primary(c) == lid]
         parts = ARROW.split(text)
         if len(parts) != 2 or line_budget(text) < 2: continue
         if any(not [w for w in content_words(p) if w not in GENERIC] for p in parts): continue
-        mine = [c for c in good if _primary(c) == lid]
         if len(mine) != 1: continue
         ans = mine[0]["cloze"] if mine[0]["type"] == "cloze" else mine[0]["back"]
         hidden = {stem(w) for w in content_words(ans)}
@@ -984,6 +991,21 @@ def expand_safe_shorthand(s):
     return s
 
 
+def unrestate_cloze(before, cloze, after):
+    """The model sometimes writes the whole sentence into text_before and then repeats the answer:
+    'X was found in 1942.{{1942}}.' When text_before is one complete sentence that holds the answer
+    exactly once, rebuild text_before / text_after around that occurrence. Returns None otherwise."""
+    b = (before or "").rstrip()
+    if not b.endswith((".", "!", "?")) or not cloze: return None
+    if re.search(r"[.!?]\s+[A-Z]", b[:-1]): return None
+    hits = [m.start() for m in re.finditer(r"(?<![A-Za-z0-9])" + re.escape(cloze) + r"(?![A-Za-z0-9])", b, re.I)]
+    if len(hits) != 1: return None
+    rest = norm_text(after or "")
+    if rest and rest.strip(" .") and norm_text(rest).strip(" .") not in norm_text(b): return None
+    i = hits[0]
+    return b[:i], b[i + len(cloze):]
+
+
 def trim_before(s, cap=180):
     """Keep the clause nearest the blank when text_before is over-long. Cut on a clause boundary."""
     if len(s) <= cap: return s
@@ -1110,6 +1132,11 @@ def cue_grounded(visible, ids, by_id, breadcrumb):
     if not key: return True
     blob = [by_id[i][2] for i in ids if i in by_id]
     for i in ids: blob += _parents(i, by_id)
+    # Notes are elliptic ("discovered by X, 1997" under the line naming the thing), so the
+    # few lines just before the cited one are context for the subject too.
+    order = sorted(by_id, key=lambda i: int(i[1:]))
+    first = min((order.index(i) for i in ids if i in by_id), default=0)
+    blob += [by_id[j][2] for j in order[max(0, first - 3):first]]
     blob.append(breadcrumb or "")
     joined = " ".join(blob)
     pool = {stem(w) for w in content_words(ground_text(joined))}
@@ -1152,6 +1179,18 @@ def _blank_problem(before, answer, after, sentence, quote=""):
     if re.search(r"(?i)(?:such as|including|includes?|e\.g\.,?|for example,?|for instance,?|like)(?:\s+(?:the|a|an))?\s*$", before) \
             and (quote or "").count(",") + len(re.findall(r"\band\b", quote or "")) >= 2 and "," in (quote or ""):
         return "list_item", "blank is one example out of a listed set"
+    if quote and len(toks) <= 4:
+        q = norm_text(with_shorthand(quote)); w = re.escape(" ".join(toks))
+        m = re.search(r"(?:([a-z0-9][a-z0-9 -]{2,40}?)\s*(?:,|\band\b|\bor\b|&|\+)\s+" + w + r"(?![a-z0-9]))"
+                      r"|(?:(?<![a-z0-9])" + w + r"\s*(?:,|\band\b|\bor\b|&|\+)\s*([a-z0-9][a-z0-9 -]{2,40}))", q)
+        if m:
+            other = (m.group(1) or m.group(2) or "").split()
+            other_c = [t for t in other if t not in ankigen.STOP]
+            vis = norm_text(before + " " + after)
+            numeric = re.search(r"\d", " ".join(toks) + " " + " ".join(other_c)) or {"and", "or"} & set(toks)
+            near = other_c[-1:] if m.group(1) else other_c[:1]
+            if near and not numeric and not re.search(r"(?<![a-z0-9])" + re.escape(near[0]) + r"(?![a-z0-9])", vis):
+                return "list_item", "the source lists another item that also fits this blank"
     m = IDIOM.search(sentence)
     if m:
         a0, a1 = len(before), len(before) + len(answer)
@@ -1243,6 +1282,12 @@ def contained_answers(pool):
         pat = re.compile(r"(?:(?:,|\band|\bor|&|\+)\s+" + w + r"(?![a-z0-9]))|(?:(?<![a-z0-9])" + w + r"\s*(?:,|\band\b|\bor\b|&|\+))")
         for j, d in enumerate(pool):
             if j != i and _primary(d) != _primary(c) and answer_key(d) != a and pat.search(answer_key(d)):
+                out.append(i)
+                break
+            # The same named answer hidden on two neighbouring lines: the blank fits both sentences.
+            if j != i and _primary(d) != _primary(c) and answer_key(d) == a \
+                    and c.get("answer_kind") in ("term", "name", "other") and d.get("answer_kind") in ("term", "name", "other") \
+                    and abs(int(_primary(d)[1:]) - int(_primary(c)[1:])) <= 2:
                 out.append(i)
                 break
     return out

@@ -280,6 +280,8 @@ def main():
     sec = p.second_card_lines([("L001", "", "- enzyme kinase X phosphorylates Y -> faster signal relay downstream")],
                               [{"type": "cloze", "cloze": "faster signal relay", "source_lines": ["L001"]}])
     expect(sec == [("L001", "faster signal relay", "enzyme kinase X phosphorylates Y")], "arrow line with one card gets a second-card slot")
+    expect(p.unrestate_cloze("The abbey was founded in 910.", "910", ".") == ("The abbey was founded in ", "."), "restated sentence rebuilt")
+    expect(p.unrestate_cloze("The abbey was founded in ", "910", ".") is None, "normal cloze untouched")
 
     print("prompts v1 tests passed")
 
