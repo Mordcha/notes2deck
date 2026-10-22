@@ -63,6 +63,7 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
   const [res, setRes] = useState<Result | null>(null);
   const [notionUrl, setNotionUrl] = useState("");
   const [pdfPages, setPdfPages] = useState<number | null>(null);
+  const [pdfProof, setPdfProof] = useState<string | null>(null);
   const [left, setLeft] = useState(pagesRemaining);
   const notePages = (n: unknown) => { if (typeof n === "number" && Number.isInteger(n) && n >= 0) setLeft(n); };
   const tsBox = useRef<HTMLDivElement>(null); const tsId = useRef<string>(""); const tsToken = useRef<string>("");
@@ -81,7 +82,7 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
       const notes = plainNotes(text).trim();
       const body = { text: notes, card_type: type, focus: plainFocus(focus) };
       type T = { mode: "deck"; ticket: string; job?: string } | { mode: "chunked"; job: string; chunks: { text: string; ticket: string }[]; assembleTicket: string };
-      const t = await post<T & { pagesLeft?: number }>("/api/ticket", { kind: "gen", ...body, ...(pdfPages ? { pdfPages } : {}), turnstile: tsToken.current }, 1);
+      const t = await post<T & { pagesLeft?: number }>("/api/ticket", { kind: "gen", ...body, ...(pdfPages ? { pdfPages, ...(pdfProof ? { pdfProof } : {}) } : {}), turnstile: tsToken.current }, 1);
       notePages(t.pagesLeft);
       if (SITE_KEY && window.turnstile) { window.turnstile.reset(tsId.current); tsToken.current = ""; }
       if (t.mode === "deck") {
@@ -118,7 +119,7 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
     setErr("");
     if (/\.(txt|md|markdown)$/i.test(f.name) || f.type.startsWith("text/")) {
       if (f.size > 1_000_000) return setErr("Text file too large (max 1 MB).");
-      const s = await f.text(); setPdfPages(null); setText(s.slice(0, MAX)); if (s.length > MAX) setErr(`File trimmed to your plan's ${MAX.toLocaleString()} characters.`); return;
+      const s = await f.text(); setPdfPages(null); setPdfProof(null); setText(s.slice(0, MAX)); if (s.length > MAX) setErr(`File trimmed to your plan's ${MAX.toLocaleString()} characters.`); return;
     }
     if (!/\.pdf$/i.test(f.name)) return setErr("Upload a .pdf, .txt or .md file.");
     if (f.size > 3_000_000) return setErr("PDF too large (max 3 MB).");
@@ -126,8 +127,8 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
     try {
       const buf = await f.arrayBuffer();
       const tk = await post<{ ticket: string }>("/api/ticket", { kind: "extract", sha256: await sha256Hex(buf), bytes: f.size }, 1);
-      const j = await post<{ text: string; pdf_pages: number }>("/api/extract", { filename: f.name, data_base64: b64(buf), ticket: tk.ticket }, 1);
-      setText(j.text.slice(0, MAX)); setPdfPages(j.pdf_pages > 0 ? j.pdf_pages : null);
+      const j = await post<{ text: string; pdf_pages: number; pdf_proof?: string }>("/api/extract", { filename: f.name, data_base64: b64(buf), ticket: tk.ticket }, 1);
+      setText(j.text.slice(0, MAX)); setPdfPages(j.pdf_pages > 0 ? j.pdf_pages : null); setPdfProof(j.pdf_proof || null);
       if (j.text.length > MAX) setErr(`Extracted ${j.text.length.toLocaleString()} characters from ${j.pdf_pages} PDF pages; trimmed to ${MAX.toLocaleString()} per deck.`);
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); setStatus(""); }
   }
@@ -140,7 +141,7 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
 
   async function importNotion() {
     setErr(""); setBusy(true); setStatus("Importing from Notion…");
-    try { const j = await post<{ title: string; text: string }>("/api/import/notion", { url: notionUrl }, 1); setPdfPages(null); setText(j.text.slice(0, MAX)); if (j.text.length > MAX) setErr(`Page trimmed to ${MAX.toLocaleString()} characters.`); }
+    try { const j = await post<{ title: string; text: string }>("/api/import/notion", { url: notionUrl }, 1); setPdfPages(null); setPdfProof(null); setText(j.text.slice(0, MAX)); if (j.text.length > MAX) setErr(`Page trimmed to ${MAX.toLocaleString()} characters.`); }
     catch (e) {
       const m = (e as Error).message;
       setErr(/isn.t public|Publish to web|public Notion link/.test(m) ? m : `${m} Notion import is in beta. Copy the page text and paste it into the box instead.`);
@@ -167,7 +168,7 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
     </label>
     <div className="row">
       <span className={counted.length > MAX * 0.95 ? "warn" : "muted"}>{counted.length.toLocaleString()} / {MAX.toLocaleString()}{tier === "docs" && counted.length > 0 && ` · ${pages} page${pages > 1 ? "s" : ""}`}</span>
-      <button className="link" disabled={busy} onClick={() => { setPdfPages(null); setText(EXAMPLE); }}>Use example notes</button>
+      <button className="link" disabled={busy} onClick={() => { setPdfPages(null); setPdfProof(null); setText(EXAMPLE); }}>Use example notes</button>
       <select aria-label="Card type" value={type} disabled={busy} onChange={(e) => setType(e.target.value)}><option value="cloze">Cloze cards</option><option value="qa">Basic cards</option>{tier !== "free" && <option value="both">Cloze and Basic (beta)</option>}</select>
       <button className="btn" disabled={busy || counted.length < 40} onClick={go}>{busy ? <><span className="spinner" aria-hidden /> Working…</> : "Make my deck"}</button>
     </div>

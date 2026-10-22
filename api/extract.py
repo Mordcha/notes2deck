@@ -1,12 +1,12 @@
-"""Vercel Python function: POST /api/extract {filename, data_base64, ticket} -> {text, pages}
+"""Vercel Python function: POST /api/extract {filename, data_base64, ticket} -> {text, pdf_pages, pdf_proof}
 PDF text extraction with pypdf (Full docs tier; the Next.js /api/ticket route issues an "extract" ticket bound to the
-file's sha256). .txt/.md are read in the browser and never come here. Pages are charged at generation time
-(1 page = 3,000 characters), not at extraction."""
+file's sha256 and the account). .txt/.md are read in the browser and never come here. pdf_proof signs the real
+page count to the extracted text so generation can bill min(pages, character estimate) without trusting the browser."""
 import base64, io, os, sys
 from http.server import BaseHTTPRequestHandler
 
 HERE = os.path.dirname(__file__); sys.path.insert(0, HERE)
-from _shared.common import verify, sha, send, read_json, log  # noqa: E402
+from _shared.common import verify, sha, send, read_json, log, js_slice, pdf_proof  # noqa: E402
 from _shared.prose import clean_document  # noqa: E402
 
 MAX_PDF_OUTPUT = 8_000_000
@@ -89,4 +89,10 @@ class handler(BaseHTTPRequestHandler):
         if len(text.strip()) < 40:
             return send(self, 422, {"error": "No selectable text found. Scanned PDFs (images) aren't supported yet."})
         log("extracted", pdf_pages=pages, chars=len(text))
-        return send(self, 200, {"text": text, "pdf_pages": pages, "chars": len(text)})
+        sub = str(p.get("sub") or "")
+        try: max_chars = int(p.get("maxChars") or 0)
+        except (TypeError, ValueError): max_chars = 0
+        if max_chars < 1 or max_chars > 1_000_000: max_chars = 60_000
+        # The deck is the text the browser keeps, which is this extract trimmed to the plan cap.
+        kept = js_slice(text, max_chars).strip()
+        return send(self, 200, {"text": text, "pdf_pages": pages, "chars": len(text), "pdf_proof": pdf_proof(pages, kept, sub)})
