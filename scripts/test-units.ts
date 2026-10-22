@@ -433,6 +433,35 @@ assert len(merged) == 1, len(merged)
 text = merged[0]["text"]
 assert "{{c1::mitochondrial diseases}}" in text and "{{c2::cardiac dysfunction}}" in text and "{{c3::heart failure}}" in text, text
 assert ankigen.study_count(merged) == 3
+# Same source, rephrased wording. The two MAM lines are one sentence; "mitochondria" is already in that line.
+src2 = "This is important in the ER-mitochondria calcium signaling and is involved in the transfer of lipids between the ER and mitochondria.[24]"
+long = "This is important in {{c1::the ER-mitochondria calcium signaling}} and is involved in the transfer of {{c2::lipids}} between the ER and mitochondria."
+mam = "MAM is involved in the transfer of lipids between the ER and mitochondria."
+cards = [
+  {"type":"cloze","text":long,"answer":"the ER-mitochondria calcium signaling ; lipids","source":src2},
+  {"type":"cloze","text":mam.replace("mitochondria", "{{c1::mitochondria}}", 1),"answer":"mitochondria","source":src2},
+  {"type":"cloze","text":mam.replace("ER", "{{c1::ER}}", 1),"answer":"ER","source":src2},
+]
+merged = ankigen.merge_clozes(cards)
+texts = [c["text"] for c in merged]
+assert len(merged) == 2, texts
+assert any("{{c1::the ER-mitochondria calcium signaling}}" in t and "{{c2::lipids}}" in t for t in texts)
+assert any("{{c1::ER}}" in t and "{{c2::" not in t for t in texts), texts
+assert all("{{c1::mitochondria}}" not in t and "{{c2::mitochondria}}" not in t for t in texts)
+# Same source, wording similarity between 0.85 and 0.90: one note. A different line stays separate.
+base = "Mitochondria have a double membrane and use aerobic respiration to generate adenosine triphosphate throughout the cell."
+reph = "Mitochondria possess a double membrane and rely on aerobic respiration to generate adenosine triphosphate for the cell."
+near = ankigen.merge_clozes([
+  {"type":"cloze","text":base.replace("double membrane", "{{c1::double membrane}}"),"answer":"double membrane","source":base},
+  {"type":"cloze","text":reph.replace("aerobic respiration", "{{c1::aerobic respiration}}"),"answer":"aerobic respiration","source":base},
+])
+assert len(near) == 1 and "{{c1::" in near[0]["text"] and "{{c2::" in near[0]["text"], near
+other = "The matrix is the space enclosed by the inner membrane."
+apart = ankigen.merge_clozes([
+  {"type":"cloze","text":other.replace("matrix", "{{c1::matrix}}"),"answer":"matrix","source":other},
+  {"type":"cloze","text":base.replace("double membrane", "{{c1::double membrane}}"),"answer":"double membrane","source":base},
+])
+assert len(apart) == 2
 print("coverage ok", rep["coverage_pct"], rep["units"])
 `], { encoding: "utf8" });
   assert.match(out, /coverage ok/);

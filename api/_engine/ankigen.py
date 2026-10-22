@@ -211,6 +211,18 @@ def deletions(c): return re.findall(r"\{\{c\d+::(.*?)(?:::[^}]*)?\}\}", c.get("t
 def answer_of(c): return " ; ".join(deletions(c)) if c.get("type") == "cloze" else c.get("back", "")
 def prompt_of(c): return re.sub(r"\{\{c\d+::.*?\}\}", " ", c.get("text", "")) if c.get("type") == "cloze" else c.get("front", "")
 
+def low_value_deletion(ans, card):
+    """A blank the student can already see, or a long word the cited sentence already used
+    ("mitochondria" again in a sentence that said "ER-mitochondria")."""
+    a = norm(ans)
+    if not a: return True
+    visible = norm(prompt_of(card))
+    if re.search(r"(?<![a-z0-9])" + re.escape(a) + r"(?![a-z0-9])", visible): return True
+    aw = a.split()
+    if len(aw) == 1 and len(aw[0]) >= 8 and norm(card.get("source") or "").split().count(aw[0]) >= 2:
+        return True
+    return False
+
 # ---------- validation ----------
 PAIR = re.compile(r"[A-Z][\w.'-]+(?: [A-Z][\w.'-]+)* (?:and|&) [A-Z][\w.'-]+(?: [A-Z][\w.'-]+)*")
 RANGE = re.compile(r"[~≈]?\s*\d[\d.,]*\s*(?:-|–|to)\s*\d[\d.,]*\s*(?:%|[a-zA-Z]{1,4})?")
@@ -255,6 +267,7 @@ def check(c, units, meta):
     if pw and sum(w in uw for w in pw) / len(pw) < 0.5: return i, "question_not_from_cited_sentence"
     aw = set(words(ans))
     if not aw or norm(ans) in ("yes", "no", "true", "false") or aw <= set(words(prompt_of(c))): return i, "trivial"
+    if c.get("type") == "cloze" and len(deletions(c)) == 1 and low_value_deletion(deletions(c)[0], c): return i, "trivial"
     return i, None
 
 def quality_score(c):  # higher = better worded
@@ -308,23 +321,36 @@ def chunks(text, n=450):
 def filled_cloze(c):
     return re.sub(r"\{\{c\d+::(.*?)\}\}", r"\1", c.get("text") or "")
 
-def _same_sentence(a, b):
-    """Two clozes of one sentence: the same cited line, or nearly the same filled wording."""
+def _same_source(a, b):
     sa, sb = norm(a.get("source", "")), norm(b.get("source", ""))
-    if sa and sb and (sa == sb or (min(len(sa), len(sb)) > 30 and (sa in sb or sb in sa)) or SequenceMatcher(None, sa, sb).ratio() >= 0.92):
-        return True
+    if not sa or not sb: return False
+    if sa == sb or (min(len(sa), len(sb)) > 30 and (sa in sb or sb in sa)): return True
+    return SequenceMatcher(None, sa, sb).ratio() >= 0.92
+
+def _same_sentence(a, b):
+    """Same cited line and close wording, or the same sentence written out twice.
+    A rephrase below 0.85 stays its own note, so one source line can still hold two wordings."""
     fa, fb = norm(filled_cloze(a)), norm(filled_cloze(b))
-    return bool(fa and fb and SequenceMatcher(None, fa, fb).ratio() >= 0.9)
+    if not fa or not fb: return False
+    sim = 1.0 if fa == fb else SequenceMatcher(None, fa, fb).ratio()
+    if sim >= 0.9: return True
+    return _same_source(a, b) and sim >= 0.85
 
 def _blank_sentence(base, answers):
-    """Wrap each answer, left to right, as c1, c2, c3. Longer answers win when they overlap."""
+    """Wrap each answer, left to right, as c1, c2, c3. Longer answers win when they overlap.
+    A repeated word ("mitochondria" inside "ER-mitochondria", then again at the end) uses the next free span."""
     spans = []
     low = base.lower()
     for ans in sorted(answers, key=len, reverse=True):
-        i = low.find(ans.lower())
-        if i < 0: continue
-        if any(not (i + len(ans) <= a or i >= b) for a, b, _ in spans): continue
-        spans.append((i, i + len(ans), base[i:i + len(ans)]))
+        start = 0
+        while True:
+            i = low.find(ans.lower(), start)
+            if i < 0: break
+            if any(not (i + len(ans) <= a or i >= b) for a, b, _ in spans):
+                start = i + 1
+                continue
+            spans.append((i, i + len(ans), base[i:i + len(ans)]))
+            break
     if len(spans) < 2: return None
     spans.sort()
     parts, at = [], 0
@@ -359,7 +385,30 @@ def combine_clozes(group):
     merged = {**best, "type": "cloze", "text": text, "answer": " ; ".join(deletions({"type": "cloze", "text": text})), "source": src}
     return merged, leftover
 
+def _without_low_value(cards):
+    """Drop a blank that only repeats a word the sentence already gave away. A card with no blank left is removed."""
+    out = []
+    for c in cards:
+        if c.get("type") != "cloze":
+            out.append(c); continue
+        ds = [d for d in deletions(c) if not low_value_deletion(d, c)]
+        if not ds: continue
+        if len(ds) == len(deletions(c)):
+            out.append(c); continue
+        def restore(m, _c=c):
+            return m.group(1) if low_value_deletion(m.group(1), _c) else m.group(0)
+        text = re.sub(r"\{\{c\d+::(.*?)(?:::[^}]*)?\}\}", restore, c.get("text") or "")
+        n = 0
+        def renum(m):
+            nonlocal n
+            n += 1
+            return "{{c%d::%s}}" % (n, m.group(1))
+        text = re.sub(r"\{\{c\d+::(.*?)(?:::[^}]*)?\}\}", renum, text)
+        out.append({**c, "text": text, "answer": " ; ".join(ds)})
+    return out
+
 def merge_clozes(cards):
+    cards = _without_low_value(cards)
     cloze = [c for c in cards if c.get("type") == "cloze"]
     other = [c for c in cards if c.get("type") != "cloze"]
     used, groups = [False] * len(cloze), []
