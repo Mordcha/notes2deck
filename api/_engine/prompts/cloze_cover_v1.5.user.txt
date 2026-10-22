@@ -1,4 +1,4 @@
-PROMPT_VERSION: cloze_cover_v1.4
+PROMPT_VERSION: cloze_cover_v1.5
 NOTE_TYPE: Cloze
 DOCUMENT: {document_title}
 CONTEXT (headings in effect before these lines; for context only, do not cite): {heading_breadcrumb_or_none}

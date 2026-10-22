@@ -1199,6 +1199,10 @@ def _blank_problem(before, answer, after, sentence, quote=""):
     if re.search(r"(?i)(?:such as|including|includes?|e\.g\.,?|for example,?|for instance,?|like)(?:\s+(?:the|a|an))?\s*$", before) \
             and (quote or "").count(",") + len(re.findall(r"\band\b", quote or "")) >= 2 and "," in (quote or ""):
         return "list_item", "blank is one example out of a listed set"
+    # A number or range next to a parallel one ("in {{674-678}} and 717-718"): either fits the blank.
+    if numbers_in(answer) and (re.match(r"^\s*(?:,|\band\b|\bor\b|&)\s*(?:in\s+)?\d", after)
+                               or re.search(r"\d\s*(?:,|\band|\bor|&)\s*(?:in\s+)?$", before)):
+        return "list_item", "the blank is one of two parallel numbers; hide a different target"
     if quote and len(toks) <= 4:
         q = norm_text(with_shorthand(quote)); w = re.escape(" ".join(toks))
         m = re.search(r"(?:([a-z0-9][a-z0-9 -]{2,40}?)\s*(?:,|\band\b|\bor\b|&|\+)\s+" + w + r"(?![a-z0-9]))"
