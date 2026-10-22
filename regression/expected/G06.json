@@ -1,0 +1,583 @@
+{
+  "id": "G06",
+  "note_file": "notes/G06_macedonian_dynasty.md",
+  "note_sha256": "a4b5016d6b817d4c0aee53524b1a1db94953495143677f4dcbfb36c593ad94f0",
+  "line_numbering": "L%03d = 1-based physical line number in the raw note file, blank lines counted but never listed",
+  "partial": false,
+  "grading_caveats": [
+    "Three single-line paragraphs; scorer must use quote/cue overlap, not line alone (see README)."
+  ],
+  "fact_lines": [
+    "L001",
+    "L003",
+    "L005"
+  ],
+  "skip_lines": [],
+  "optional_lines": [],
+  "uncarded_fact_lines": [],
+  "basic": [
+    {
+      "id": "B1",
+      "front": "Who founded the Macedonian dynasty?",
+      "back": "Basil I",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "The Macedonian dynasty, founded by Basil I in 867",
+      "priority": "core"
+    },
+    {
+      "id": "B2",
+      "front": "In what year was the Macedonian dynasty founded?",
+      "back": "867",
+      "answer_kind": "date",
+      "accept": [],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "founded by Basil I in 867",
+      "priority": "core"
+    },
+    {
+      "id": "B3",
+      "front": "Which Byzantine emperor was nicknamed the \"Bulgar Slayer\"?",
+      "back": "Basil II",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "Under Basil II, nicknamed the \"Bulgar Slayer\"",
+      "priority": "core"
+    },
+    {
+      "id": "B4",
+      "front": "In what year did the empire annex the First Bulgarian Empire?",
+      "back": "1018",
+      "answer_kind": "date",
+      "accept": [],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "the empire annexed the First Bulgarian Empire in 1018",
+      "priority": "core"
+    },
+    {
+      "id": "B5",
+      "front": "In what year did the East–West Schism divide the Christian church?",
+      "back": "1054",
+      "answer_kind": "date",
+      "accept": [],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "the East–West Schism of 1054",
+      "priority": "core"
+    },
+    {
+      "id": "B6",
+      "front": "At which battle in 1071 did the Seljuk Turks defeat the Byzantine army?",
+      "back": "Battle of Manzikert",
+      "answer_kind": "name",
+      "accept": [
+        "Manzikert"
+      ],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "defeated by the Seljuk Turks at the Battle of Manzikert",
+      "priority": "core"
+    },
+    {
+      "id": "B7",
+      "front": "Which emperor was captured after the Byzantine defeat at Manzikert in 1071?",
+      "back": "Romanos IV Diogenes",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "the emperor Romanos IV Diogenes was captured",
+      "priority": "core"
+    },
+    {
+      "id": "B8",
+      "front": "Which emperor's request for Western military aid helped trigger the First Crusade?",
+      "back": "Alexios I Komnenos",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "prompted Emperor Alexios I Komnenos to request military aid from the West",
+      "priority": "core"
+    },
+    {
+      "id": "B9",
+      "front": "In what year was the First Crusade triggered?",
+      "back": "1095",
+      "answer_kind": "date",
+      "accept": [],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "helped trigger the First Crusade in 1095",
+      "priority": "core"
+    },
+    {
+      "id": "B10",
+      "front": "Which crusade's armies sacked Constantinople in 1204?",
+      "back": "The Fourth Crusade",
+      "answer_kind": "name",
+      "accept": [
+        "Fourth Crusade"
+      ],
+      "source_lines": [
+        "L003"
+      ],
+      "quote": "the armies of the Fourth Crusade sacked Constantinople",
+      "priority": "core"
+    },
+    {
+      "id": "B11",
+      "front": "What state did the crusaders establish after sacking Constantinople in 1204?",
+      "back": "The Latin Empire",
+      "answer_kind": "name",
+      "accept": [
+        "Latin Empire"
+      ],
+      "source_lines": [
+        "L003"
+      ],
+      "quote": "the crusaders established the Latin Empire in its place",
+      "priority": "core"
+    },
+    {
+      "id": "B12",
+      "front": "Which Byzantine successor state recaptured Constantinople in 1261?",
+      "back": "The Empire of Nicaea",
+      "answer_kind": "name",
+      "accept": [
+        "Empire of Nicaea",
+        "Nicaea"
+      ],
+      "source_lines": [
+        "L003"
+      ],
+      "quote": "The Empire of Nicaea recaptured Constantinople in 1261",
+      "priority": "core"
+    },
+    {
+      "id": "B13",
+      "front": "Under which ruler was Constantinople recaptured in 1261?",
+      "back": "Michael VIII Palaiologos",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L003"
+      ],
+      "quote": "recaptured Constantinople in 1261 under Michael VIII Palaiologos",
+      "priority": "core"
+    },
+    {
+      "id": "B14",
+      "front": "In what year did the Black Death reach Constantinople?",
+      "back": "1347",
+      "answer_kind": "date",
+      "accept": [],
+      "source_lines": [
+        "L005"
+      ],
+      "quote": "The Black Death reached Constantinople in 1347",
+      "priority": "core"
+    },
+    {
+      "id": "B15",
+      "front": "Which Ottoman sultan captured Constantinople in 1453?",
+      "back": "Mehmed II",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L005"
+      ],
+      "quote": "the Ottoman sultan Mehmed II captured Constantinople",
+      "priority": "core"
+    },
+    {
+      "id": "B16",
+      "front": "Who was the last Byzantine emperor?",
+      "back": "Constantine XI Palaiologos",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L005"
+      ],
+      "quote": "the last emperor, Constantine XI Palaiologos",
+      "priority": "core"
+    },
+    {
+      "id": "B17",
+      "front": "On what date did Mehmed II capture Constantinople?",
+      "back": "29 May 1453",
+      "answer_kind": "date",
+      "accept": [],
+      "source_lines": [
+        "L005"
+      ],
+      "quote": "On 29 May 1453, after a siege of nearly two months, the Ottoman sultan Mehmed II captured Constantinople",
+      "priority": "core"
+    },
+    {
+      "id": "B18",
+      "front": "Which Byzantine successor state was the last to fall to the Ottomans?",
+      "back": "The Empire of Trebizond",
+      "answer_kind": "name",
+      "accept": [
+        "Empire of Trebizond",
+        "Trebizond"
+      ],
+      "source_lines": [
+        "L005"
+      ],
+      "quote": "The last Byzantine successor state, the Empire of Trebizond",
+      "priority": "core"
+    },
+    {
+      "id": "B19",
+      "front": "In what year did the Empire of Trebizond fall to the Ottomans?",
+      "back": "1461",
+      "answer_kind": "date",
+      "accept": [],
+      "source_lines": [
+        "L005"
+      ],
+      "quote": "the Empire of Trebizond, fell to the Ottomans in 1461",
+      "priority": "core"
+    }
+  ],
+  "cloze": [
+    {
+      "id": "C1",
+      "text": "The Macedonian dynasty oversaw a period of revival often called the Macedonian {{c1::Renaissance}}.",
+      "answer": "Renaissance",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "oversaw a period of revival often called the Macedonian Renaissance",
+      "priority": "core"
+    },
+    {
+      "id": "C2",
+      "text": "The Macedonian dynasty was founded by {{c1::Basil I}} in 867.",
+      "answer": "Basil I",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "The Macedonian dynasty, founded by Basil I in 867",
+      "priority": "core"
+    },
+    {
+      "id": "C3",
+      "text": "The Byzantine emperor Basil II was nicknamed the {{c1::\"Bulgar Slayer\"}}.",
+      "answer": "\"Bulgar Slayer\"",
+      "answer_kind": "name",
+      "accept": [
+        "Bulgar Slayer"
+      ],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "Basil II, nicknamed the \"Bulgar Slayer\"",
+      "priority": "core"
+    },
+    {
+      "id": "C4",
+      "text": "Under Basil II, the empire annexed the {{c1::First Bulgarian Empire}} in 1018.",
+      "answer": "First Bulgarian Empire",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "Under Basil II, nicknamed the \"Bulgar Slayer\", the empire annexed the First Bulgarian Empire in 1018",
+      "priority": "core"
+    },
+    {
+      "id": "C5",
+      "text": "The {{c1::East–West Schism}} of 1054 divided the Christian church into the Eastern Orthodox and Roman Catholic churches.",
+      "answer": "East–West Schism",
+      "answer_kind": "name",
+      "accept": [
+        "East-West Schism"
+      ],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "the East–West Schism of 1054, which divided the Christian church into the Eastern Orthodox and Roman Catholic churches",
+      "priority": "core"
+    },
+    {
+      "id": "C6",
+      "text": "In 1071 the Byzantine army was defeated by the {{c1::Seljuk Turks}} at the Battle of Manzikert.",
+      "answer": "Seljuk Turks",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "In 1071, the Byzantine army was defeated by the Seljuk Turks at the Battle of Manzikert",
+      "priority": "core"
+    },
+    {
+      "id": "C7",
+      "text": "The Byzantine defeat at the Battle of Manzikert happened in {{c1::1071}}.",
+      "answer": "1071",
+      "answer_kind": "date",
+      "accept": [],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "In 1071, the Byzantine army was defeated by the Seljuk Turks at the Battle of Manzikert",
+      "priority": "core"
+    },
+    {
+      "id": "C8",
+      "text": "The loss of most of {{c1::Anatolia}} prompted Alexios I Komnenos to request military aid from the West.",
+      "answer": "Anatolia",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "The loss of most of Anatolia that followed prompted Emperor Alexios I Komnenos to request military aid from the West",
+      "priority": "core"
+    },
+    {
+      "id": "C9",
+      "text": "Alexios I Komnenos's request for Western military aid helped trigger the {{c1::First Crusade}} in 1095.",
+      "answer": "First Crusade",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "helped trigger the First Crusade in 1095",
+      "priority": "core"
+    },
+    {
+      "id": "C10",
+      "text": "The {{c1::Komnenian restoration}} under Alexios I, John II, and Manuel I partially recovered the empire's strength.",
+      "answer": "Komnenian restoration",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L003"
+      ],
+      "quote": "The Komnenian restoration, under Alexios I, John II, and Manuel I, partially recovered the empire's strength",
+      "priority": "core"
+    },
+    {
+      "id": "C11",
+      "text": "In {{c1::1204}} the armies of the Fourth Crusade sacked Constantinople.",
+      "answer": "1204",
+      "answer_kind": "date",
+      "accept": [],
+      "source_lines": [
+        "L003"
+      ],
+      "quote": "In 1204, however, the armies of the Fourth Crusade sacked Constantinople",
+      "priority": "core"
+    },
+    {
+      "id": "C12",
+      "text": "After sacking Constantinople in 1204, the crusaders established the {{c1::Latin Empire}} in its place.",
+      "answer": "Latin Empire",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L003"
+      ],
+      "quote": "the crusaders established the Latin Empire in its place",
+      "priority": "core"
+    },
+    {
+      "id": "C13",
+      "text": "The Empire of Nicaea recaptured Constantinople in {{c1::1261}}.",
+      "answer": "1261",
+      "answer_kind": "date",
+      "accept": [],
+      "source_lines": [
+        "L003"
+      ],
+      "quote": "The Empire of Nicaea recaptured Constantinople in 1261",
+      "priority": "core"
+    },
+    {
+      "id": "C14",
+      "text": "The {{c1::Palaiologan dynasty}} was the last dynasty to rule the Byzantine Empire.",
+      "answer": "Palaiologan dynasty",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L003"
+      ],
+      "quote": "the Palaiologan dynasty, the last dynasty to rule the empire",
+      "priority": "core"
+    },
+    {
+      "id": "C15",
+      "text": "The {{c1::Black Death}} reached Constantinople in 1347.",
+      "answer": "Black Death",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L005"
+      ],
+      "quote": "The Black Death reached Constantinople in 1347",
+      "priority": "core"
+    },
+    {
+      "id": "C16",
+      "text": "On 29 May 1453, the Ottoman sultan {{c1::Mehmed II}} captured Constantinople.",
+      "answer": "Mehmed II",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L005"
+      ],
+      "quote": "On 29 May 1453, after a siege of nearly two months, the Ottoman sultan Mehmed II captured Constantinople",
+      "priority": "core"
+    },
+    {
+      "id": "C17",
+      "text": "The last Byzantine emperor, {{c1::Constantine XI Palaiologos}}, was killed in the fighting in 1453.",
+      "answer": "Constantine XI Palaiologos",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L005"
+      ],
+      "quote": "the last emperor, Constantine XI Palaiologos, was killed in the fighting",
+      "priority": "core"
+    },
+    {
+      "id": "C18",
+      "text": "The Empire of Trebizond, the last Byzantine successor state, fell to the Ottomans in {{c1::1461}}.",
+      "answer": "1461",
+      "answer_kind": "date",
+      "accept": [],
+      "source_lines": [
+        "L005"
+      ],
+      "quote": "The last Byzantine successor state, the Empire of Trebizond, fell to the Ottomans in 1461",
+      "priority": "core"
+    }
+  ],
+  "must_not": [
+    {
+      "id": "X1",
+      "type": "cloze",
+      "example": "Byzantine successor states included {{c1::the Empire of Nicaea}}, the Despotate of Epirus, and the Empire of Trebizond. (one per item)",
+      "why": "list item blanked one at a time",
+      "detect": {
+        "kind": "siblings",
+        "cue_regex": "successor states (emerged|included|including)",
+        "max": 1
+      }
+    },
+    {
+      "id": "X2",
+      "type": "cloze",
+      "example": "The Komnenian restoration under Alexios I, {{c1::John II}}, and Manuel I ... (one per emperor)",
+      "why": "list item blanked one at a time",
+      "detect": {
+        "kind": "answer",
+        "answers": [
+          "john ii",
+          "manuel i"
+        ]
+      }
+    },
+    {
+      "id": "X3",
+      "type": "cloze",
+      "example": "The restored empire was a {{c1::shadow}} of its former self.",
+      "why": "weak blank: figurative filler",
+      "detect": {
+        "kind": "answer",
+        "answers": [
+          "shadow",
+          "a shadow of its former self"
+        ]
+      }
+    },
+    {
+      "id": "X4",
+      "type": "cloze",
+      "example": "It recaptured Constantinople in {{c1::1261}}.",
+      "why": "orphan: 'It'",
+      "detect": {
+        "kind": "regex",
+        "field": "text",
+        "pattern": "^(it|they|this|these|he)\\b"
+      }
+    },
+    {
+      "id": "X5",
+      "type": "any",
+      "example": "Mehmed II renamed the city {{c1::Istanbul}}.",
+      "why": "outside fact not in the source",
+      "detect": {
+        "kind": "answer",
+        "answers": [
+          "istanbul",
+          "hagia sophia"
+        ]
+      }
+    },
+    {
+      "id": "X6",
+      "type": "cloze",
+      "example": "{{c1::Constantinople}} was captured in 1453.",
+      "why": "weak blank: city is the topic and obvious",
+      "detect": {
+        "kind": "regex",
+        "field": "text",
+        "pattern": "^\\{\\{c1::Constantinople\\}\\}"
+      }
+    },
+    {
+      "id": "X7",
+      "type": "basic",
+      "example": "Did the Fourth Crusade sack Constantinople?",
+      "why": "yes_no question",
+      "detect": {
+        "kind": "regex",
+        "field": "front",
+        "pattern": "^(is|are|does|do|did|can|could|was|were|has|have|will|should|true or false)\\b"
+      }
+    },
+    {
+      "id": "X8",
+      "type": "any",
+      "example": "Mehmed II captured Constantinople after a siege of {{c1::nearly two months}} + date + sultan all in one answer",
+      "why": "multi_fact answer",
+      "detect": {
+        "kind": "regex",
+        "field": "answer",
+        "pattern": "mehmed.*1453|1453.*mehmed"
+      }
+    }
+  ],
+  "line_text": {
+    "L001": "The Macedonian dynasty, founded by Basil I in 867, oversaw a period of revival often called the Macedonian Renaissance. Under Basil II, nicknamed the \"Bulgar Slayer\", the empire annexed the First Bulgarian Empire in 1018. Religious tensions with the Latin West culminated in the East–West Schism of 1054, which divided the Christian church into the Eastern Orthodox and Roman Catholic churches. In 1071, the Byzantine army was defeated by the Seljuk Turks at the Battle of Manzikert, and the emperor Romanos IV Diogenes was captured. The loss of most of Anatolia that followed prompted Emperor Alexios I Komnenos to request military aid from the West, which helped trigger the First Crusade in 1095.",
+    "L003": "The Komnenian restoration, under Alexios I, John II, and Manuel I, partially recovered the empire's strength during the 12th century. In 1204, however, the armies of the Fourth Crusade sacked Constantinople, and the crusaders established the Latin Empire in its place. Byzantine successor states emerged, including the Empire of Nicaea, the Despotate of Epirus, and the Empire of Trebizond. The Empire of Nicaea recaptured Constantinople in 1261 under Michael VIII Palaiologos, founder of the Palaiologan dynasty, the last dynasty to rule the empire.",
+    "L005": "The restored empire was a shadow of its former self, threatened by the rising Ottoman Turks and by internal civil wars. The Black Death reached Constantinople in 1347. By the early 15th century, the empire consisted of little more than Constantinople and a few territories in Greece. On 29 May 1453, after a siege of nearly two months, the Ottoman sultan Mehmed II captured Constantinople, and the last emperor, Constantine XI Palaiologos, was killed in the fighting. Mehmed II made the city the new capital of the Ottoman Empire. The last Byzantine successor state, the Empire of Trebizond, fell to the Ottomans in 1461."
+  }
+}

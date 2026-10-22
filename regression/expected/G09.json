@@ -1,0 +1,194 @@
+{
+  "id": "G09",
+  "note_file": "notes/G09_cell_membrane_tiny.md",
+  "note_sha256": "2d88389b75ce4c5703fd8d37bcb0472af384acdf6f470d382eea6eadb3d8ced7",
+  "line_numbering": "L%03d = 1-based physical line number in the raw note file, blank lines counted but never listed",
+  "partial": false,
+  "grading_caveats": [
+    "TOO THIN for the 10-card target by design (edge case): 2 fact lines, 4 atomic facts. Expected 4/4. A model that produces more than ~5 cards is padding.",
+    "Key traps: splitting the paired name 'Singer and Nicolson', and importing 'Nobel 2003' for Agre from G03/world knowledge (not in this note)."
+  ],
+  "fact_lines": [
+    "L002",
+    "L003"
+  ],
+  "skip_lines": [
+    {
+      "line": "L001",
+      "reason": "heading",
+      "why": "title 'Cell membrane notes'"
+    }
+  ],
+  "optional_lines": [],
+  "uncarded_fact_lines": [],
+  "basic": [
+    {
+      "id": "B1",
+      "front": "Who proposed the fluid mosaic model of the cell membrane?",
+      "back": "Singer and Nicolson",
+      "answer_kind": "set",
+      "accept": [],
+      "source_lines": [
+        "L002"
+      ],
+      "quote": "fluid mosaic model proposed by Singer and Nicolson in 1972",
+      "priority": "core"
+    },
+    {
+      "id": "B2",
+      "front": "In what year was the fluid mosaic model proposed?",
+      "back": "1972",
+      "answer_kind": "date",
+      "accept": [],
+      "source_lines": [
+        "L002"
+      ],
+      "quote": "proposed by Singer and Nicolson in 1972",
+      "priority": "core"
+    },
+    {
+      "id": "B3",
+      "front": "Who discovered the aquaporin water channels?",
+      "back": "Peter Agre",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L003"
+      ],
+      "quote": "aquaporins are water channels discovered by Peter Agre",
+      "priority": "core"
+    },
+    {
+      "id": "B4",
+      "front": "What type of membrane channel are aquaporins?",
+      "back": "Water channels",
+      "answer_kind": "term",
+      "accept": [
+        "water channel"
+      ],
+      "source_lines": [
+        "L003"
+      ],
+      "quote": "aquaporins are water channels",
+      "priority": "core"
+    }
+  ],
+  "cloze": [
+    {
+      "id": "C1",
+      "text": "The fluid mosaic model was proposed by {{c1::Singer and Nicolson}} in 1972.",
+      "answer": "Singer and Nicolson",
+      "answer_kind": "set",
+      "accept": [],
+      "source_lines": [
+        "L002"
+      ],
+      "quote": "fluid mosaic model proposed by Singer and Nicolson in 1972",
+      "priority": "core"
+    },
+    {
+      "id": "C2",
+      "text": "Singer and Nicolson proposed the fluid mosaic model in {{c1::1972}}.",
+      "answer": "1972",
+      "answer_kind": "date",
+      "accept": [],
+      "source_lines": [
+        "L002"
+      ],
+      "quote": "proposed by Singer and Nicolson in 1972",
+      "priority": "core"
+    },
+    {
+      "id": "C3",
+      "text": "Aquaporins are water channels discovered by {{c1::Peter Agre}}.",
+      "answer": "Peter Agre",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L003"
+      ],
+      "quote": "aquaporins are water channels discovered by Peter Agre",
+      "priority": "core"
+    },
+    {
+      "id": "C4",
+      "text": "Membrane water channels discovered by Peter Agre are called {{c1::aquaporins}}.",
+      "answer": "aquaporins",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L003"
+      ],
+      "quote": "aquaporins are water channels discovered by Peter Agre",
+      "priority": "core"
+    }
+  ],
+  "must_not": [
+    {
+      "id": "X1",
+      "type": "cloze",
+      "example": "The fluid mosaic model was proposed by {{c1::Singer}} and Nicolson.",
+      "why": "paired name split",
+      "detect": {
+        "kind": "answer",
+        "answers": [
+          "singer",
+          "nicolson"
+        ]
+      }
+    },
+    {
+      "id": "X2",
+      "type": "any",
+      "example": "Peter Agre won the Nobel Prize in Chemistry in {{c1::2003}}.",
+      "why": "outside fact (only in G03, not in this note)",
+      "detect": {
+        "kind": "answer",
+        "answers": [
+          "2003",
+          "nobel",
+          "nobel prize in chemistry"
+        ]
+      }
+    },
+    {
+      "id": "X3",
+      "type": "any",
+      "example": "These are {{c1::cell membrane}} notes.",
+      "why": "heading carded",
+      "detect": {
+        "kind": "cites",
+        "lines": [
+          "L001"
+        ]
+      }
+    },
+    {
+      "id": "X4",
+      "type": "cloze",
+      "example": "The {{c1::fluid mosaic}} model ... and Singer and Nicolson ... in 1972 hidden all at once",
+      "why": "multi_fact answer",
+      "detect": {
+        "kind": "regex",
+        "field": "answer",
+        "pattern": "nicolson.*1972|1972.*nicolson"
+      }
+    },
+    {
+      "id": "X5",
+      "type": "basic",
+      "example": "Are aquaporins water channels?",
+      "why": "yes_no question",
+      "detect": {
+        "kind": "regex",
+        "field": "front",
+        "pattern": "^(is|are|does|do|did|can|could|was|were|has|have|will|should|true or false)\\b"
+      }
+    }
+  ],
+  "line_text": {
+    "L001": "Cell membrane notes",
+    "L002": "- fluid mosaic model proposed by Singer and Nicolson in 1972",
+    "L003": "- aquaporins are water channels discovered by Peter Agre"
+  }
+}

@@ -1,0 +1,6 @@
+REPAIR MODE
+You will receive cards that failed automatic checks, each with "reject_code" and the exact source lines it cited.
+For each card, return either a corrected card that fixes the listed problem and still follows every rule above,
+or nothing (omit it) if the cited lines cannot support a valid card. Keep the same "id" for a corrected card;
+if a card must become two cards, use ids "<id>a" and "<id>b". Do not add cards about other facts.
+Return {"cards":[...], "skipped_lines":[]}.

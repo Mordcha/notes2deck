@@ -19,6 +19,7 @@ import { mailFrom, pinProductionAuthUrl, verificationBody, SUPPORT_REPLY_TO } fr
 import { store } from "../lib/store";
 import { StoreAdapter } from "../lib/authAdapter";
 import { execFileSync } from "node:child_process";
+import { promptsV1Enabled } from "../lib/flags";
 
 // chunking: no chunk over max, nothing lost, lines never split
 const doc = Array.from({ length: 400 }, (_, i) => `- fact number ${i} is about topic ${i % 7}.` + (i % 10 === 9 ? "\n" : "")).join("\n");
@@ -561,6 +562,23 @@ print("coverage ok", rep["coverage_pct"], rep["units"])
   await store.del(`spend:${day}`);
 }
 
+{
+  const prevV1 = process.env.PROMPTS_V1;
+  const prevEnv = process.env.VERCEL_ENV;
+  delete process.env.PROMPTS_V1;
+  delete process.env.VERCEL_ENV;
+  assert.equal(promptsV1Enabled(), false);
+  process.env.VERCEL_ENV = "preview";
+  assert.equal(promptsV1Enabled(), true);
+  process.env.PROMPTS_V1 = "0";
+  assert.equal(promptsV1Enabled(), false);
+  process.env.PROMPTS_V1 = "yes";
+  process.env.VERCEL_ENV = "production";
+  assert.equal(promptsV1Enabled(), true);
+  if (prevV1 === undefined) delete process.env.PROMPTS_V1; else process.env.PROMPTS_V1 = prevV1;
+  if (prevEnv === undefined) delete process.env.VERCEL_ENV; else process.env.VERCEL_ENV = prevEnv;
+}
+execFileSync("python3", ["scripts/test_prompts_v1.py"], { stdio: "inherit" });
 console.log("unit tests passed");
 }
 main().catch((e) => { console.error(e); process.exit(1); });

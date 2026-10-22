@@ -607,6 +607,18 @@ CL = genanki.Model(sid("notes2deck-cloze"), "Notes2Deck Cloze", fields=[{"name":
     templates=[{"name": "Cloze", "qfmt": "{{cloze:Text}}", "afmt": "{{cloze:Text}}<br><small>{{Source}}</small>"}])
 
 FIELD_CAP = {"text": 800, "front": 400, "back": 200, "answer": 200, "source": 2000}
+_TAG_RE = re.compile(r"^[A-Za-z0-9:_-]{1,48}$")
+
+def card_tags(c):
+    """Keep a few safe tags. v1 cards use n2d::cloze_v1 / n2d::basic_v1. Absent tags stay absent."""
+    raw = c.get("tags") if isinstance(c, dict) else None
+    if not isinstance(raw, list): return []
+    out = []
+    for t in raw:
+        if isinstance(t, str) and _TAG_RE.fullmatch(t) and t not in out:
+            out.append(t)
+        if len(out) == 4: break
+    return out
 _HANDLER = re.compile(r"(?i)\bon(?:error|load|click|mouse\w*|focus|blur|change|submit|toggle|pointer\w*|key\w*|animation\w*|transition\w*|drag\w*|drop|scroll|wheel|copy|cut|paste|contextmenu)\s*=\s*(\"[^\"]*\"|'[^']*'|\S+)")
 
 def strip_markup(t):
@@ -641,25 +653,45 @@ def accept_card(c):
         v = strip_markup(v).strip()
         if v: out[k] = v[:n]
     if c.get("inseparable") is True: out["inseparable"] = True
+    tags = card_tags(c)
+    if tags: out["tags"] = tags
     if not out.get("source"): return None
     if typ == "cloze" and "{{c1::" not in out.get("text", "") and not out.get("text"): return None
     if typ == "cloze" and not out.get("text"): return None
     if typ == "qa" and not (out.get("front") and out.get("back")): return None
     return out
 
+def _anki_note(model, fields, card):
+    tags = card.get("tags") or []
+    if tags: return genanki.Note(model=model, fields=fields, tags=tags)
+    return genanki.Note(model=model, fields=fields)
+
 def build(cards, deck_name, out):
     d = genanki.Deck(sid(deck_name), deck_name)
     for raw in cards:
         c = accept_card(raw)
         if not c: continue
-        if c["type"] == "cloze": d.add_note(genanki.Note(model=CL, fields=[esc(c.get("text", "")), esc(c.get("source", ""))]))
-        else: d.add_note(genanki.Note(model=QA, fields=[esc(c.get("front", "")), esc(c.get("back", "")), esc(c.get("source", ""))]))
+        if c["type"] == "cloze": d.add_note(_anki_note(CL, [esc(c.get("text", "")), esc(c.get("source", ""))], c))
+        else: d.add_note(_anki_note(QA, [esc(c.get("front", "")), esc(c.get("back", "")), esc(c.get("source", ""))], c))
     genanki.Package(d).write_to_file(out)
 
 def generate_deck(text, card_type="cloze", out_path=None, deck_name="Notes2Deck", model=MODEL, stub=None, focus=""):
     """Importable entry point for a web backend. Returns (apkg_path, report_dict).
     report_dict["summary"] has counts, coverage, tokens and estimated cost; the rest lists kept/dropped/duplicate cards."""
     import tempfile
+    if card_type == "basic": card_type = "qa"
+    # Import the locked pipeline only when the flag is on, so a prompt-file problem
+    # cannot take down the current path while that path is still the default.
+    raw_flag = os.environ.get("PROMPTS_V1")
+    if raw_flag is not None and raw_flag.strip() != "":
+        use_v1 = raw_flag.strip().lower() in ("1", "true", "yes", "on")
+    else:
+        use_v1 = os.environ.get("VERCEL_ENV") == "preview"
+    if use_v1:
+        import prompts_v1
+        if card_type == "both":
+            raise prompts_v1.PromptV1Error("Cloze and Basic together is unavailable")
+        return prompts_v1.generate_deck_v1(text, card_type, out_path, deck_name, focus)
     if card_type not in TYPE_RULES: raise ValueError("card_type must be cloze, qa or both (beta)")
     for k in USAGE: USAGE[k] = 0
     stub = (not os.environ.get("XAI_API_KEY")) if stub is None else stub

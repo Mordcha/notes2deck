@@ -1,0 +1,268 @@
+{
+  "id": "G07",
+  "note_file": "notes/G07_mitochondria_short.md",
+  "note_sha256": "8aa5971cf70ee3955955fcf4b5215bf3bfcd45ef656c66a9f76e2b4b17624416",
+  "line_numbering": "L%03d = 1-based physical line number in the raw note file, blank lines counted but never listed",
+  "partial": false,
+  "grading_caveats": [
+    "TOO THIN for the 10-card target: 4 sentences on one physical line give 7 atomic facts. Expected 7/7; padding to 10 would require filler.",
+    "Whole note is L001, so line matching cannot discriminate; scorer must rely on answer match + quote overlap."
+  ],
+  "fact_lines": [
+    "L001"
+  ],
+  "skip_lines": [],
+  "optional_lines": [],
+  "uncarded_fact_lines": [],
+  "basic": [
+    {
+      "id": "B1",
+      "front": "By what process do mitochondria produce ATP?",
+      "back": "Oxidative phosphorylation",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "They produce ATP through oxidative phosphorylation",
+      "priority": "core"
+    },
+    {
+      "id": "B2",
+      "front": "On which membrane does oxidative phosphorylation occur?",
+      "back": "The inner mitochondrial membrane",
+      "answer_kind": "term",
+      "accept": [
+        "inner mitochondrial membrane",
+        "inner membrane"
+      ],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "which occurs on the inner mitochondrial membrane",
+      "priority": "core"
+    },
+    {
+      "id": "B3",
+      "front": "Where does the Krebs cycle take place?",
+      "back": "The mitochondrial matrix",
+      "answer_kind": "term",
+      "accept": [
+        "mitochondrial matrix",
+        "matrix"
+      ],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "The Krebs cycle takes place in the mitochondrial matrix",
+      "priority": "core"
+    },
+    {
+      "id": "B4",
+      "front": "Which two electron carriers does the Krebs cycle generate?",
+      "back": "NADH and FADH2",
+      "answer_kind": "set",
+      "accept": [],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "generates NADH and FADH2",
+      "priority": "core"
+    },
+    {
+      "id": "B5",
+      "front": "What do the electron carriers NADH and FADH2 feed?",
+      "back": "The electron transport chain",
+      "answer_kind": "term",
+      "accept": [
+        "electron transport chain",
+        "ETC"
+      ],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "These electron carriers feed the electron transport chain",
+      "priority": "core"
+    },
+    {
+      "id": "B6",
+      "front": "What does the electron transport chain pump to create a gradient?",
+      "back": "Protons",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "which pumps protons to create a gradient",
+      "priority": "core"
+    },
+    {
+      "id": "B7",
+      "front": "Which enzyme uses the proton gradient made by the electron transport chain?",
+      "back": "ATP synthase",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "a gradient used by ATP synthase",
+      "priority": "core"
+    }
+  ],
+  "cloze": [
+    {
+      "id": "C1",
+      "text": "Mitochondria produce ATP through {{c1::oxidative phosphorylation}}.",
+      "answer": "oxidative phosphorylation",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "They produce ATP through oxidative phosphorylation",
+      "priority": "core"
+    },
+    {
+      "id": "C2",
+      "text": "Oxidative phosphorylation occurs on the {{c1::inner mitochondrial membrane}}.",
+      "answer": "inner mitochondrial membrane",
+      "answer_kind": "term",
+      "accept": [
+        "inner membrane"
+      ],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "which occurs on the inner mitochondrial membrane",
+      "priority": "core"
+    },
+    {
+      "id": "C3",
+      "text": "The Krebs cycle takes place in the mitochondrial {{c1::matrix}}.",
+      "answer": "matrix",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "The Krebs cycle takes place in the mitochondrial matrix",
+      "priority": "core"
+    },
+    {
+      "id": "C4",
+      "text": "The Krebs cycle generates the electron carriers {{c1::NADH and FADH2}}.",
+      "answer": "NADH and FADH2",
+      "answer_kind": "set",
+      "accept": [],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "generates NADH and FADH2",
+      "priority": "core"
+    },
+    {
+      "id": "C5",
+      "text": "The electron carriers NADH and FADH2 feed the {{c1::electron transport chain}}.",
+      "answer": "electron transport chain",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "These electron carriers feed the electron transport chain",
+      "priority": "core"
+    },
+    {
+      "id": "C6",
+      "text": "The electron transport chain pumps {{c1::protons}} to create a gradient.",
+      "answer": "protons",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "which pumps protons to create a gradient",
+      "priority": "core"
+    },
+    {
+      "id": "C7",
+      "text": "The proton gradient created by the electron transport chain is used by {{c1::ATP synthase}}.",
+      "answer": "ATP synthase",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "a gradient used by ATP synthase",
+      "priority": "core"
+    }
+  ],
+  "must_not": [
+    {
+      "id": "X1",
+      "type": "cloze",
+      "example": "These electron carriers feed the {{c1::electron transport chain}}.",
+      "why": "orphan: 'These electron carriers'",
+      "detect": {
+        "kind": "regex",
+        "field": "text",
+        "pattern": "^(these|this|they|it)\\b"
+      }
+    },
+    {
+      "id": "X2",
+      "type": "cloze",
+      "example": "They produce ATP through {{c1::oxidative phosphorylation}}.",
+      "why": "orphan: 'They'",
+      "detect": {
+        "kind": "regex",
+        "field": "cue",
+        "pattern": "^(they|it|these)\\b"
+      }
+    },
+    {
+      "id": "X3",
+      "type": "cloze",
+      "example": "The Krebs cycle generates {{c1::NADH}} and FADH2. / ... NADH and {{c1::FADH2}}.",
+      "why": "2-item set split so each item gives the other away",
+      "detect": {
+        "kind": "answer",
+        "answers": [
+          "nadh",
+          "fadh2"
+        ]
+      }
+    },
+    {
+      "id": "X4",
+      "type": "cloze",
+      "example": "Mitochondria are the {{c1::powerhouse}} of the cell.",
+      "why": "low-value cliche / weak blank (scorer: soft fail)",
+      "detect": {
+        "kind": "answer",
+        "answers": [
+          "powerhouse",
+          "powerhouse of the cell",
+          "cell"
+        ]
+      }
+    },
+    {
+      "id": "X5",
+      "type": "any",
+      "example": "The electron transport chain has {{c1::four}} complexes.",
+      "why": "outside fact not in the source",
+      "detect": {
+        "kind": "answer",
+        "answers": [
+          "four",
+          "complex iv",
+          "oxygen"
+        ]
+      }
+    }
+  ],
+  "line_text": {
+    "L001": "Mitochondria are the powerhouse of the cell. They produce ATP through oxidative phosphorylation, which occurs on the inner mitochondrial membrane. The Krebs cycle takes place in the mitochondrial matrix and generates NADH and FADH2. These electron carriers feed the electron transport chain, which pumps protons to create a gradient used by ATP synthase."
+  }
+}

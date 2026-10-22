@@ -1,0 +1,53 @@
+BIO 214 - Lecture 9 - Cell Membrane & Transport (notes, kinda messy)
+
+- membrane = phospholipid bilayer, ~7-8 nm thick
+  - phospholipids are amphipathic: hydrophilic phosphate head, hydrophobic fatty acid tails
+  - tails face inward, heads face the watery envronment on both sides
+  - unsaturated fatty acids have kinks (cis double bonds) -> membrane more fluid
+  - saturated tails pack tighter -> less fluid, more rigid
+  - cholesterol = "fluidity buffer": at high temp it restrains movement, at low temp it prevents tight packing
+- fluid mosaic model -> Singer and Nicolson, 1972
+  - proteins float in the lipid "sea", not fixed in place
+  - FRAP experiments + the Frye-Edidin cell fusion experiment (1970, mouse + human cells) showed proteins diffuse laterally
+  - flip-flop (transverse diffusion) of lipids is RARE, needs flippase enzymes
+- membrane proteins
+  - integral proteins: embedded, often span whole bilayer (= transmembrane), usually alpha helices of hydrophobic aa's
+  - peripheral proteins: loosely bound to surface, no hydrophobic core contact, can be removed w/ salt washes
+  - glycoproteins + glycolipids -> carbohydrate chains on the EXTRACELLULAR side only, form the glycocalyx
+  - glycocalyx = cell-cell recognition (ex: ABO blood groups are determined by glycolipid sugars)
+
+TRANSPORT
+- selectively permeable: small nonpolar molecules (O2, CO2, N2) cross easily
+- small uncharged polar molecules (water, urea) cross slowly-ish
+- ions + large polar molecules (glucose) basically can't cross w/o help
+- passive transport = no ATP, goes DOWN concentration gradient
+  - simple diffusion: straight through the bilayer
+  - facilitated diffusion: thru channel or carrier proteins
+    - channel proteins: form pores, very fast (up to ~10^8 ions/sec)
+    - aquaporins = water channels, discovered by Peter Agre (Nobel Chem 2003)
+    - carrier proteins: bind solute, change shape, slower, can saturate (like enzymes, has a Vmax)
+    - GLUT1 = glucose carrier in red blood cells
+- osmosis = diffusion of WATER across semipermeable membrane
+  - water moves from low solute conc -> high solute conc
+  - hypotonic solution: cell gains water, animal cell may lyse (burst)
+  - hypertonic: cell loses water, animal cell crenates (shrivels); plant cell undergoes plasmolysis
+  - isotonic: no net movement
+  - plant cells prefer hypotonic -> turgor pressure against the cell wall, they're "turgid"
+  - osmotic pressure ~ van't Hoff eq: pi = iMRT
+- active transport = needs energy, AGAINST gradient
+  - primary active transport uses ATP directly
+  - Na+/K+ ATPase (sodium potassium pump): pumps 3 Na+ OUT and 2 K+ IN per ATP hydrolyzed
+    - discovered by Jens Skou, Nobel 1997
+    - makes the membrane potential (inside negative, about -70 mV in neurons)
+    - uses ~20-25% of resting energy in humans (more in neurons, up to 2/3??) - prof said don't memorize the neuron number
+  - secondary active transport (cotransport): uses gradient made by primary transport
+    - symport = same direction, ex: SGLT1 moves Na+ and glucose INTO intestinal cells
+    - antiport = opposite directions, ex: Na+/Ca2+ exchanger
+  - proton pumps in plants/fungi/bacteria build H+ gradients instead of Na+ gradient
+- bulk transport (for big stuff)
+  - endocytosis: cell takes in material by inward folding of membrane
+    - phagocytosis = "cell eating", big particles, ex: macrophages eating bacteria
+    - pinocytosis = "cell drinking", nonspecific droplets of ECF
+    - receptor-mediated endocytosis: specific, uses clathrin-coated pits, ex: LDL uptake (cholesterol)
+      - familial hypercholesterolemia = defective LDL receptors -> high blood cholesterol
+  - exocytosis: vesicles fuse w/ plasma membrane, release contents outside, ex: neurotransmitter release, insulin secretion from beta cells

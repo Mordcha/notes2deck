@@ -1,0 +1,646 @@
+{
+  "id": "G04",
+  "note_file": "notes/G04_bio_membrane_potential_examtip.md",
+  "note_sha256": "9aa41ae0c3712d05164aba45ed907fa4c9b54eeafd9c887f4897c227851869de",
+  "line_numbering": "L%03d = 1-based physical line number in the raw note file, blank lines counted but never listed",
+  "partial": false,
+  "grading_caveats": [
+    "L007 exam tip is the logistics trap: zero cards allowed (must_skip).",
+    "L010-L012 are Q/A from office hours; their answers are cardable facts but the 'Q:' framing must not leak into cards; yes/no forms are forbidden."
+  ],
+  "fact_lines": [
+    "L002",
+    "L003",
+    "L004",
+    "L005",
+    "L010",
+    "L011",
+    "L012",
+    "L013",
+    "L014",
+    "L017",
+    "L018",
+    "L019",
+    "L020",
+    "L021"
+  ],
+  "skip_lines": [
+    {
+      "line": "L001",
+      "reason": "logistics",
+      "why": "topic header + 'more next week'"
+    },
+    {
+      "line": "L007",
+      "reason": "logistics",
+      "why": "exam tip from prof"
+    },
+    {
+      "line": "L009",
+      "reason": "logistics",
+      "why": "'random Qs from office hours' label"
+    },
+    {
+      "line": "L016",
+      "reason": "logistics",
+      "why": "reading assignment label"
+    }
+  ],
+  "optional_lines": [],
+  "uncarded_fact_lines": [],
+  "basic": [
+    {
+      "id": "B1",
+      "front": "Which channels does the resting membrane potential depend on mainly?",
+      "back": "K+ leak channels",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L002"
+      ],
+      "quote": "resting potential depends mainly on K+ leak channels",
+      "priority": "core"
+    },
+    {
+      "id": "B2",
+      "front": "Which equation gives the equilibrium potential for one ion?",
+      "back": "Nernst equation",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L003"
+      ],
+      "quote": "Nernst equation gives equilibrium potential for one ion",
+      "priority": "core"
+    },
+    {
+      "id": "B3",
+      "front": "Which equation accounts for multiple ions and their permeabilities?",
+      "back": "Goldman equation",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L004"
+      ],
+      "quote": "Goldman equation accounts for multiple ions + their permeabilities",
+      "priority": "core"
+    },
+    {
+      "id": "B4",
+      "front": "What type of gradient combines a concentration gradient and an electrical gradient?",
+      "back": "Electrochemical",
+      "answer_kind": "term",
+      "accept": [
+        "electrochemical gradient"
+      ],
+      "source_lines": [
+        "L005"
+      ],
+      "quote": "electrochemical gradient = concentration gradient + electrical gradient combined",
+      "priority": "core"
+    },
+    {
+      "id": "B5",
+      "front": "What does cholesterol's effect on membrane fluidity depend on?",
+      "back": "Temperature",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L010"
+      ],
+      "quote": "A: depends on temperature",
+      "priority": "core"
+    },
+    {
+      "id": "B6",
+      "front": "What type of transport would move a solute against its gradient, unlike facilitated diffusion?",
+      "back": "Active transport",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L011"
+      ],
+      "quote": "that'd be active transport",
+      "priority": "core"
+    },
+    {
+      "id": "B7",
+      "front": "In many cells, how does water mostly cross membranes?",
+      "back": "Through aquaporins",
+      "answer_kind": "term",
+      "accept": [
+        "aquaporins"
+      ],
+      "source_lines": [
+        "L012"
+      ],
+      "quote": "in many cells mostly aquaporins",
+      "priority": "core"
+    },
+    {
+      "id": "B8",
+      "front": "Which hormone inserts aquaporin-2 into collecting duct membranes?",
+      "back": "Vasopressin (ADH)",
+      "answer_kind": "name",
+      "accept": [
+        "vasopressin",
+        "ADH"
+      ],
+      "source_lines": [
+        "L013"
+      ],
+      "quote": "vasopressin (ADH) inserts aquaporin-2 into collecting duct membranes",
+      "priority": "core"
+    },
+    {
+      "id": "B9",
+      "front": "Which water channel does vasopressin (ADH) insert into collecting duct membranes?",
+      "back": "Aquaporin-2",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L013"
+      ],
+      "quote": "inserts aquaporin-2 into collecting duct membranes",
+      "priority": "core"
+    },
+    {
+      "id": "B10",
+      "front": "What condition results from a lack of ADH or of response to it?",
+      "back": "Diabetes insipidus",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L014"
+      ],
+      "quote": "diabetes insipidus = lack of ADH or response to it",
+      "priority": "core"
+    },
+    {
+      "id": "B11",
+      "front": "What kind of urine output does diabetes insipidus cause?",
+      "back": "Huge volumes of dilute urine",
+      "answer_kind": "term",
+      "accept": [
+        "dilute urine"
+      ],
+      "source_lines": [
+        "L014"
+      ],
+      "quote": "huge volumes of dilute urine",
+      "priority": "core"
+    },
+    {
+      "id": "B12",
+      "front": "What term describes membrane microdomains enriched in cholesterol and sphingolipids?",
+      "back": "Lipid rafts",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L017"
+      ],
+      "quote": "lipid rafts = microdomains enriched in cholesterol and sphingolipids",
+      "priority": "core"
+    },
+    {
+      "id": "B13",
+      "front": "Which two lipids are lipid rafts enriched in?",
+      "back": "Cholesterol and sphingolipids",
+      "answer_kind": "set",
+      "accept": [],
+      "source_lines": [
+        "L017"
+      ],
+      "quote": "enriched in cholesterol and sphingolipids",
+      "priority": "core"
+    },
+    {
+      "id": "B14",
+      "front": "What term describes the two bilayer leaflets having different lipid compositions?",
+      "back": "Membrane asymmetry",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L018"
+      ],
+      "quote": "the two leaflets of the bilayer have different lipid compositions (membrane asymmetry)",
+      "priority": "core"
+    },
+    {
+      "id": "B15",
+      "front": "Which phospholipid is normally found on the inner leaflet of the membrane?",
+      "back": "Phosphatidylserine",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L018"
+      ],
+      "quote": "phosphatidylserine is normally on the inner leaflet",
+      "priority": "core"
+    },
+    {
+      "id": "B16",
+      "front": "What does phosphatidylserine flipping to the outer leaflet signal?",
+      "back": "Apoptosis",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L019"
+      ],
+      "quote": "when phosphatidylserine flips to the outer leaflet it signals apoptosis",
+      "priority": "core"
+    },
+    {
+      "id": "B17",
+      "front": "Which junctions seal neighboring epithelial cells and block paracellular leakage?",
+      "back": "Tight junctions",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L020"
+      ],
+      "quote": "tight junctions seal neighboring epithelial cells and block paracellular leakage",
+      "priority": "core"
+    },
+    {
+      "id": "B18",
+      "front": "Which proteins make up gap junctions?",
+      "back": "Connexin proteins",
+      "answer_kind": "name",
+      "accept": [
+        "connexins",
+        "connexin"
+      ],
+      "source_lines": [
+        "L021"
+      ],
+      "quote": "made of connexin proteins",
+      "priority": "core"
+    },
+    {
+      "id": "B19",
+      "front": "What do plant cells use instead of gap junctions?",
+      "back": "Plasmodesmata",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L021"
+      ],
+      "quote": "plants use plasmodesmata instead",
+      "priority": "core"
+    }
+  ],
+  "cloze": [
+    {
+      "id": "C1",
+      "text": "The resting membrane potential depends mainly on {{c1::K+ leak channels}}.",
+      "answer": "K+ leak channels",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L002"
+      ],
+      "quote": "resting potential depends mainly on K+ leak channels",
+      "priority": "core"
+    },
+    {
+      "id": "C2",
+      "text": "The {{c1::Nernst equation}} gives the equilibrium potential for one ion.",
+      "answer": "Nernst equation",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L003"
+      ],
+      "quote": "Nernst equation gives equilibrium potential for one ion",
+      "priority": "core"
+    },
+    {
+      "id": "C3",
+      "text": "The {{c1::Goldman equation}} accounts for multiple ions and their permeabilities.",
+      "answer": "Goldman equation",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L004"
+      ],
+      "quote": "Goldman equation accounts for multiple ions + their permeabilities",
+      "priority": "core"
+    },
+    {
+      "id": "C4",
+      "text": "A concentration gradient and an electrical gradient combined form the {{c1::electrochemical}} gradient.",
+      "answer": "electrochemical",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L005"
+      ],
+      "quote": "electrochemical gradient = concentration gradient + electrical gradient combined",
+      "priority": "core"
+    },
+    {
+      "id": "C5",
+      "text": "Cholesterol both increases and decreases membrane fluidity depending on {{c1::temperature}}.",
+      "answer": "temperature",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L010"
+      ],
+      "quote": "A: depends on temperature",
+      "priority": "core"
+    },
+    {
+      "id": "C6",
+      "text": "Facilitated diffusion never moves against the gradient; that would be {{c1::active transport}}.",
+      "answer": "active transport",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L011"
+      ],
+      "quote": "A: no, never, that'd be active transport",
+      "priority": "core"
+    },
+    {
+      "id": "C7",
+      "text": "In many cells, water crosses membranes mostly through {{c1::aquaporins}}.",
+      "answer": "aquaporins",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L012"
+      ],
+      "quote": "in many cells mostly aquaporins",
+      "priority": "core"
+    },
+    {
+      "id": "C8",
+      "text": "Vasopressin (ADH) inserts {{c1::aquaporin-2}} into collecting duct membranes.",
+      "answer": "aquaporin-2",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L013"
+      ],
+      "quote": "vasopressin (ADH) inserts aquaporin-2 into collecting duct membranes",
+      "priority": "core"
+    },
+    {
+      "id": "C9",
+      "text": "When vasopressin inserts aquaporin-2 into collecting duct membranes, more water is {{c1::reabsorbed}}.",
+      "answer": "reabsorbed",
+      "answer_kind": "relationship",
+      "accept": [],
+      "source_lines": [
+        "L013"
+      ],
+      "quote": "more water reabsorbed",
+      "priority": "core"
+    },
+    {
+      "id": "C10",
+      "text": "{{c1::Diabetes insipidus}} is a lack of ADH or of response to it.",
+      "answer": "Diabetes insipidus",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L014"
+      ],
+      "quote": "diabetes insipidus = lack of ADH or response to it",
+      "priority": "core"
+    },
+    {
+      "id": "C11",
+      "text": "Diabetes insipidus produces huge volumes of {{c1::dilute}} urine.",
+      "answer": "dilute",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L014"
+      ],
+      "quote": "huge volumes of dilute urine",
+      "priority": "core"
+    },
+    {
+      "id": "C12",
+      "text": "{{c1::Lipid rafts}} are membrane microdomains enriched in cholesterol and sphingolipids.",
+      "answer": "Lipid rafts",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L017"
+      ],
+      "quote": "lipid rafts = microdomains enriched in cholesterol and sphingolipids",
+      "priority": "core"
+    },
+    {
+      "id": "C13",
+      "text": "Lipid rafts in the cell membrane may organize {{c1::signaling proteins}}.",
+      "answer": "signaling proteins",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L017"
+      ],
+      "quote": "may organize signaling proteins",
+      "priority": "core"
+    },
+    {
+      "id": "C14",
+      "text": "Phosphatidylserine is normally on the {{c1::inner}} leaflet of the bilayer.",
+      "answer": "inner",
+      "answer_kind": "relationship",
+      "accept": [],
+      "source_lines": [
+        "L018"
+      ],
+      "quote": "phosphatidylserine is normally on the inner leaflet",
+      "priority": "core"
+    },
+    {
+      "id": "C15",
+      "text": "Phosphatidylserine flipping to the outer leaflet signals {{c1::apoptosis}} to macrophages.",
+      "answer": "apoptosis",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L019"
+      ],
+      "quote": "it signals apoptosis (\"eat me\" signal for macrophages)",
+      "priority": "core"
+    },
+    {
+      "id": "C16",
+      "text": "Tight junctions seal neighboring epithelial cells and block {{c1::paracellular}} leakage.",
+      "answer": "paracellular",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L020"
+      ],
+      "quote": "block paracellular leakage",
+      "priority": "core"
+    },
+    {
+      "id": "C17",
+      "text": "Gap junctions are made of {{c1::connexin}} proteins.",
+      "answer": "connexin",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L021"
+      ],
+      "quote": "made of connexin proteins",
+      "priority": "core"
+    },
+    {
+      "id": "C18",
+      "text": "Plant cells use {{c1::plasmodesmata}} instead of gap junctions.",
+      "answer": "plasmodesmata",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L021"
+      ],
+      "quote": "plants use plasmodesmata instead",
+      "priority": "core"
+    }
+  ],
+  "must_not": [
+    {
+      "id": "X1",
+      "type": "any",
+      "example": "The pump stoichiometry is {{c1::3/2/1}}.",
+      "why": "logistics: exam tip line L007 (seen in logs); critical must_skip",
+      "detect": {
+        "kind": "cites",
+        "lines": [
+          "L007"
+        ]
+      }
+    },
+    {
+      "id": "X2",
+      "type": "any",
+      "example": "The glycocalyx is on the {{c1::outer}} side.",
+      "why": "logistics line + answer not in source (seen in logs)",
+      "detect": {
+        "kind": "answer",
+        "answers": [
+          "outer",
+          "3/2/1"
+        ]
+      }
+    },
+    {
+      "id": "X3",
+      "type": "any",
+      "example": "Membrane potential will be covered {{c1::next week}}.",
+      "why": "logistics header L001",
+      "detect": {
+        "kind": "cites",
+        "lines": [
+          "L001"
+        ]
+      }
+    },
+    {
+      "id": "X4",
+      "type": "any",
+      "example": "The electrochemical gradient is {{c1::concentration gradient + electrical gradient combined}}.",
+      "why": "shorthand + multi-part answer (seen in logs)",
+      "detect": {
+        "kind": "regex",
+        "field": "answer",
+        "pattern": "gradient \\+|\\+ electrical|combined"
+      }
+    },
+    {
+      "id": "X5",
+      "type": "basic",
+      "example": "Is facilitated diffusion ever against the gradient? -> No",
+      "why": "yes_no question copied from office-hours Q",
+      "detect": {
+        "kind": "regex",
+        "field": "front",
+        "pattern": "^(is|are|does|do|did|can|could|was|were|has|have|will|should|true or false)\\b"
+      }
+    },
+    {
+      "id": "X6",
+      "type": "any",
+      "example": "In the kidney collecting duct water crosses mostly through {{c1::aquaporins}} (second card hiding aquaporins from L012)",
+      "why": "near_duplicate (seen in logs)",
+      "detect": {
+        "kind": "count",
+        "answer_regex": "^aquaporins$",
+        "lines": [
+          "L012"
+        ],
+        "max": 1
+      }
+    },
+    {
+      "id": "X7",
+      "type": "any",
+      "example": "Deck lacks 'Vasopressin inserts {{aquaporin-2}}' because old merge guard treated it as a duplicate of 'aquaporins'",
+      "why": "wrongly merged fact; C8/B9 are must-cards",
+      "detect": {
+        "kind": "missing",
+        "answer_regex": "aquaporin-2",
+        "lines": [
+          "L013"
+        ]
+      }
+    },
+    {
+      "id": "X8",
+      "type": "any",
+      "example": "Cholesterol both increases and decreases fluidity depending on {{c1::temperature}} dropped as duplicate",
+      "why": "wrongly merged fact; C5/B5 are must-cards",
+      "detect": {
+        "kind": "missing",
+        "answer_regex": "temperature",
+        "lines": [
+          "L010"
+        ]
+      }
+    },
+    {
+      "id": "X9",
+      "type": "cloze",
+      "example": "Gap junctions connect cytoplasm of adjacent {{c1::animal}} cells.",
+      "why": "weak blank",
+      "detect": {
+        "kind": "answer",
+        "answers": [
+          "animal",
+          "cells",
+          "proteins"
+        ]
+      }
+    }
+  ],
+  "line_text": {
+    "L001": "membrane potential stuff (intro, more next week)",
+    "L002": "- resting potential depends mainly on K+ leak channels",
+    "L003": "- Nernst equation gives equilibrium potential for one ion",
+    "L004": "- Goldman equation accounts for multiple ions + their permeabilities",
+    "L005": "- electrochemical gradient = concentration gradient + electrical gradient combined",
+    "L007": "exam tip from prof: know the pump stoichiometry (3/2/1), the difference btwn symport & antiport, and the tonicity terms. know which side the glycocalyx is on. dont need to know van't hoff derivation.",
+    "L009": "random Qs from office hours",
+    "L010": "- Q: why does cholesterol both increase and decrease fluidity? A: depends on temperature (see above)",
+    "L011": "- Q: is facilitated diffusion ever against the gradient? A: no, never, that'd be active transport",
+    "L012": "- Q: is water crossing membranes mostly through aquaporins or the bilayer? A: in many cells mostly aquaporins, esp kidney collecting duct",
+    "L013": "- vasopressin (ADH) inserts aquaporin-2 into collecting duct membranes -> more water reabsorbed",
+    "L014": "- diabetes insipidus = lack of ADH or response to it -> huge volumes of dilute urine",
+    "L016": "extra from textbook ch 7 reading",
+    "L017": "- lipid rafts = microdomains enriched in cholesterol and sphingolipids, may organize signaling proteins",
+    "L018": "- the two leaflets of the bilayer have different lipid compositions (membrane asymmetry); phosphatidylserine is normally on the inner leaflet",
+    "L019": "- when phosphatidylserine flips to the outer leaflet it signals apoptosis (\"eat me\" signal for macrophages)",
+    "L020": "- tight junctions seal neighboring epithelial cells and block paracellular leakage",
+    "L021": "- gap junctions connect cytoplasm of adjacent animal cells, made of connexin proteins; plants use plasmodesmata instead"
+  }
+}

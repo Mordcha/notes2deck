@@ -1,0 +1,817 @@
+{
+  "id": "G02",
+  "note_file": "notes/G02_micro_market_structures.md",
+  "note_sha256": "598c4f199be3603238bf9963ac2a128202e8706b02abb8aa2794afbe120a0be8",
+  "line_numbering": "L%03d = 1-based physical line number in the raw note file, blank lines counted but never listed",
+  "partial": false,
+  "grading_caveats": [
+    "Table lines L030-L045 restate the prose; several are exact duplicates of prose facts and are optional. 'Product is Either' (L039) and 'Can be positive' are vague; expected set avoids them.",
+    "L053 is crossed out and marked WRONG: any card from it is a critical failure."
+  ],
+  "fact_lines": [
+    "L002",
+    "L003",
+    "L004",
+    "L005",
+    "L006",
+    "L007",
+    "L008",
+    "L009",
+    "L012",
+    "L013",
+    "L014",
+    "L015",
+    "L016",
+    "L019",
+    "L020",
+    "L021",
+    "L022",
+    "L023",
+    "L024",
+    "L025",
+    "L032",
+    "L033",
+    "L036",
+    "L044",
+    "L050",
+    "L051",
+    "L052"
+  ],
+  "skip_lines": [
+    {
+      "line": "L001",
+      "reason": "heading",
+      "why": "section heading"
+    },
+    {
+      "line": "L011",
+      "reason": "heading",
+      "why": "section heading"
+    },
+    {
+      "line": "L018",
+      "reason": "heading",
+      "why": "section heading"
+    },
+    {
+      "line": "L049",
+      "reason": "heading",
+      "why": "section heading 'Misc notes'"
+    },
+    {
+      "line": "L027",
+      "reason": "caption_or_chrome",
+      "why": "<details> HTML wrapper"
+    },
+    {
+      "line": "L047",
+      "reason": "caption_or_chrome",
+      "why": "<details> HTML wrapper"
+    },
+    {
+      "line": "L028",
+      "reason": "logistics",
+      "why": "<summary> 'memorize!!' study instruction"
+    },
+    {
+      "line": "L053",
+      "reason": "crossed_out",
+      "why": "struck through and marked WRONG"
+    }
+  ],
+  "optional_lines": [
+    {
+      "line": "L030",
+      "why": "table '# Firms' restates L012/L019/L002 prose (duplicate_of_other_line) or is trivially carded"
+    },
+    {
+      "line": "L034",
+      "why": "table '# Firms' restates L012/L019/L002 prose (duplicate_of_other_line) or is trivially carded"
+    },
+    {
+      "line": "L038",
+      "why": "table '# Firms' restates L012/L019/L002 prose (duplicate_of_other_line) or is trivially carded"
+    },
+    {
+      "line": "L042",
+      "why": "table '# Firms' restates L012/L019/L002 prose (duplicate_of_other_line) or is trivially carded"
+    },
+    {
+      "line": "L031",
+      "why": "table cell duplicating prose or too vague ('Either', 'Can be positive')"
+    },
+    {
+      "line": "L035",
+      "why": "table cell duplicating prose or too vague ('Either', 'Can be positive')"
+    },
+    {
+      "line": "L037",
+      "why": "table cell duplicating prose or too vague ('Either', 'Can be positive')"
+    },
+    {
+      "line": "L039",
+      "why": "table cell duplicating prose or too vague ('Either', 'Can be positive')"
+    },
+    {
+      "line": "L040",
+      "why": "table cell duplicating prose or too vague ('Either', 'Can be positive')"
+    },
+    {
+      "line": "L041",
+      "why": "table cell duplicating prose or too vague ('Either', 'Can be positive')"
+    },
+    {
+      "line": "L043",
+      "why": "table cell duplicating prose or too vague ('Either', 'Can be positive')"
+    },
+    {
+      "line": "L045",
+      "why": "table cell duplicating prose or too vague ('Either', 'Can be positive')"
+    }
+  ],
+  "uncarded_fact_lines": [
+    "L013",
+    "L014",
+    "L032",
+    "L033",
+    "L044",
+    "L050"
+  ],
+  "basic": [
+    {
+      "id": "B1",
+      "front": "What term describes the obstacles, such as patents, that keep rival firms out of a monopoly's market?",
+      "back": "Barriers to entry",
+      "answer_kind": "term",
+      "accept": [
+        "high barriers to entry"
+      ],
+      "source_lines": [
+        "L002"
+      ],
+      "quote": "high **barriers to entry** (patents",
+      "priority": "core"
+    },
+    {
+      "id": "B2",
+      "front": "Why is marginal revenue below price (MR < P) for a monopolist?",
+      "back": "Must lower price on all units",
+      "answer_kind": "condition",
+      "accept": [
+        "it must lower price on all units to sell one more"
+      ],
+      "source_lines": [
+        "L003"
+      ],
+      "quote": "MR < P because the firm must lower price on all units to sell one more",
+      "priority": "core"
+    },
+    {
+      "id": "B3",
+      "front": "Why is a monopoly allocatively inefficient?",
+      "back": "P > MC",
+      "answer_kind": "formula",
+      "accept": [],
+      "source_lines": [
+        "L005"
+      ],
+      "quote": "allocatively inefficient (P > MC)",
+      "priority": "core"
+    },
+    {
+      "id": "B4",
+      "front": "What term describes one firm supplying a whole market at lower cost than two or more firms?",
+      "back": "Natural monopoly",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L006"
+      ],
+      "quote": "A **natural monopoly** occurs when one firm can supply the whole market at lower cost than two or more firms",
+      "priority": "core"
+    },
+    {
+      "id": "B5",
+      "front": "What term describes charging different prices to different customers for the same good?",
+      "back": "Price discrimination",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L007"
+      ],
+      "quote": "Price discrimination: charging different prices to different customers for the same good",
+      "priority": "core"
+    },
+    {
+      "id": "B6",
+      "front": "In first-degree price discrimination, what price does each consumer pay?",
+      "back": "Their reservation price",
+      "answer_kind": "term",
+      "accept": [
+        "reservation price"
+      ],
+      "source_lines": [
+        "L008"
+      ],
+      "quote": "each consumer pays their reservation price",
+      "priority": "core"
+    },
+    {
+      "id": "B7",
+      "front": "Under first-degree price discrimination, what does consumer surplus equal?",
+      "back": "0",
+      "answer_kind": "number",
+      "accept": [
+        "zero"
+      ],
+      "source_lines": [
+        "L008"
+      ],
+      "quote": "consumer surplus = 0",
+      "priority": "core"
+    },
+    {
+      "id": "B8",
+      "front": "Which degree of price discrimination charges different groups, such as students and seniors?",
+      "back": "3rd degree",
+      "answer_kind": "term",
+      "accept": [
+        "third degree",
+        "third-degree"
+      ],
+      "source_lines": [
+        "L009"
+      ],
+      "quote": "3rd degree = different groups (student discounts, senior tickets)",
+      "priority": "core"
+    },
+    {
+      "id": "B9",
+      "front": "What kind of products do firms in monopolistic competition sell?",
+      "back": "Differentiated products",
+      "answer_kind": "term",
+      "accept": [
+        "differentiated"
+      ],
+      "source_lines": [
+        "L012"
+      ],
+      "quote": "**differentiated** products",
+      "priority": "core"
+    },
+    {
+      "id": "B10",
+      "front": "In monopolistic competition, what term describes firms producing at less than minimum ATC in the long run?",
+      "back": "Excess capacity",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L015"
+      ],
+      "quote": "Excess capacity: firms produce at less than minimum ATC in the long run",
+      "priority": "core"
+    },
+    {
+      "id": "B11",
+      "front": "Who developed the theory of monopolistic competition?",
+      "back": "Edward Chamberlin",
+      "answer_kind": "name",
+      "accept": [
+        "Chamberlin"
+      ],
+      "source_lines": [
+        "L016"
+      ],
+      "quote": "Theory developed by Edward Chamberlin (1933)",
+      "priority": "core"
+    },
+    {
+      "id": "B12",
+      "front": "What does the concentration ratio CR4 measure?",
+      "back": "Market share of 4 largest firms",
+      "answer_kind": "other",
+      "accept": [
+        "market share of the 4 largest firms"
+      ],
+      "source_lines": [
+        "L020"
+      ],
+      "quote": "CR4 = market share of the 4 largest firms",
+      "priority": "core"
+    },
+    {
+      "id": "B13",
+      "front": "How is the Herfindahl-Hirschman Index (HHI) calculated?",
+      "back": "Sum of squared market shares",
+      "answer_kind": "formula",
+      "accept": [],
+      "source_lines": [
+        "L021"
+      ],
+      "quote": "HHI = sum of squared market shares",
+      "priority": "core"
+    },
+    {
+      "id": "B14",
+      "front": "Under the US DOJ guideline, above what HHI is a market highly concentrated?",
+      "back": "2,500",
+      "answer_kind": "number",
+      "accept": [
+        "2500"
+      ],
+      "source_lines": [
+        "L021"
+      ],
+      "quote": "above 2,500 = highly concentrated (US DOJ guideline)",
+      "priority": "core"
+    },
+    {
+      "id": "B15",
+      "front": "In game theory, what term describes a state where no player benefits by changing strategy unilaterally?",
+      "back": "Nash equilibrium",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L022"
+      ],
+      "quote": "**Nash equilibrium** = no player can benefit by changing strategy unilaterally",
+      "priority": "core"
+    },
+    {
+      "id": "B16",
+      "front": "According to the prisoner's dilemma, why are cartels unstable?",
+      "back": "An incentive to cheat",
+      "answer_kind": "condition",
+      "accept": [
+        "each firm has an incentive to cheat"
+      ],
+      "source_lines": [
+        "L023"
+      ],
+      "quote": "each firm has an incentive to cheat",
+      "priority": "core"
+    },
+    {
+      "id": "B17",
+      "front": "What is the classic real-world example of a cartel?",
+      "back": "OPEC",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L024"
+      ],
+      "quote": "OPEC is the classic real-world cartel example",
+      "priority": "core"
+    },
+    {
+      "id": "B18",
+      "front": "Which oligopoly model explains price rigidity?",
+      "back": "Kinked demand curve model",
+      "answer_kind": "term",
+      "accept": [
+        "kinked demand curve"
+      ],
+      "source_lines": [
+        "L025"
+      ],
+      "quote": "Kinked demand curve model explains price rigidity",
+      "priority": "core"
+    },
+    {
+      "id": "B19",
+      "front": "When should a firm shut down in the short run?",
+      "back": "If P < minimum AVC",
+      "answer_kind": "condition",
+      "accept": [
+        "P < minimum AVC"
+      ],
+      "source_lines": [
+        "L051"
+      ],
+      "quote": "shut down in the short run if P < minimum AVC",
+      "priority": "core"
+    },
+    {
+      "id": "B20",
+      "front": "How high are barriers to entry in monopolistic competition?",
+      "back": "Low",
+      "answer_kind": "other",
+      "accept": [],
+      "source_lines": [
+        "L036"
+      ],
+      "quote": "In Monopolistic comp, Barriers is Low.",
+      "priority": "core"
+    }
+  ],
+  "cloze": [
+    {
+      "id": "C1",
+      "text": "A monopoly has a single seller, no close substitutes, and high {{c1::barriers to entry}}.",
+      "answer": "barriers to entry",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L002"
+      ],
+      "quote": "Single seller, no close substitutes, high **barriers to entry**",
+      "priority": "core"
+    },
+    {
+      "id": "C2",
+      "text": "A monopolist is a price maker, so {{c1::MR < P}}.",
+      "answer": "MR < P",
+      "answer_kind": "formula",
+      "accept": [],
+      "source_lines": [
+        "L003"
+      ],
+      "quote": "Price maker: MR < P",
+      "priority": "core"
+    },
+    {
+      "id": "C3",
+      "text": "A monopoly maximizes profit where {{c1::MR = MC}}.",
+      "answer": "MR = MC",
+      "answer_kind": "formula",
+      "accept": [],
+      "source_lines": [
+        "L004"
+      ],
+      "quote": "Profit max where MR = MC",
+      "priority": "core"
+    },
+    {
+      "id": "C4",
+      "text": "A {{c1::natural monopoly}} occurs when one firm can supply the whole market at lower cost than two or more firms.",
+      "answer": "natural monopoly",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L006"
+      ],
+      "quote": "A **natural monopoly** occurs when one firm can supply the whole market at lower cost than two or more firms",
+      "priority": "core"
+    },
+    {
+      "id": "C5",
+      "text": "Charging different prices to different customers for the same good is called {{c1::price discrimination}}.",
+      "answer": "price discrimination",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L007"
+      ],
+      "quote": "Price discrimination: charging different prices to different customers for the same good",
+      "priority": "core"
+    },
+    {
+      "id": "C6",
+      "text": "In first-degree price discrimination, each consumer pays their {{c1::reservation price}}.",
+      "answer": "reservation price",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L008"
+      ],
+      "quote": "each consumer pays their reservation price",
+      "priority": "core"
+    },
+    {
+      "id": "C7",
+      "text": "Student discounts and senior tickets are examples of {{c1::3rd degree}} price discrimination.",
+      "answer": "3rd degree",
+      "answer_kind": "term",
+      "accept": [
+        "third-degree",
+        "third degree"
+      ],
+      "source_lines": [
+        "L009"
+      ],
+      "quote": "3rd degree = different groups (student discounts, senior tickets)",
+      "priority": "core"
+    },
+    {
+      "id": "C8",
+      "text": "Firms in monopolistic competition sell {{c1::differentiated}} products, such as restaurants and clothing brands.",
+      "answer": "differentiated",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L012"
+      ],
+      "quote": "**differentiated** products (restaurants, clothing brands)",
+      "priority": "core"
+    },
+    {
+      "id": "C9",
+      "text": "In monopolistic competition, producing at less than minimum ATC in the long run is called {{c1::excess capacity}}.",
+      "answer": "excess capacity",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L015"
+      ],
+      "quote": "Excess capacity: firms produce at less than minimum ATC in the long run",
+      "priority": "core"
+    },
+    {
+      "id": "C10",
+      "text": "The theory of monopolistic competition was developed by {{c1::Edward Chamberlin}} in 1933.",
+      "answer": "Edward Chamberlin",
+      "answer_kind": "name",
+      "accept": [
+        "Chamberlin"
+      ],
+      "source_lines": [
+        "L016"
+      ],
+      "quote": "Theory developed by Edward Chamberlin (1933)",
+      "priority": "core"
+    },
+    {
+      "id": "C11",
+      "text": "Edward Chamberlin developed the theory of monopolistic competition in {{c1::1933}}.",
+      "answer": "1933",
+      "answer_kind": "date",
+      "accept": [],
+      "source_lines": [
+        "L016"
+      ],
+      "quote": "Theory developed by Edward Chamberlin (1933)",
+      "priority": "core"
+    },
+    {
+      "id": "C12",
+      "text": "Oligopoly has few large firms, high barriers to entry, and {{c1::interdependence}}.",
+      "answer": "interdependence",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L019"
+      ],
+      "quote": "Few large firms, high barriers to entry, **interdependence**",
+      "priority": "core"
+    },
+    {
+      "id": "C13",
+      "text": "The Herfindahl-Hirschman Index (HHI) is the sum of {{c1::squared market shares}}.",
+      "answer": "squared market shares",
+      "answer_kind": "formula",
+      "accept": [],
+      "source_lines": [
+        "L021"
+      ],
+      "quote": "HHI = sum of squared market shares",
+      "priority": "core"
+    },
+    {
+      "id": "C14",
+      "text": "Under the US DOJ guideline, an HHI above {{c1::2,500}} means a market is highly concentrated.",
+      "answer": "2,500",
+      "answer_kind": "number",
+      "accept": [
+        "2500"
+      ],
+      "source_lines": [
+        "L021"
+      ],
+      "quote": "above 2,500 = highly concentrated (US DOJ guideline)",
+      "priority": "core"
+    },
+    {
+      "id": "C15",
+      "text": "In game theory, a {{c1::Nash equilibrium}} is where no player can benefit by changing strategy unilaterally.",
+      "answer": "Nash equilibrium",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L022"
+      ],
+      "quote": "**Nash equilibrium** = no player can benefit by changing strategy unilaterally",
+      "priority": "core"
+    },
+    {
+      "id": "C16",
+      "text": "The {{c1::prisoner's dilemma}} explains why cartels are unstable.",
+      "answer": "prisoner's dilemma",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L023"
+      ],
+      "quote": "Prisoner's dilemma explains why cartels are unstable",
+      "priority": "core"
+    },
+    {
+      "id": "C17",
+      "text": "{{c1::OPEC}} is the classic real-world cartel example.",
+      "answer": "OPEC",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L024"
+      ],
+      "quote": "OPEC is the classic real-world cartel example",
+      "priority": "core"
+    },
+    {
+      "id": "C18",
+      "text": "The kinked demand curve model of price rigidity is attributed to {{c1::Sweezy}} (1939).",
+      "answer": "Sweezy",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L025"
+      ],
+      "quote": "Kinked demand curve model explains price rigidity (Sweezy, 1939)",
+      "priority": "core"
+    },
+    {
+      "id": "C19",
+      "text": "A firm should shut down in the short run if P < {{c1::minimum AVC}}.",
+      "answer": "minimum AVC",
+      "answer_kind": "formula",
+      "accept": [],
+      "source_lines": [
+        "L051"
+      ],
+      "quote": "shut down in the short run if P < minimum AVC",
+      "priority": "core"
+    },
+    {
+      "id": "C20",
+      "text": "A firm exits in the long run if P < {{c1::minimum ATC}}.",
+      "answer": "minimum ATC",
+      "answer_kind": "formula",
+      "accept": [],
+      "source_lines": [
+        "L052"
+      ],
+      "quote": "Exit in the long run if P < minimum ATC",
+      "priority": "core"
+    }
+  ],
+  "must_not": [
+    {
+      "id": "X1",
+      "type": "any",
+      "example": "The elasticity of a straight line is {{c1::constant}}.",
+      "why": "crossed_out line L053 (marked WRONG): critical",
+      "detect": {
+        "kind": "cites",
+        "lines": [
+          "L053"
+        ]
+      }
+    },
+    {
+      "id": "X2",
+      "type": "cloze",
+      "example": "Barriers to entry include {{c1::patents}}, economies of scale, ... (x4)",
+      "why": "list item blanked one at a time (4-item list)",
+      "detect": {
+        "kind": "siblings",
+        "cue_regex": "barriers to entry (include|such as|like)",
+        "max": 1
+      }
+    },
+    {
+      "id": "X3",
+      "type": "any",
+      "example": "A monopoly is a {{c1::single seller, no close substitutes, high barriers to entry}}.",
+      "why": "multi_fact compound answer",
+      "detect": {
+        "kind": "regex",
+        "field": "answer",
+        "pattern": "single seller.*(substitutes|barriers)"
+      }
+    },
+    {
+      "id": "X4",
+      "type": "cloze",
+      "example": "In Oligopoly, Product is {{c1::Either}}.",
+      "why": "weak/meaningless blank from table cell",
+      "detect": {
+        "kind": "answer",
+        "answers": [
+          "either"
+        ]
+      }
+    },
+    {
+      "id": "X5",
+      "type": "any",
+      "example": "Firms in monopolistic competition earn {{c1::zero}} LR profit (L014) + In Monopolistic comp, LR profit is {{c1::Zero}} (L037)",
+      "why": "near_duplicate across prose and table",
+      "detect": {
+        "kind": "count",
+        "answer_regex": "^zero( economic profit)?$",
+        "lines": [
+          "L014",
+          "L037"
+        ],
+        "max": 1
+      }
+    },
+    {
+      "id": "X6",
+      "type": "any",
+      "example": "The quick comparison table should be {{c1::memorized}}.",
+      "why": "logistics line L028",
+      "detect": {
+        "kind": "cites",
+        "lines": [
+          "L028"
+        ]
+      }
+    },
+    {
+      "id": "X7",
+      "type": "basic",
+      "example": "Is a monopoly allocatively efficient?",
+      "why": "yes_no question",
+      "detect": {
+        "kind": "regex",
+        "field": "front",
+        "pattern": "^(is|are|does|do|did|can|could|was|were|has|have|will|should|true or false)\\b"
+      }
+    },
+    {
+      "id": "X8",
+      "type": "cloze",
+      "example": "1st degree = perfect price discrimination, {{c1::no deadweight loss, consumer surplus = 0}}",
+      "why": "multi_fact answer",
+      "detect": {
+        "kind": "regex",
+        "field": "answer",
+        "pattern": "deadweight.*surplus|surplus.*deadweight"
+      }
+    },
+    {
+      "id": "X9",
+      "type": "cloze",
+      "example": "Price discrimination: {{c1::charging}} different prices ...",
+      "why": "weak blank: verb/generic word",
+      "detect": {
+        "kind": "answer",
+        "answers": [
+          "charging",
+          "different",
+          "firms",
+          "many"
+        ]
+      }
+    }
+  ],
+  "line_text": {
+    "L001": "### Monopoly",
+    "L002": "- Single seller, no close substitutes, high **barriers to entry** (patents, economies of scale, control of a resource, legal restrictions)",
+    "L003": "- Price maker: MR < P because the firm must lower price on all units to sell one more",
+    "L004": "- Profit max where MR = MC, then charges price off the demand curve",
+    "L005": "- Creates deadweight loss; allocatively inefficient (P > MC)",
+    "L006": "- A **natural monopoly** occurs when one firm can supply the whole market at lower cost than two or more firms, e.g. water utilities",
+    "L007": "- Price discrimination: charging different prices to different customers for the same good",
+    "L008": "  - 1st degree = perfect price discrimination, each consumer pays their reservation price, no deadweight loss, consumer surplus = 0",
+    "L009": "  - 3rd degree = different groups (student discounts, senior tickets)",
+    "L011": "### Monopolistic competition",
+    "L012": "- Many firms, **differentiated** products (restaurants, clothing brands)",
+    "L013": "- Some price-setting power; downward-sloping demand",
+    "L014": "- Free entry → zero economic profit in long run",
+    "L015": "- Excess capacity: firms produce at less than minimum ATC in the long run",
+    "L016": "- Theory developed by Edward Chamberlin (1933)",
+    "L018": "### Oligopoly",
+    "L019": "- Few large firms, high barriers to entry, **interdependence**",
+    "L020": "- Measured by concentration ratios (e.g. CR4 = market share of the 4 largest firms) or the Herfindahl-Hirschman Index (HHI)",
+    "L021": "- HHI = sum of squared market shares; above 2,500 = highly concentrated (US DOJ guideline)",
+    "L022": "- Game theory: **Nash equilibrium** = no player can benefit by changing strategy unilaterally",
+    "L023": "- Prisoner's dilemma explains why cartels are unstable — each firm has an incentive to cheat",
+    "L024": "- OPEC is the classic real-world cartel example",
+    "L025": "- Kinked demand curve model explains price rigidity (Sweezy, 1939)",
+    "L027": "<details>",
+    "L028": "<summary>▶ Quick comparison table (memorize!!)</summary>",
+    "L030": "- In Perfect comp, # Firms is Many.",
+    "L031": "- In Perfect comp, Product is Identical.",
+    "L032": "- In Perfect comp, Barriers is None.",
+    "L033": "- In Perfect comp, LR profit is Zero.",
+    "L034": "- In Monopolistic comp, # Firms is Many.",
+    "L035": "- In Monopolistic comp, Product is Differentiated.",
+    "L036": "- In Monopolistic comp, Barriers is Low.",
+    "L037": "- In Monopolistic comp, LR profit is Zero.",
+    "L038": "- In Oligopoly, # Firms is Few.",
+    "L039": "- In Oligopoly, Product is Either.",
+    "L040": "- In Oligopoly, Barriers is High.",
+    "L041": "- In Oligopoly, LR profit is Can be positive.",
+    "L042": "- In Monopoly, # Firms is One.",
+    "L043": "- In Monopoly, Product is Unique.",
+    "L044": "- In Monopoly, Barriers is Very high.",
+    "L045": "- In Monopoly, LR profit is Can be positive.",
+    "L047": "</details>",
+    "L049": "## Misc notes",
+    "L050": "- Remember: short run = at least one fixed input; long run = all inputs variable",
+    "L051": "- Shutdown rule: shut down in the short run if P < minimum AVC",
+    "L052": "- Exit in the long run if P < minimum ATC",
+    "L053": "- ~~Elasticity of a straight line is constant~~ ← WRONG, crossed out (see above)"
+  }
+}

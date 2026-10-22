@@ -1,0 +1,16 @@
+{
+  "prep_version": "prep_v1",
+  "model": "grok-4.20-0309-non-reasoning",
+  "params": {
+    "temperature": 0,
+    "top_p": 1,
+    "seed": 7,
+    "max_tokens": 8000
+  },
+  "prompts": {
+    "basic_v1": "913f50b6596e941237e07f9bfe442fa3d725db4ec2fb1035817de6d715efa687",
+    "cloze_v1": "171dac7164bc05f7c13c74f79a47757a2fcd9db5c7738f6a529c90491b7b86b1",
+    "basic_repair_v1": "862bb29b10f753358ef77f394d5ee055233364e36ee35c6a63575322125cabbd",
+    "cloze_repair_v1": "82ac3299d22c0c55e129850b5c99be7ef19545744f0b376b12282965e34504d8"
+  }
+}

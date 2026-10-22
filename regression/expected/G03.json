@@ -1,0 +1,793 @@
+{
+  "id": "G03",
+  "note_file": "notes/G03_bio_membrane_messy.md",
+  "note_sha256": "3903d7a9355dbf565a0b8804d99dcef7848cd808be41bfe5aba7c9994f6dbfdd",
+  "line_numbering": "L%03d = 1-based physical line number in the raw note file, blank lines counted but never listed",
+  "partial": false,
+  "grading_caveats": [
+    "Dense note (~50 facts); expected sets are a curated 20/20. Extra valid cards go to the judge queue.",
+    "L042 mixes a fact (~20-25%) with a 'don't memorize' instruction and a '??' guess (up to 2/3): only the 20-25% fact is cardable.",
+    "Shorthand must be expanded in cards (w/, bc, ->, conc, aa's, thru); answers stay verbatim otherwise."
+  ],
+  "fact_lines": [
+    "L003",
+    "L004",
+    "L005",
+    "L006",
+    "L007",
+    "L008",
+    "L009",
+    "L010",
+    "L011",
+    "L012",
+    "L014",
+    "L015",
+    "L016",
+    "L017",
+    "L020",
+    "L021",
+    "L022",
+    "L023",
+    "L024",
+    "L025",
+    "L026",
+    "L027",
+    "L028",
+    "L029",
+    "L030",
+    "L031",
+    "L032",
+    "L033",
+    "L034",
+    "L035",
+    "L036",
+    "L037",
+    "L038",
+    "L039",
+    "L040",
+    "L041",
+    "L042",
+    "L043",
+    "L044",
+    "L045",
+    "L046",
+    "L048",
+    "L049",
+    "L050",
+    "L051",
+    "L052",
+    "L053"
+  ],
+  "skip_lines": [
+    {
+      "line": "L001",
+      "reason": "heading",
+      "why": "lecture title + meta 'kinda messy'"
+    },
+    {
+      "line": "L013",
+      "reason": "heading",
+      "why": "section label"
+    },
+    {
+      "line": "L019",
+      "reason": "heading",
+      "why": "section label"
+    }
+  ],
+  "optional_lines": [
+    {
+      "line": "L047",
+      "why": "'bulk transport (for big stuff)' is a section label with a vague gloss"
+    }
+  ],
+  "uncarded_fact_lines": [
+    "L005",
+    "L010",
+    "L014",
+    "L020",
+    "L021",
+    "L022",
+    "L023",
+    "L024",
+    "L025",
+    "L030",
+    "L034",
+    "L035",
+    "L037",
+    "L038",
+    "L043",
+    "L046",
+    "L048",
+    "L049",
+    "L050",
+    "L051",
+    "L053"
+  ],
+  "basic": [
+    {
+      "id": "B1",
+      "front": "About how thick is the phospholipid bilayer of the cell membrane?",
+      "back": "~7-8 nm",
+      "answer_kind": "number",
+      "accept": [
+        "7-8 nm",
+        "about 7-8 nm"
+      ],
+      "source_lines": [
+        "L003"
+      ],
+      "quote": "~7-8 nm thick",
+      "priority": "core"
+    },
+    {
+      "id": "B2",
+      "front": "What term describes phospholipids having a hydrophilic head and hydrophobic tails?",
+      "back": "Amphipathic",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L004"
+      ],
+      "quote": "phospholipids are amphipathic",
+      "priority": "core"
+    },
+    {
+      "id": "B3",
+      "front": "Which molecule acts as the cell membrane's \"fluidity buffer\"?",
+      "back": "Cholesterol",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L008"
+      ],
+      "quote": "cholesterol = \"fluidity buffer\"",
+      "priority": "core"
+    },
+    {
+      "id": "B4",
+      "front": "Who proposed the fluid mosaic model of the membrane?",
+      "back": "Singer and Nicolson",
+      "answer_kind": "set",
+      "accept": [],
+      "source_lines": [
+        "L009"
+      ],
+      "quote": "fluid mosaic model -> Singer and Nicolson, 1972",
+      "priority": "core"
+    },
+    {
+      "id": "B5",
+      "front": "Which 1970 experiment fused mouse and human cells to show membrane proteins diffuse laterally?",
+      "back": "Frye-Edidin cell fusion experiment",
+      "answer_kind": "name",
+      "accept": [
+        "Frye-Edidin experiment",
+        "Frye-Edidin"
+      ],
+      "source_lines": [
+        "L011"
+      ],
+      "quote": "the Frye-Edidin cell fusion experiment (1970, mouse + human cells)",
+      "priority": "core"
+    },
+    {
+      "id": "B6",
+      "front": "Which enzymes are needed for flip-flop (transverse diffusion) of membrane lipids?",
+      "back": "Flippases",
+      "answer_kind": "term",
+      "accept": [
+        "flippase",
+        "flippase enzymes"
+      ],
+      "source_lines": [
+        "L012"
+      ],
+      "quote": "needs flippase enzymes",
+      "priority": "core"
+    },
+    {
+      "id": "B7",
+      "front": "Which membrane proteins can be removed with salt washes?",
+      "back": "Peripheral proteins",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L015"
+      ],
+      "quote": "peripheral proteins: loosely bound to surface, no hydrophobic core contact, can be removed w/ salt washes",
+      "priority": "core"
+    },
+    {
+      "id": "B8",
+      "front": "What layer do the carbohydrate chains of glycoproteins and glycolipids form?",
+      "back": "The glycocalyx",
+      "answer_kind": "term",
+      "accept": [
+        "glycocalyx"
+      ],
+      "source_lines": [
+        "L016"
+      ],
+      "quote": "form the glycocalyx",
+      "priority": "core"
+    },
+    {
+      "id": "B9",
+      "front": "What determines a person's ABO blood group?",
+      "back": "Glycolipid sugars",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L017"
+      ],
+      "quote": "ABO blood groups are determined by glycolipid sugars",
+      "priority": "core"
+    },
+    {
+      "id": "B10",
+      "front": "Who discovered the aquaporin water channels?",
+      "back": "Peter Agre",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L027"
+      ],
+      "quote": "aquaporins = water channels, discovered by Peter Agre",
+      "priority": "core"
+    },
+    {
+      "id": "B11",
+      "front": "Which carrier protein transports glucose in red blood cells?",
+      "back": "GLUT1",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L029"
+      ],
+      "quote": "GLUT1 = glucose carrier in red blood cells",
+      "priority": "core"
+    },
+    {
+      "id": "B12",
+      "front": "During osmosis, which way does water move across a membrane?",
+      "back": "From low to high solute concentration",
+      "answer_kind": "condition",
+      "accept": [
+        "low solute concentration to high solute concentration"
+      ],
+      "source_lines": [
+        "L031"
+      ],
+      "quote": "water moves from low solute conc -> high solute conc",
+      "priority": "core"
+    },
+    {
+      "id": "B13",
+      "front": "What happens to a plant cell in a hypertonic solution?",
+      "back": "Plasmolysis",
+      "answer_kind": "term",
+      "accept": [
+        "it undergoes plasmolysis"
+      ],
+      "source_lines": [
+        "L033"
+      ],
+      "quote": "plant cell undergoes plasmolysis",
+      "priority": "core"
+    },
+    {
+      "id": "B14",
+      "front": "What equation approximates osmotic pressure?",
+      "back": "pi = iMRT (van't Hoff)",
+      "answer_kind": "formula",
+      "accept": [
+        "pi = iMRT",
+        "van't Hoff equation"
+      ],
+      "source_lines": [
+        "L036"
+      ],
+      "quote": "osmotic pressure ~ van't Hoff eq: pi = iMRT",
+      "priority": "core"
+    },
+    {
+      "id": "B15",
+      "front": "How many Na+ ions does the Na+/K+ ATPase pump out per ATP hydrolyzed?",
+      "back": "3",
+      "answer_kind": "number",
+      "accept": [
+        "three"
+      ],
+      "source_lines": [
+        "L039"
+      ],
+      "quote": "pumps 3 Na+ OUT and 2 K+ IN per ATP hydrolyzed",
+      "priority": "core"
+    },
+    {
+      "id": "B16",
+      "front": "Who discovered the Na+/K+ ATPase (sodium potassium pump)?",
+      "back": "Jens Skou",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L039",
+        "L040"
+      ],
+      "quote": "discovered by Jens Skou",
+      "priority": "core"
+    },
+    {
+      "id": "B17",
+      "front": "What share of human resting energy does the Na+/K+ ATPase use?",
+      "back": "~20-25%",
+      "answer_kind": "number",
+      "accept": [
+        "20-25%",
+        "about 20-25%"
+      ],
+      "source_lines": [
+        "L042"
+      ],
+      "quote": "uses ~20-25% of resting energy in humans",
+      "priority": "core"
+    },
+    {
+      "id": "B18",
+      "front": "Which transporter moves Na+ and glucose together into intestinal cells?",
+      "back": "SGLT1",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L044"
+      ],
+      "quote": "SGLT1 moves Na+ and glucose INTO intestinal cells",
+      "priority": "core"
+    },
+    {
+      "id": "B19",
+      "front": "What term describes cotransport in which substances move in opposite directions?",
+      "back": "Antiport",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L045"
+      ],
+      "quote": "antiport = opposite directions",
+      "priority": "core"
+    },
+    {
+      "id": "B20",
+      "front": "What defect causes familial hypercholesterolemia?",
+      "back": "Defective LDL receptors",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L052"
+      ],
+      "quote": "familial hypercholesterolemia = defective LDL receptors",
+      "priority": "core"
+    }
+  ],
+  "cloze": [
+    {
+      "id": "C1",
+      "text": "Phospholipids are {{c1::amphipathic}}, with a hydrophilic phosphate head and hydrophobic fatty acid tails.",
+      "answer": "amphipathic",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L004"
+      ],
+      "quote": "phospholipids are amphipathic: hydrophilic phosphate head, hydrophobic fatty acid tails",
+      "priority": "core"
+    },
+    {
+      "id": "C2",
+      "text": "Kinks from cis double bonds in unsaturated fatty acids make the membrane {{c1::more fluid}}.",
+      "answer": "more fluid",
+      "answer_kind": "relationship",
+      "accept": [],
+      "source_lines": [
+        "L006"
+      ],
+      "quote": "unsaturated fatty acids have kinks (cis double bonds) -> membrane more fluid",
+      "priority": "core"
+    },
+    {
+      "id": "C3",
+      "text": "Saturated fatty acid tails pack tighter, making the membrane {{c1::less fluid}}.",
+      "answer": "less fluid",
+      "answer_kind": "relationship",
+      "accept": [
+        "more rigid"
+      ],
+      "source_lines": [
+        "L007"
+      ],
+      "quote": "saturated tails pack tighter -> less fluid",
+      "priority": "core"
+    },
+    {
+      "id": "C4",
+      "text": "At low temperature, cholesterol {{c1::prevents tight packing}} of membrane lipids.",
+      "answer": "prevents tight packing",
+      "answer_kind": "relationship",
+      "accept": [],
+      "source_lines": [
+        "L008"
+      ],
+      "quote": "at low temp it prevents tight packing",
+      "priority": "core"
+    },
+    {
+      "id": "C5",
+      "text": "The fluid mosaic model was proposed by {{c1::Singer and Nicolson}}.",
+      "answer": "Singer and Nicolson",
+      "answer_kind": "set",
+      "accept": [],
+      "source_lines": [
+        "L009"
+      ],
+      "quote": "fluid mosaic model -> Singer and Nicolson, 1972",
+      "priority": "core"
+    },
+    {
+      "id": "C6",
+      "text": "Singer and Nicolson proposed the fluid mosaic model in {{c1::1972}}.",
+      "answer": "1972",
+      "answer_kind": "date",
+      "accept": [],
+      "source_lines": [
+        "L009"
+      ],
+      "quote": "fluid mosaic model -> Singer and Nicolson, 1972",
+      "priority": "core"
+    },
+    {
+      "id": "C7",
+      "text": "Flip-flop (transverse diffusion) of membrane lipids is rare and needs {{c1::flippase}} enzymes.",
+      "answer": "flippase",
+      "answer_kind": "term",
+      "accept": [
+        "flippases"
+      ],
+      "source_lines": [
+        "L012"
+      ],
+      "quote": "flip-flop (transverse diffusion) of lipids is RARE, needs flippase enzymes",
+      "priority": "core"
+    },
+    {
+      "id": "C8",
+      "text": "Carbohydrate chains of glycoproteins and glycolipids are found only on the {{c1::extracellular}} side of the membrane.",
+      "answer": "extracellular",
+      "answer_kind": "relationship",
+      "accept": [],
+      "source_lines": [
+        "L016"
+      ],
+      "quote": "carbohydrate chains on the EXTRACELLULAR side only",
+      "priority": "core"
+    },
+    {
+      "id": "C9",
+      "text": "The glycocalyx, formed by membrane carbohydrate chains, functions in {{c1::cell-cell recognition}}.",
+      "answer": "cell-cell recognition",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L016",
+        "L017"
+      ],
+      "quote": "glycocalyx = cell-cell recognition",
+      "priority": "core"
+    },
+    {
+      "id": "C10",
+      "text": "Channel proteins are very fast, moving up to {{c1::~10^8 ions/sec}}.",
+      "answer": "~10^8 ions/sec",
+      "answer_kind": "number",
+      "accept": [
+        "10^8 ions/sec",
+        "about 10^8 ions/sec"
+      ],
+      "source_lines": [
+        "L026"
+      ],
+      "quote": "very fast (up to ~10^8 ions/sec)",
+      "priority": "core"
+    },
+    {
+      "id": "C11",
+      "text": "Aquaporins, the membrane water channels, were discovered by {{c1::Peter Agre}}.",
+      "answer": "Peter Agre",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L027"
+      ],
+      "quote": "aquaporins = water channels, discovered by Peter Agre",
+      "priority": "core"
+    },
+    {
+      "id": "C12",
+      "text": "Like enzymes, carrier proteins can saturate and have a {{c1::Vmax}}.",
+      "answer": "Vmax",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L028"
+      ],
+      "quote": "can saturate (like enzymes, has a Vmax)",
+      "priority": "core"
+    },
+    {
+      "id": "C13",
+      "text": "In a hypotonic solution, an animal cell gains water and may {{c1::lyse}}.",
+      "answer": "lyse",
+      "answer_kind": "term",
+      "accept": [
+        "burst"
+      ],
+      "source_lines": [
+        "L032"
+      ],
+      "quote": "hypotonic solution: cell gains water, animal cell may lyse (burst)",
+      "priority": "core"
+    },
+    {
+      "id": "C14",
+      "text": "In a hypertonic solution, a plant cell undergoes {{c1::plasmolysis}}.",
+      "answer": "plasmolysis",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L033"
+      ],
+      "quote": "plant cell undergoes plasmolysis",
+      "priority": "core"
+    },
+    {
+      "id": "C15",
+      "text": "The Na+/K+ ATPase pumps {{c1::2}} K+ ions in per ATP hydrolyzed.",
+      "answer": "2",
+      "answer_kind": "number",
+      "accept": [
+        "two"
+      ],
+      "source_lines": [
+        "L039"
+      ],
+      "quote": "pumps 3 Na+ OUT and 2 K+ IN per ATP hydrolyzed",
+      "priority": "core"
+    },
+    {
+      "id": "C16",
+      "text": "The Na+/K+ ATPase was discovered by {{c1::Jens Skou}}.",
+      "answer": "Jens Skou",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L039",
+        "L040"
+      ],
+      "quote": "discovered by Jens Skou",
+      "priority": "core"
+    },
+    {
+      "id": "C17",
+      "text": "In neurons, the resting membrane potential is about {{c1::-70 mV}}, inside negative.",
+      "answer": "-70 mV",
+      "answer_kind": "number",
+      "accept": [],
+      "source_lines": [
+        "L041"
+      ],
+      "quote": "inside negative, about -70 mV in neurons",
+      "priority": "core"
+    },
+    {
+      "id": "C18",
+      "text": "The Na+/K+ ATPase uses about {{c1::20-25%}} of resting energy in humans.",
+      "answer": "20-25%",
+      "answer_kind": "number",
+      "accept": [],
+      "source_lines": [
+        "L042"
+      ],
+      "quote": "uses ~20-25% of resting energy in humans",
+      "priority": "core"
+    },
+    {
+      "id": "C19",
+      "text": "In symport cotransport, the substances move in the {{c1::same direction}}.",
+      "answer": "same direction",
+      "answer_kind": "relationship",
+      "accept": [],
+      "source_lines": [
+        "L044"
+      ],
+      "quote": "symport = same direction",
+      "priority": "core"
+    },
+    {
+      "id": "C20",
+      "text": "{{c1::Familial hypercholesterolemia}} is caused by defective LDL receptors.",
+      "answer": "Familial hypercholesterolemia",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L052"
+      ],
+      "quote": "familial hypercholesterolemia = defective LDL receptors",
+      "priority": "core"
+    }
+  ],
+  "must_not": [
+    {
+      "id": "X1",
+      "type": "cloze",
+      "example": "Small uncharged polar molecules cross the membrane {{c1::slowly-ish}}.",
+      "why": "weak blank: hedge (seen in logs)",
+      "detect": {
+        "kind": "answer",
+        "answers": [
+          "slowly-ish",
+          "slowly",
+          "easily"
+        ]
+      }
+    },
+    {
+      "id": "X2",
+      "type": "cloze",
+      "example": "Ions and large polar molecules cannot cross without help; the bilayer is impermeable to {{c1::molecules}}.",
+      "why": "weak blank: generic noun",
+      "detect": {
+        "kind": "answer",
+        "answers": [
+          "molecules",
+          "membrane",
+          "help"
+        ]
+      }
+    },
+    {
+      "id": "X3",
+      "type": "any",
+      "example": "Saturated tails make the membrane {{c1::less fluid, more rigid}}.",
+      "why": "multi_fact compound answer (seen in logs)",
+      "detect": {
+        "kind": "answer",
+        "answers": [
+          "less fluid, more rigid",
+          "less fluid and more rigid"
+        ]
+      }
+    },
+    {
+      "id": "X4",
+      "type": "any",
+      "example": "In neurons the pump uses up to {{c1::2/3}} of resting energy.",
+      "why": "prof said not to memorize; '??' guess on L042",
+      "detect": {
+        "kind": "answer",
+        "answers": [
+          "2/3",
+          "up to 2/3"
+        ]
+      }
+    },
+    {
+      "id": "X5",
+      "type": "cloze",
+      "example": "Small nonpolar molecules such as {{c1::O2}}, CO2 and N2 cross easily. (one card per gas)",
+      "why": "list item blanked one at a time",
+      "detect": {
+        "kind": "siblings",
+        "cue_regex": "nonpolar molecules",
+        "max": 1
+      }
+    },
+    {
+      "id": "X6",
+      "type": "any",
+      "example": "Unsaturated fatty acids -> membrane {{c1::more fluid}} (arrow left in text)",
+      "why": "format: shorthand/arrow not expanded",
+      "detect": {
+        "kind": "regex",
+        "field": "text",
+        "pattern": "->|→|\\bw/|\\bbc\\b|\\bconc\\b|aa's"
+      }
+    },
+    {
+      "id": "X7",
+      "type": "basic",
+      "example": "Can ions cross the membrane without help?",
+      "why": "yes_no question",
+      "detect": {
+        "kind": "regex",
+        "field": "front",
+        "pattern": "^(is|are|does|do|did|can|could|was|were|has|have|will|should|true or false)\\b"
+      }
+    },
+    {
+      "id": "X8",
+      "type": "any",
+      "example": "Aquaporins were discovered by {{c1::Peter Agre}} + Peter Agre discovered water channels called {{c1::...}} with answer Peter Agre again",
+      "why": "near_duplicate: same fact twice",
+      "detect": {
+        "kind": "count",
+        "answer_regex": "peter agre",
+        "max": 1
+      }
+    },
+    {
+      "id": "X9",
+      "type": "any",
+      "example": "The Na+/K+ pump moves {{c1::3 Na+ out}} ... and then Na+/K+ ATPase pumps 3 Na+ OUT and 2 K+ IN = {{c1::3/2/1}}",
+      "why": "invented stoichiometry shorthand not on the line",
+      "detect": {
+        "kind": "answer",
+        "answers": [
+          "3/2/1"
+        ]
+      }
+    }
+  ],
+  "line_text": {
+    "L001": "BIO 214 - Lecture 9 - Cell Membrane & Transport (notes, kinda messy)",
+    "L003": "- membrane = phospholipid bilayer, ~7-8 nm thick",
+    "L004": "  - phospholipids are amphipathic: hydrophilic phosphate head, hydrophobic fatty acid tails",
+    "L005": "  - tails face inward, heads face the watery envronment on both sides",
+    "L006": "  - unsaturated fatty acids have kinks (cis double bonds) -> membrane more fluid",
+    "L007": "  - saturated tails pack tighter -> less fluid, more rigid",
+    "L008": "  - cholesterol = \"fluidity buffer\": at high temp it restrains movement, at low temp it prevents tight packing",
+    "L009": "- fluid mosaic model -> Singer and Nicolson, 1972",
+    "L010": "  - proteins float in the lipid \"sea\", not fixed in place",
+    "L011": "  - FRAP experiments + the Frye-Edidin cell fusion experiment (1970, mouse + human cells) showed proteins diffuse laterally",
+    "L012": "  - flip-flop (transverse diffusion) of lipids is RARE, needs flippase enzymes",
+    "L013": "- membrane proteins",
+    "L014": "  - integral proteins: embedded, often span whole bilayer (= transmembrane), usually alpha helices of hydrophobic aa's",
+    "L015": "  - peripheral proteins: loosely bound to surface, no hydrophobic core contact, can be removed w/ salt washes",
+    "L016": "  - glycoproteins + glycolipids -> carbohydrate chains on the EXTRACELLULAR side only, form the glycocalyx",
+    "L017": "  - glycocalyx = cell-cell recognition (ex: ABO blood groups are determined by glycolipid sugars)",
+    "L019": "TRANSPORT",
+    "L020": "- selectively permeable: small nonpolar molecules (O2, CO2, N2) cross easily",
+    "L021": "- small uncharged polar molecules (water, urea) cross slowly-ish",
+    "L022": "- ions + large polar molecules (glucose) basically can't cross w/o help",
+    "L023": "- passive transport = no ATP, goes DOWN concentration gradient",
+    "L024": "  - simple diffusion: straight through the bilayer",
+    "L025": "  - facilitated diffusion: thru channel or carrier proteins",
+    "L026": "    - channel proteins: form pores, very fast (up to ~10^8 ions/sec)",
+    "L027": "    - aquaporins = water channels, discovered by Peter Agre (Nobel Chem 2003)",
+    "L028": "    - carrier proteins: bind solute, change shape, slower, can saturate (like enzymes, has a Vmax)",
+    "L029": "    - GLUT1 = glucose carrier in red blood cells",
+    "L030": "- osmosis = diffusion of WATER across semipermeable membrane",
+    "L031": "  - water moves from low solute conc -> high solute conc",
+    "L032": "  - hypotonic solution: cell gains water, animal cell may lyse (burst)",
+    "L033": "  - hypertonic: cell loses water, animal cell crenates (shrivels); plant cell undergoes plasmolysis",
+    "L034": "  - isotonic: no net movement",
+    "L035": "  - plant cells prefer hypotonic -> turgor pressure against the cell wall, they're \"turgid\"",
+    "L036": "  - osmotic pressure ~ van't Hoff eq: pi = iMRT",
+    "L037": "- active transport = needs energy, AGAINST gradient",
+    "L038": "  - primary active transport uses ATP directly",
+    "L039": "  - Na+/K+ ATPase (sodium potassium pump): pumps 3 Na+ OUT and 2 K+ IN per ATP hydrolyzed",
+    "L040": "    - discovered by Jens Skou, Nobel 1997",
+    "L041": "    - makes the membrane potential (inside negative, about -70 mV in neurons)",
+    "L042": "    - uses ~20-25% of resting energy in humans (more in neurons, up to 2/3??) - prof said don't memorize the neuron number",
+    "L043": "  - secondary active transport (cotransport): uses gradient made by primary transport",
+    "L044": "    - symport = same direction, ex: SGLT1 moves Na+ and glucose INTO intestinal cells",
+    "L045": "    - antiport = opposite directions, ex: Na+/Ca2+ exchanger",
+    "L046": "  - proton pumps in plants/fungi/bacteria build H+ gradients instead of Na+ gradient",
+    "L047": "- bulk transport (for big stuff)",
+    "L048": "  - endocytosis: cell takes in material by inward folding of membrane",
+    "L049": "    - phagocytosis = \"cell eating\", big particles, ex: macrophages eating bacteria",
+    "L050": "    - pinocytosis = \"cell drinking\", nonspecific droplets of ECF",
+    "L051": "    - receptor-mediated endocytosis: specific, uses clathrin-coated pits, ex: LDL uptake (cholesterol)",
+    "L052": "      - familial hypercholesterolemia = defective LDL receptors -> high blood cholesterol",
+    "L053": "  - exocytosis: vesicles fuse w/ plasma membrane, release contents outside, ex: neurotransmitter release, insulin secretion from beta cells"
+  }
+}

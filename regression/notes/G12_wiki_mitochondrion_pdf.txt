@@ -1,0 +1,176 @@
+Mitochondria
+
+Save credit card?
+To save a credit card, unlock 1Password first.
+Unlock 1Password
+Mitochondrion
+
+A mitochondrion (pl. mitochondria) is an organelle found in the cells of
+most eukaryotes, such as animals, plants and fungi. Mitochondria have a
+double membrane structure and use aerobic respiration to generate
+adenosine triphosphate (ATP), which is used throughout the cell as a
+source of chemical energy.[2] They were discovered by Albert von
+Kölliker in 1857[3] in the voluntary muscles of insects. The term
+mitochondrion, meaning "a thread-like granule", was coined by Carl
+Benda in 1898. The mitochondrion is popularly nicknamed the
+"powerhouse of the cell", a phrase popularized by Philip Siekevitz in a
+1957 Scientific American article of the same name.[4]
+
+Mitochondria are commonly between 0.75 and 3 μm2 in cross section,[5]
+but vary considerably in size and structure. Unless specifically stained,
+they are not visible. The mitochondrion is composed of compartments
+that carry out specialized functions. These compartments or regions
+include the outer membrane, intermembrane space, inner membrane,
+cristae, and matrix.
+In addition to supplying cellular energy, mitochondria are involved in
+other tasks, such as signaling, cellular differentiation, and cell death, as
+well as maintaining control of the cell cycle and cell growth.[6]
+Mitochondrial biogenesis is in turn temporally coordinated with these
+cellular processes.[7][8]
+Mitochondria are implicated in human disorders and conditions such as
+mitochondrial diseases,[9] cardiac dysfunction,[10] heart failure,[11] and
+autism.[12]
+The number of mitochondria in a cell varies widely by organism, tissue,
+and cell type. A mature red blood cell has no mitochondria,[13] whereas a
+liver cell can have more than 2000.[14][15]
+
+Diagram of animal mitochondrion
+Details
+Pronunciation /ˌmaɪtəˈkɒndriən/[1]
+Part of
+Cell
+Identifiers
+Latin
+mitochondrium, mitochondrion
+MeSH
+D008928 (https://meshb.nlm.ni
+h.gov/record/ui?ui=D008928)
+FMA
+63835 (https://bioportal.bioont
+ology.org/ontologies/FMA/?p=
+classes&conceptid=http%3A%
+2F%2Fpurl.org%2Fsig%2Fon
+t%2Ffma%2Ffma63835)
+Anatomical terms of microanatomy
+
+Cell biology
+Animal cell diagram
+
+Although most of a eukaryotic cell's DNA is contained in the cell nucleus,
+the mitochondrion has its own genome ("mitogenome") that is similar to
+bacterial genomes.[16] This finding has led to general acceptance of
+symbiogenesis (endosymbiotic theory) – that free-living prokaryotic
+ancestors of modern mitochondria permanently fused with eukaryotic cells
+in the distant past, evolving such that modern animals, plants, fungi, and
+other eukaryotes respire to generate cellular energy.[17]
+
+Components of a typical animal cell:
+1. Nucleolus
+2. Nucleus
+
+Structure
+Mitochondria may have a variety of shapes.[18] A mitochondrion contains
+outer and inner membranes composed of phospholipid bilayers and
+proteins.[14] The two membranes have different properties. Because of this
+double-membraned organization, there are five distinct parts to a
+mitochondrion:
+
+1. The outer mitochondrial membrane,
+2. The intermembrane space (the space between the outer and
+inner membranes),
+3. The inner mitochondrial membrane,
+4. The cristae space (formed by infoldings of the inner
+membrane), and
+5. The matrix (space within the inner membrane), which is a fluid.
+
+3. Ribosome (dots as part of 5)
+4. Vesicle
+5. Rough endoplasmic reticulum
+6. Golgi apparatus (or, Golgi body)
+7. Cytoskeleton
+8. Smooth endoplasmic reticulum
+9. Mitochondrion
+10. Vacuole
+11. Cytosol (fluid that contains organelles;
+with which, comprises cytoplasm)
+12. Lysosome
+13. Centrosome
+14. Cell membrane
+
+The inner membrane of mitochondria have folding to increase surface area, which in turn increases ATP (adenosine
+triphosphate) production. Mitochondria stripped of their outer membrane are called mitoplasts.
+
+Outer membrane
+The outer mitochondrial membrane, which encloses the entire organelle, is 60 to 75 angstroms (Å) thick. It has a proteinto-phospholipid ratio similar to that of the cell membrane (about 1:1 by weight). It contains large numbers of integral
+membrane proteins called porins. A major trafficking protein is the pore-forming voltage-dependent anion channel (VDAC).
+The VDAC is the primary transporter of nucleotides, ions and metabolites between the cytosol and the intermembrane
+space.[19][20] It is formed as a beta barrel that spans the outer membrane, similar to that in the gram-negative bacterial outer
+membrane.[21] Larger proteins can enter the mitochondrion if a signaling sequence at their N-terminus binds to a large
+multisubunit protein called translocase in the outer membrane, which then actively moves them across the membrane.[22]
+Mitochondrial pro-proteins are imported through specialized translocation complexes.
+The outer membrane also contains enzymes involved in activities such as the elongation of fatty acids, oxidation of
+epinephrine, and the degradation of tryptophan. These enzymes include monoamine oxidase, rotenone-insensitive NADHcytochrome c-reductase, kynurenine hydroxylase and fatty acid-CoA ligase. Disruption of the outer membrane permits
+proteins in the intermembrane space to leak into the cytosol, leading to cell death.[23] The outer mitochondrial membrane
+can associate with the endoplasmic reticulum (ER) membrane, in a structure called MAM (mitochondria-associated ERmembrane). This is important in the ER-mitochondria calcium signaling and is involved in the transfer of lipids between the
+ER and mitochondria.[24] Outside the outer membrane are small (diameter: 60 Å) particles named sub-units of Parson.
+
+Intermembrane space
+The mitochondrial intermembrane space is the space between the outer membrane and the inner membrane. It is also
+known as perimitochondrial space. Because the outer membrane is freely permeable to small molecules, the concentrations
+of small molecules, such as ions and sugars, in the intermembrane space is the same as in the cytosol.[14] However, large
+proteins must have a specific signaling sequence to be transported across the outer membrane, so the protein composition of
+this space is different from the protein composition of the cytosol. One protein that is localized to the intermembrane space
+in this way is cytochrome c.[23]
+
+Inner membrane
+
+The inner mitochondrial membrane contains proteins with three types of functions:[14]
+
+1. Those that perform the electron transport chain redox reactions
+2. ATP synthase, which generates ATP in the matrix
+3. Specific transport proteins that regulate metabolite passage into and out of the mitochondrial matrix
+It contains more than 151 different polypeptides, and has a high protein-to-phospholipid ratio (more than 3:1 by weight,
+which is about 1 protein for 15 phospholipids). The inner membrane is home to around 1/5 of the total protein in a
+mitochondrion.[25] Additionally, the inner membrane has an unusual lipid profile, being rich in cardiolipin. This
+phospholipid was originally discovered in cow hearts in 1942, and is usually characteristic of mitochondrial and bacterial
+plasma membranes.[26] Cardiolipin contains four fatty acids rather than two, and may help to make the inner membrane
+impermeable,[14] and its disruption can lead to multiple clinical disorders including neurological disorders and cancer.[27]
+Unlike the outer membrane, the inner membrane does not contain porins, and is highly impermeable to all molecules.
+Almost all ions and molecules require special membrane transporters to enter or exit the matrix. Proteins are ferried into the
+matrix via the translocase of the inner membrane (TIM) complex or via OXA1L.[22] In addition, there is a membrane
+potential across the inner membrane, formed by the action of the enzymes of the electron transport chain. Inner membrane
+fusion is mediated by the inner membrane protein OPA1.[28]
+
+Cristae
+The inner mitochondrial membrane is compartmentalized into numerous folds
+called cristae, which expand the surface area of the inner mitochondrial
+membrane, enhancing its ability to produce ATP. For typical liver mitochondria,
+the area of the inner membrane is about five times as large as that of the outer
+membrane. This ratio is variable and mitochondria from cells that have a greater
+demand for ATP, such as muscle cells, contain even more cristae. Mitochondria
+within the same cell can have substantially different crista-density, with the ones
+that are required to produce more energy having much more crista-membrane
+surface.[29] These folds are studded with small round bodies known as F1
+particles or oxysomes.[30]
+
+Matrix
+
+Cross-sectional image of cristae in a rat
+liver mitochondrion to demonstrate the
+likely 3D structure and relationship to the
+inner membrane
+
+The matrix is the space enclosed by the inner membrane. It contains about 2/3
+of the total proteins in a mitochondrion.[14] The matrix is important in the production of ATP with the aid of the ATP
+synthase contained in the inner membrane. The matrix contains a highly concentrated mixture of hundreds of enzymes,
+special mitochondrial ribosomes, tRNA, and several copies of the mitochondrial DNA genome. Of the enzymes, the major
+functions include oxidation of pyruvate and fatty acids, and the citric acid cycle.[14] The DNA molecules are packaged into
+nucleoids by proteins, one of which is TFAM.[31]
+
+Function
+The most prominent roles of mitochondria are to produce the energy currency of the cell, ATP (i.e., phosphorylation of
+ADP), through respiration and to regulate cellular metabolism.[15] The central set of reactions involved in ATP production
+are collectively known as the citric acid cycle, or the Krebs cycle, and oxidative phosphorylation. However, the
+mitochondrion has many other functions in addition to the production of ATP.
+
+

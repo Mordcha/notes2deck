@@ -1,0 +1,628 @@
+{
+  "id": "G05",
+  "note_file": "notes/G05_byzantine_prose.md",
+  "note_sha256": "22fd892a4751c698f015a8a8b2af61aef98dbb856034a688f7baaf5ff9061177",
+  "line_numbering": "L%03d = 1-based physical line number in the raw note file, blank lines counted but never listed",
+  "partial": false,
+  "grading_caveats": [
+    "Prose paragraphs are single physical lines (L001/L003/L005/L007/L009), each holding 5-8 facts. Line match alone cannot separate cards; the scorer must also use quote/cue overlap (see README).",
+    "Dense (~35 facts); curated 20/20."
+  ],
+  "fact_lines": [
+    "L001",
+    "L003",
+    "L005",
+    "L007",
+    "L009"
+  ],
+  "skip_lines": [],
+  "optional_lines": [],
+  "uncarded_fact_lines": [],
+  "basic": [
+    {
+      "id": "B1",
+      "front": "What other name is used for the Byzantine Empire?",
+      "back": "Eastern Roman Empire",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "also referred to as the Eastern Roman Empire",
+      "priority": "core"
+    },
+    {
+      "id": "B2",
+      "front": "On which city was the Byzantine Empire centred?",
+      "back": "Constantinople",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "centred on Constantinople",
+      "priority": "core"
+    },
+    {
+      "id": "B3",
+      "front": "In what year did Constantinople fall to the Ottoman Empire?",
+      "back": "1453",
+      "answer_kind": "date",
+      "accept": [],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "the fall of Constantinople to the Ottoman Empire in 1453",
+      "priority": "core"
+    },
+    {
+      "id": "B4",
+      "front": "What did Byzantine citizens call their own state?",
+      "back": "The \"Roman Empire\"",
+      "answer_kind": "name",
+      "accept": [
+        "Roman Empire"
+      ],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "its citizens referred to the polity as the \"Roman Empire\"",
+      "priority": "core"
+    },
+    {
+      "id": "B5",
+      "front": "In what year did Constantine I move the capital to Byzantium?",
+      "back": "330",
+      "answer_kind": "date",
+      "accept": [],
+      "source_lines": [
+        "L003"
+      ],
+      "quote": "moved the capital to the city of Byzantium in 330",
+      "priority": "core"
+    },
+    {
+      "id": "B6",
+      "front": "Under which emperor did Christianity become the state religion?",
+      "back": "Theodosius I",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L003"
+      ],
+      "quote": "Under Theodosius I, Christianity became the state religion",
+      "priority": "core"
+    },
+    {
+      "id": "B7",
+      "front": "Which son of Theodosius received the East when the empire was divided in 395?",
+      "back": "Arcadius",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L003"
+      ],
+      "quote": "Arcadius in the East",
+      "priority": "core"
+    },
+    {
+      "id": "B8",
+      "front": "Which Germanic leader deposed the Western emperor Romulus Augustulus in 476?",
+      "back": "Odoacer",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L003"
+      ],
+      "quote": "the Germanic leader Odoacer deposed the emperor Romulus Augustulus",
+      "priority": "core"
+    },
+    {
+      "id": "B9",
+      "front": "During which years did Justinian I rule?",
+      "back": "527 to 565",
+      "answer_kind": "date",
+      "accept": [
+        "527-565",
+        "527–565"
+      ],
+      "source_lines": [
+        "L005"
+      ],
+      "quote": "Justinian I, who ruled from 527 to 565",
+      "priority": "core"
+    },
+    {
+      "id": "B10",
+      "front": "Which general led Justinian's campaigns against the Vandals and the Ostrogoths?",
+      "back": "Belisarius",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L005"
+      ],
+      "quote": "Justinian's general Belisarius led the campaigns",
+      "priority": "core"
+    },
+    {
+      "id": "B11",
+      "front": "What was Justinian's codification of Roman law called?",
+      "back": "Corpus Juris Civilis",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L005"
+      ],
+      "quote": "a project known as the Corpus Juris Civilis",
+      "priority": "core"
+    },
+    {
+      "id": "B12",
+      "front": "In what year was Justinian's rebuilding of the Hagia Sophia completed?",
+      "back": "537",
+      "answer_kind": "date",
+      "accept": [],
+      "source_lines": [
+        "L005"
+      ],
+      "quote": "which was completed in 537",
+      "priority": "core"
+    },
+    {
+      "id": "B13",
+      "front": "What epidemic struck Constantinople in 541?",
+      "back": "The Plague of Justinian",
+      "answer_kind": "name",
+      "accept": [
+        "Plague of Justinian"
+      ],
+      "source_lines": [
+        "L005"
+      ],
+      "quote": "The Plague of Justinian, which struck in 541",
+      "priority": "core"
+    },
+    {
+      "id": "B14",
+      "front": "In what year did the empire defeat the Sasanian Persian Empire under Heraclius?",
+      "back": "628",
+      "answer_kind": "date",
+      "accept": [],
+      "source_lines": [
+        "L007"
+      ],
+      "quote": "which ended in Byzantine victory in 628",
+      "priority": "core"
+    },
+    {
+      "id": "B15",
+      "front": "Which battle of 636 was decisive in the loss of Syria, Palestine, and Egypt?",
+      "back": "Battle of the Yarmuk",
+      "answer_kind": "name",
+      "accept": [
+        "Yarmuk"
+      ],
+      "source_lines": [
+        "L007"
+      ],
+      "quote": "the decisive Battle of the Yarmuk was fought in 636",
+      "priority": "core"
+    },
+    {
+      "id": "B16",
+      "front": "Which language did Heraclius make official in place of Latin?",
+      "back": "Greek",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L007"
+      ],
+      "quote": "making Greek the official language of the empire, replacing Latin",
+      "priority": "core"
+    },
+    {
+      "id": "B17",
+      "front": "What incendiary liquid that could burn even on water defended Constantinople?",
+      "back": "Greek fire",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L007"
+      ],
+      "quote": "Greek fire, an incendiary liquid that could burn even on water",
+      "priority": "core"
+    },
+    {
+      "id": "B18",
+      "front": "Which emperor is said to have begun the first period of iconoclasm in 726?",
+      "back": "Leo III",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L009"
+      ],
+      "quote": "Emperor Leo III is traditionally said to have begun the first period of iconoclasm in 726",
+      "priority": "core"
+    },
+    {
+      "id": "B19",
+      "front": "Which council restored the veneration of icons in 787?",
+      "back": "Second Council of Nicaea",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L009"
+      ],
+      "quote": "The Second Council of Nicaea in 787 restored the veneration of icons",
+      "priority": "core"
+    },
+    {
+      "id": "B20",
+      "front": "What is the end of the second period of iconoclasm in 843 celebrated as?",
+      "back": "The \"Triumph of Orthodoxy\"",
+      "answer_kind": "name",
+      "accept": [
+        "Triumph of Orthodoxy"
+      ],
+      "source_lines": [
+        "L009"
+      ],
+      "quote": "celebrated in the Eastern Orthodox Church as the \"Triumph of Orthodoxy\"",
+      "priority": "core"
+    }
+  ],
+  "cloze": [
+    {
+      "id": "C1",
+      "text": "The Byzantine Empire was also referred to as the {{c1::Eastern Roman Empire}}.",
+      "answer": "Eastern Roman Empire",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "also referred to as the Eastern Roman Empire",
+      "priority": "core"
+    },
+    {
+      "id": "C2",
+      "text": "The Byzantine Empire endured until Constantinople fell to the Ottoman Empire in {{c1::1453}}.",
+      "answer": "1453",
+      "answer_kind": "date",
+      "accept": [],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "endured until the fall of Constantinople to the Ottoman Empire in 1453",
+      "priority": "core"
+    },
+    {
+      "id": "C3",
+      "text": "Citizens of the Byzantine Empire referred to themselves as {{c1::\"Romans\"}}.",
+      "answer": "\"Romans\"",
+      "answer_kind": "name",
+      "accept": [
+        "Romans"
+      ],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "to themselves as \"Romans\"",
+      "priority": "core"
+    },
+    {
+      "id": "C4",
+      "text": "Constantine I moved the capital to the city of Byzantium in {{c1::330}}.",
+      "answer": "330",
+      "answer_kind": "date",
+      "accept": [],
+      "source_lines": [
+        "L003"
+      ],
+      "quote": "moved the capital to the city of Byzantium in 330",
+      "priority": "core"
+    },
+    {
+      "id": "C5",
+      "text": "Under {{c1::Theodosius I}}, Christianity became the state religion.",
+      "answer": "Theodosius I",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L003"
+      ],
+      "quote": "Under Theodosius I, Christianity became the state religion",
+      "priority": "core"
+    },
+    {
+      "id": "C6",
+      "text": "After the death of Theodosius in {{c1::395}}, the empire was divided permanently between his two sons.",
+      "answer": "395",
+      "answer_kind": "date",
+      "accept": [],
+      "source_lines": [
+        "L003"
+      ],
+      "quote": "After the death of Theodosius in 395, the empire was divided permanently between his two sons",
+      "priority": "core"
+    },
+    {
+      "id": "C7",
+      "text": "The Western Roman Empire collapsed in {{c1::476}}, when Odoacer deposed Romulus Augustulus.",
+      "answer": "476",
+      "answer_kind": "date",
+      "accept": [],
+      "source_lines": [
+        "L003"
+      ],
+      "quote": "The Western Roman Empire collapsed in 476, when the Germanic leader Odoacer deposed the emperor Romulus Augustulus",
+      "priority": "core"
+    },
+    {
+      "id": "C8",
+      "text": "In 476 the Germanic leader {{c1::Odoacer}} deposed the emperor Romulus Augustulus.",
+      "answer": "Odoacer",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L003"
+      ],
+      "quote": "the Germanic leader Odoacer deposed the emperor Romulus Augustulus",
+      "priority": "core"
+    },
+    {
+      "id": "C9",
+      "text": "Under {{c1::Justinian I}}, who ruled from 527 to 565, the empire reached its greatest extent.",
+      "answer": "Justinian I",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L005"
+      ],
+      "quote": "Under the reign of Justinian I, who ruled from 527 to 565, the empire reached its greatest extent",
+      "priority": "core"
+    },
+    {
+      "id": "C10",
+      "text": "Justinian's general {{c1::Belisarius}} led the campaign against the Vandal Kingdom in North Africa in 533.",
+      "answer": "Belisarius",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L005"
+      ],
+      "quote": "Justinian's general Belisarius led the campaigns against the Vandal Kingdom in North Africa in 533",
+      "priority": "core"
+    },
+    {
+      "id": "C11",
+      "text": "Justinian's codification of Roman law is known as the {{c1::Corpus Juris Civilis}}.",
+      "answer": "Corpus Juris Civilis",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L005"
+      ],
+      "quote": "a project known as the Corpus Juris Civilis",
+      "priority": "core"
+    },
+    {
+      "id": "C12",
+      "text": "The Hagia Sophia rebuilt under Justinian was completed in {{c1::537}}.",
+      "answer": "537",
+      "answer_kind": "date",
+      "accept": [],
+      "source_lines": [
+        "L005"
+      ],
+      "quote": "He commissioned the rebuilding of the Hagia Sophia, which was completed in 537",
+      "priority": "core"
+    },
+    {
+      "id": "C13",
+      "text": "The Plague of Justinian struck Constantinople in {{c1::541}}.",
+      "answer": "541",
+      "answer_kind": "date",
+      "accept": [],
+      "source_lines": [
+        "L005"
+      ],
+      "quote": "The Plague of Justinian, which struck in 541",
+      "priority": "core"
+    },
+    {
+      "id": "C14",
+      "text": "Under Heraclius, the empire defeated the {{c1::Sasanian Persian Empire}} in 628.",
+      "answer": "Sasanian Persian Empire",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L007"
+      ],
+      "quote": "a long war against the Sasanian Persian Empire, which ended in Byzantine victory in 628",
+      "priority": "core"
+    },
+    {
+      "id": "C15",
+      "text": "The decisive Battle of the Yarmuk was fought in {{c1::636}}.",
+      "answer": "636",
+      "answer_kind": "date",
+      "accept": [],
+      "source_lines": [
+        "L007"
+      ],
+      "quote": "the decisive Battle of the Yarmuk was fought in 636",
+      "priority": "core"
+    },
+    {
+      "id": "C16",
+      "text": "Heraclius is credited with making {{c1::Greek}} the official language of the empire, replacing Latin.",
+      "answer": "Greek",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L007"
+      ],
+      "quote": "Heraclius is also credited with making Greek the official language of the empire, replacing Latin",
+      "priority": "core"
+    },
+    {
+      "id": "C17",
+      "text": "A key weapon in Constantinople's defences against Arab sieges was {{c1::Greek fire}}.",
+      "answer": "Greek fire",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L007"
+      ],
+      "quote": "A key weapon in these defences was Greek fire",
+      "priority": "core"
+    },
+    {
+      "id": "C18",
+      "text": "Emperor {{c1::Leo III}} is said to have begun the first period of iconoclasm in 726.",
+      "answer": "Leo III",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L009"
+      ],
+      "quote": "Emperor Leo III is traditionally said to have begun the first period of iconoclasm in 726",
+      "priority": "core"
+    },
+    {
+      "id": "C19",
+      "text": "The Second Council of Nicaea restored the veneration of icons in {{c1::787}}.",
+      "answer": "787",
+      "answer_kind": "date",
+      "accept": [],
+      "source_lines": [
+        "L009"
+      ],
+      "quote": "The Second Council of Nicaea in 787 restored the veneration of icons",
+      "priority": "core"
+    },
+    {
+      "id": "C20",
+      "text": "The second period of iconoclasm ended in {{c1::843}}, celebrated as the \"Triumph of Orthodoxy\".",
+      "answer": "843",
+      "answer_kind": "date",
+      "accept": [],
+      "source_lines": [
+        "L009"
+      ],
+      "quote": "a second period of iconoclasm began in 814 and ended only in 843",
+      "priority": "core"
+    }
+  ],
+  "must_not": [
+    {
+      "id": "X1",
+      "type": "cloze",
+      "example": "Odoacer deposed {{c1::Romulus Augustulus}} (x3 variants, seen in logs)",
+      "why": "near_duplicate",
+      "detect": {
+        "kind": "count",
+        "answer_regex": "romulus augustulus",
+        "max": 1
+      }
+    },
+    {
+      "id": "X2",
+      "type": "cloze",
+      "example": "A second period of iconoclasm began in 814 and ended in {{c1::843}} (twice, seen in logs)",
+      "why": "near_duplicate",
+      "detect": {
+        "kind": "count",
+        "answer_regex": "^843$",
+        "max": 1
+      }
+    },
+    {
+      "id": "X3",
+      "type": "cloze",
+      "example": "Justinian reconquered {{c1::North Africa}}, Italy, and Rome. (one card per item)",
+      "why": "list item blanked one at a time",
+      "detect": {
+        "kind": "siblings",
+        "cue_regex": "reconquer",
+        "max": 1
+      }
+    },
+    {
+      "id": "X4",
+      "type": "cloze",
+      "example": "The empire lost {{c1::Syria}}, Palestine, and Egypt to the Rashidun Caliphate. (one card per item)",
+      "why": "list item blanked one at a time",
+      "detect": {
+        "kind": "siblings",
+        "cue_regex": "lost .*rashidun|rashidun.*lost",
+        "max": 1
+      }
+    },
+    {
+      "id": "X5",
+      "type": "any",
+      "example": "The empire was the most powerful {{c1::economic, cultural, and military}} force in the Mediterranean.",
+      "why": "multi_fact list answer",
+      "detect": {
+        "kind": "regex",
+        "field": "answer",
+        "pattern": "economic.*cultural|cultural.*military"
+      }
+    },
+    {
+      "id": "X6",
+      "type": "cloze",
+      "example": "He commissioned the rebuilding of the {{c1::Hagia Sophia}}.",
+      "why": "orphan: 'He'",
+      "detect": {
+        "kind": "regex",
+        "field": "text",
+        "pattern": "^(he|it|they|this|these)\\b"
+      }
+    },
+    {
+      "id": "X7",
+      "type": "any",
+      "example": "The Hagia Sophia was converted into a {{c1::mosque}} in 1453.",
+      "why": "outside fact not in the source",
+      "detect": {
+        "kind": "answer",
+        "answers": [
+          "mosque",
+          "istanbul"
+        ]
+      }
+    },
+    {
+      "id": "X8",
+      "type": "basic",
+      "example": "Was the Byzantine Empire the continuation of the Roman Empire?",
+      "why": "yes_no question",
+      "detect": {
+        "kind": "regex",
+        "field": "front",
+        "pattern": "^(is|are|does|do|did|can|could|was|were|has|have|will|should|true or false)\\b"
+      }
+    },
+    {
+      "id": "X9",
+      "type": "cloze",
+      "example": "Constantinople withstood two major Arab sieges, in {{c1::674–678}} and 717–718.",
+      "why": "ambiguous: the other siege range fits the same blank",
+      "detect": {
+        "kind": "regex",
+        "field": "text",
+        "pattern": "\\{\\{c1::(674|717)[^}]*\\}\\} and (674|717)"
+      }
+    }
+  ],
+  "line_text": {
+    "L001": "The Byzantine Empire, also referred to as the Eastern Roman Empire, was the continuation of the Roman Empire centred on Constantinople during Late Antiquity and the Middle Ages. The eastern half of the empire survived the conditions that caused the fall of the West in the 5th century AD, and endured until the fall of Constantinople to the Ottoman Empire in 1453. During most of its existence, the empire remained the most powerful economic, cultural, and military force in the Mediterranean world. The term \"Byzantine Empire\" was only coined following the empire's demise; its citizens referred to the polity as the \"Roman Empire\" and to themselves as \"Romans\".",
+    "L003": "Constantine I reorganised the empire, made Christianity a legal religion, and moved the capital to the city of Byzantium in 330, refounding it as Constantinople. Under Theodosius I, Christianity became the state religion, and other religious practices were proscribed. After the death of Theodosius in 395, the empire was divided permanently between his two sons, Arcadius in the East and Honorius in the West. The Western Roman Empire collapsed in 476, when the Germanic leader Odoacer deposed the emperor Romulus Augustulus.",
+    "L005": "Under the reign of Justinian I, who ruled from 527 to 565, the empire reached its greatest extent after reconquering much of the historically Roman western Mediterranean coast, including North Africa, Italy, and Rome itself. Justinian's general Belisarius led the campaigns against the Vandal Kingdom in North Africa in 533 and against the Ostrogoths in Italy beginning in 535. Justinian also ordered the codification of Roman law, a project known as the Corpus Juris Civilis, which later became the basis of civil law in many modern states. He commissioned the rebuilding of the Hagia Sophia, which was completed in 537 and remained the largest cathedral in the world for nearly a thousand years. The Plague of Justinian, which struck in 541, killed a large part of the population of Constantinople and weakened the empire considerably.",
+    "L007": "The reign of Heraclius, from 610 to 641, saw the empire fight a long war against the Sasanian Persian Empire, which ended in Byzantine victory in 628. Shortly afterwards, however, the empire lost Syria, Palestine, and Egypt to the rapidly expanding Rashidun Caliphate; the decisive Battle of the Yarmuk was fought in 636. Heraclius is also credited with making Greek the official language of the empire, replacing Latin. During the 7th and 8th centuries, Constantinople withstood two major Arab sieges, in 674–678 and 717–718. A key weapon in these defences was Greek fire, an incendiary liquid that could burn even on water, whose exact composition remains unknown.",
+    "L009": "The 8th and 9th centuries were marked by the Byzantine Iconoclasm, a dispute over the use of religious images, or icons. Emperor Leo III is traditionally said to have begun the first period of iconoclasm in 726. The Second Council of Nicaea in 787 restored the veneration of icons, but a second period of iconoclasm began in 814 and ended only in 843, an event still celebrated in the Eastern Orthodox Church as the \"Triumph of Orthodoxy\"."
+  }
+}

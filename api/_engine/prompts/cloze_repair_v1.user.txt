@@ -1,0 +1,4 @@
+PROMPT_VERSION: cloze_repair_v1
+<<<REJECTED CARDS
+{rejected_json}
+REJECTED CARDS>>>
