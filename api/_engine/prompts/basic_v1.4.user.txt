@@ -1,4 +1,4 @@
-PROMPT_VERSION: basic_v1.3
+PROMPT_VERSION: basic_v1.4
 NOTE_TYPE: Basic
 DOCUMENT: {document_title}
 CHUNK: {chunk_index} of {chunk_count}

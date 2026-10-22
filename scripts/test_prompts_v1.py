@@ -276,11 +276,10 @@ def main():
     expect(p._orphan("She founded the abbey in 910.") and not p._orphan("The abbey that she founded was rebuilt."), "initial pronoun orphan")
     expect(p.cue_grounded("In the short run, what is the output level?", ["L001"],
                           {"L001": ("L001", "", "- In SR, output lvl is fixed.")}, ""), "initials and prefixes ground a cue")
-    expect(p._blank_problem("In this market the number of sellers is ", "few", ".", "") is None, "quantifier predicate value is allowed")
     expect(p._blank_problem("Some ", "few", " sellers remain.", "") == ("weak_target", "blank is a determiner, vague adjective, or empty verb"), "bare quantifier blank")
     sec = p.second_card_lines([("L001", "", "- enzyme kinase X phosphorylates Y -> faster signal relay downstream")],
                               [{"type": "cloze", "cloze": "faster signal relay", "source_lines": ["L001"]}])
-    expect(sec == [("L001", "faster signal relay")], "arrow line with one card gets a second-card slot")
+    expect(sec == [("L001", "faster signal relay", "enzyme kinase X phosphorylates Y")], "arrow line with one card gets a second-card slot")
 
     print("prompts v1 tests passed")
 

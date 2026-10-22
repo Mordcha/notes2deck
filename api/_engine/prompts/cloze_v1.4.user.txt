@@ -1,4 +1,4 @@
-PROMPT_VERSION: cloze_v1.3
+PROMPT_VERSION: cloze_v1.4
 NOTE_TYPE: Cloze
 DOCUMENT: {document_title}
 CHUNK: {chunk_index} of {chunk_count}

@@ -8,19 +8,19 @@
     "max_tokens": 8000
   },
   "versions": {
-    "basic": "basic_v1.3",
-    "cloze": "cloze_v1.3",
-    "basic_repair": "basic_repair_v1.3",
-    "cloze_repair": "cloze_repair_v1.3",
-    "basic_cover": "basic_cover_v1.3",
-    "cloze_cover": "cloze_cover_v1.3"
+    "basic": "basic_v1.4",
+    "cloze": "cloze_v1.4",
+    "basic_repair": "basic_repair_v1.4",
+    "cloze_repair": "cloze_repair_v1.4",
+    "basic_cover": "basic_cover_v1.4",
+    "cloze_cover": "cloze_cover_v1.4"
   },
   "prompts": {
-    "basic_v1.3": "264c32799ed6a599a5f90d7f0de5d0496ef73e7795f969ed554be8d3d88bdffd",
-    "basic_repair_v1.3": "ab43716634e8b05da573dd15db51b3f923335b8d5e1b10afb7794c34e9992026",
-    "basic_cover_v1.3": "8a8f1381a05297de810843272a1d853ef2b0326e68c2441dbec8141bb01e612b",
-    "cloze_v1.3": "9d07ba58edee1ae662944c76b8f786112469fa6bb167eb97f1e7c213350ca21c",
-    "cloze_repair_v1.3": "86558add7a974e477e09824f1baccedfe38df8f514ceb89f7add1a2bf0189f73",
-    "cloze_cover_v1.3": "878dbd95ce0644287b2bf3b02b1e6a8bfb6cbcd1d15058b1ec08585ea3eb7990"
+    "basic_v1.4": "eaeb310b620514f840dcd4546c326a590c112020f4e603c20a03de87973f2b23",
+    "basic_repair_v1.4": "35f19c4f29ba2d4cd42d70ab9b28d158833e6736f3ceb633ff8b93644eba6d7a",
+    "basic_cover_v1.4": "62fb55277a6cd6beea65f95939816cb20f09467a646803702a8363fc4840bb72",
+    "cloze_v1.4": "73d64ecdaac9ce3c86fe6d47ce57ccf6d00578c64ff4b4c144ffa31425af5f88",
+    "cloze_repair_v1.4": "9f3ee3745b189b6aa79593162e315aac8cfa91e9174114193e6c71da174e8fc3",
+    "cloze_cover_v1.4": "67946668dffa5a52197fc2a8a423891a16d77870fdda5927b44e240703fd6f75"
   }
 }

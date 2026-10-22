@@ -638,7 +638,8 @@ def validate_card(card, by_id, breadcrumb, skipped):
             return "logistics", "cites a logistics, TODO, or crossed-out line"
         # A "no fact" / "duplicate" skip on a line the model also carded is a contradiction; the card wins
         # if it passes every other rule (cover every fact line). Hard skips still block.
-        if reason and reason not in ("heading", "no_fact", "duplicate_of_other_line") and not _is_context_line(i, by_id, skips):
+        soft = reason in ("no_fact", "duplicate_of_other_line") and word_count(text) >= 4
+        if reason and reason != "heading" and not soft and not _is_context_line(i, by_id, skips):
             return "skipped_but_carded", "cites a line the model skipped"
     if not fact_ids:
         return "logistics", "no fact line cited"
@@ -698,6 +699,8 @@ def validate_card(card, by_id, breadcrumb, skipped):
             return "multi_item", "answer holds more than one item"
         if not (1 <= len(items) <= 3 and all(word_count(i) <= 3 for i in items)):
             return "multi_item", "set answer is too long"
+        if (kind == "cloze" and len(items) >= 3) or re.search(r"\s\+\s", answer):
+            return "multi_item", "a listed series or 'A + B' answer is several facts"
         if any(re.search(r"ly$", i.split()[0]) for i in items if i.split()) and len(items) > 1:
             return "multi_item", "two qualities in one answer are two facts"
     elif len(_multi_items(answer)) > 1 or _slash_list(answer) or ";" in answer or re.search(r"\s\+\s", answer):
@@ -821,7 +824,11 @@ def second_card_lines(chunk, good):
         mine = [c for c in good if _primary(c) == lid]
         if len(mine) != 1: continue
         ans = mine[0]["cloze"] if mine[0]["type"] == "cloze" else mine[0]["back"]
-        out.append((lid, ans))
+        hidden = {stem(w) for w in content_words(ans)}
+        # The side of the arrow that holds fewer of the hidden answer's words is the untested one.
+        side = min(parts, key=lambda p: sum(stem(w) in hidden for w in content_words(p)))
+        if hidden and all(stem(w) in hidden for w in content_words(side)): continue
+        out.append((lid, ans, side.strip(" -*•")))
     return out
 
 
@@ -860,13 +867,14 @@ def _run_chunk(pack, kind, crumb, chunk, chunk_index, chunk_count, title, focus,
     if (targets or second) and pack.get("cover_user"):
         stats["cover_calls"] += 1
         stats["second_lines"] = stats.get("second_lines", 0) + len(second)
-        second_txt = "; ".join(f'{lid} (already hides "{_safe(ans, "", 60)}")' for lid, ans in second) or "none"
+        second_txt = "; ".join(f'{lid}: {"hide" if kind == "cloze" else "ask for"} a key term inside "{_safe(side, "", 120)}", not "{_safe(ans, "", 60)}"'
+                               for lid, ans, side in second) or "none"
         cuser = fill_template(pack["cover_user"], document_title=title, heading_breadcrumb_or_none=_safe(crumb, "none", 400),
-                              target_lines=", ".join(targets) or "none", second_lines_or_none=second_txt, numbered_lines=numbered)
+                              target_lines=", ".join(sorted(set(targets) | {lid for lid, _, _ in second}, key=lambda i: int(i[1:]))), second_lines_or_none=second_txt, numbered_lines=numbered)
         ccards, cskipped, _ = _call(pack, kind, "cover", cuser, chunk_index, transport, stats)
         prefix = "C" if kind == "cloze" else "B"
         tset, fresh = set(targets), []
-        sset = {lid for lid, _ in second}
+        sset = {lid for lid, _, _ in second}
         for k, c in enumerate(ccards):
             if not set(c["source_lines"]) & (tset | sset):
                 stats["dropped"]["cover_off_target"] = stats["dropped"].get("cover_off_target", 0) + 1
@@ -1131,8 +1139,7 @@ def _blank_problem(before, answer, after, sentence, quote=""):
     if toks[-1] in FRAG_END or toks[0] in FRAG_START:
         return "fragment", "blank starts or ends with a connector word"
     core = [t for t in toks if t not in ("a", "an", "the") and t not in QUANT]
-    predicate = bool(re.search(r"(?:\b(?:is|are|was|were)|[=:])\s*$", before)) and not re.search(r"[a-z0-9]", norm_text(after))
-    if len(toks) == 1 and toks[0] in WEAK_SINGLE and not (predicate and toks[0] in QUANT | {"few"}):
+    if len(toks) == 1 and toks[0] in WEAK_SINGLE:
         return "weak_target", "blank is a determiner, vague adjective, or empty verb"
     if core and all(t in GENERIC_HEAD or t in ankigen.STOP for t in core):
         return "weak_target", "blank is a generic category word"
