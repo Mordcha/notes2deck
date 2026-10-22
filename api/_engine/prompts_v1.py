@@ -32,7 +32,7 @@ VERBS = {"is", "are", "was", "were", "be", "been", "being", "include", "includes
 YES_START = re.compile(r"(?i)^(is|are|do|does|did|can|could|was|were|has|have|will|should)\b|^true or false\b")
 LOGISTICS_RE = re.compile(r"(?i)(\b(TODO|exam on|exam tip|memorize|WRONG|office hours|lecture \d+|more next week)\b|~~.+~~)")
 # A tilde glued to a number (~7, ~10^8) is the source's approximation mark, not the shorthand for "about".
-SHORTHAND_RE = re.compile(r"->|→|\bw/(?![A-Za-z])|\baa'?s\b|\bthru\b|\bbtwn\b|\bbc\b|\bconc\b|~(?!\d)", re.I)
+SHORTHAND_RE = re.compile(r"->|→|\bw/o\b|\bw/(?![A-Za-z])|\baa'?s\b|\bthru\b|\bbtwn\b|\bbc\b|\bconc\b|~(?!\d)", re.I)
 BARE_UNIT = re.compile(r"(?i)^(nm|mv|mm|kg|g|mg|ml|percent|%|ions sec|per second|ions/sec)$")
 LINE_ID = re.compile(r"^L[0-9]{3,5}$")
 _SHORT = [
@@ -417,10 +417,11 @@ def parse_response(data, kind, repair, allowed_ids, stats=None):
             if len(after) > 180: after = trim_after(after); _bump(stats, "trim_after")
             quote = quote.strip()
             if len(quote) > 400: quote = trim_quote(quote, cloze); _bump(stats, "trim_quote")
-            cloze = cloze.strip()
+            cloze = expand_safe_shorthand(cloze.strip())
+            before, after = expand_safe_shorthand(before), expand_safe_shorthand(after)
             # Safe mechanical fixes: the word boundary around the blank, a leading capital, the final period.
-            if before and before[-1].isalnum() and cloze[:1].isalnum(): before += " "; _bump(stats, "boundary")
-            if after and after[0].isalnum() and cloze[-1:].isalnum(): after = " " + after; _bump(stats, "boundary")
+            if before and before[-1].isalnum() and cloze[:1] and cloze[0] not in ".,;:!?)]}'\"’-/": before += " "; _bump(stats, "boundary")
+            if after and after[0].isalnum() and cloze[-1:] and cloze[-1] not in "([{'\"‘-/$": after = " " + after; _bump(stats, "boundary")
             if before and before[0].islower(): before = before[0].upper() + before[1:]; _bump(stats, "capital")
             if not before and cloze[:1].islower() and not re.match(r"^[a-z]+[A-Z0-9+]", cloze): cloze = cloze[0].upper() + cloze[1:]; _bump(stats, "capital")
             if not (before + cloze + after).rstrip().endswith((".", "!", "?")):
@@ -432,7 +433,8 @@ def parse_response(data, kind, repair, allowed_ids, stats=None):
             if not isinstance(front, str) or not isinstance(back, str) or not front.strip() or not back.strip():
                 _drop(stats, "schema_card"); continue
             if rev is not None and not isinstance(rev, str): rev = None
-            front = front.strip()
+            front = expand_safe_shorthand(front.strip())
+            back = expand_safe_shorthand(back)
             if front[:1].islower(): front = front[0].upper() + front[1:]; _bump(stats, "capital")
             if not front.endswith("?") and re.match(r"(?i)^(what|which|who|whom|whose|when|where|why|how|in|on|at|for|by|under|during|after|before|according)\b", front):
                 front = front.rstrip(".") + "?"; _bump(stats, "question_mark")
@@ -664,7 +666,7 @@ def validate_card(card, by_id, breadcrumb, skipped):
     cap = _answer_cap(kind, answer, ak)
     if kind == "cloze":
         wc, aw = word_count(sentence), word_count(answer)
-        if not (6 <= wc <= 25) or not (1 <= aw <= cap):
+        if not (4 <= wc <= 28) or not (1 <= aw <= cap):
             return "length", f"sentence {wc} words, cloze {aw} words"
     else:
         fw, bw = word_count(card.get("front")), word_count(answer)
@@ -812,11 +814,12 @@ def _run_chunk(pack, kind, crumb, chunk, chunk_index, chunk_count, title, focus,
     _mark_conflicts(kind, good, repair, stats)
     good += _repair(pack, kind, repair, by_id, crumb, skipped, chunk_index, transport, stats)
     good = _drop_ambiguous(good, stats)
+    good = _drop_contained(kind, good, stats)
     # Coverage: fact lines that no surviving card cites and that were not skipped as heading / logistics / chrome.
     cited = set()
     for c in good: cited.update(c["source_lines"])
     targets = [lid for lid, _, text in chunk if lid not in cited and is_fact_bearing(text) and not is_logistics(text)
-               and skipped.get(lid) not in HARD_SKIPS]
+               and (skipped.get(lid) not in HARD_SKIPS or (skipped.get(lid) == "heading" and not is_heading(text)))]
     if targets and pack.get("cover_user"):
         stats["cover_calls"] += 1
         cuser = fill_template(pack["cover_user"], document_title=title, heading_breadcrumb_or_none=_safe(crumb, "none", 400),
@@ -846,6 +849,7 @@ def _run_chunk(pack, kind, crumb, chunk, chunk_index, chunk_count, title, focus,
         good += cgood
         good += _repair(pack, kind, crepair, by_id, crumb, skipped, chunk_index, transport, stats)
         good = _drop_ambiguous(good, stats)
+        good = _drop_contained(kind, good, stats)
     for c in good:
         hit = validate_card(c, by_id, crumb, skipped)
         if hit and hit[0] in ("bad_citation", "answer_not_in_quote"):
@@ -918,6 +922,18 @@ def _drop(stats, key, n=1):
     if stats is None: return
     d = stats.setdefault("dropped", {})
     d[key] = d.get(key, 0) + n
+
+
+_SAFE_SHORT = [(re.compile(r"\bw/o\b", re.I), "without"), (re.compile(r"\bw/(?=\s)", re.I), "with"),
+               (re.compile(r"\bbtwn\b", re.I), "between"), (re.compile(r"\bthru\b", re.I), "through"),
+               (re.compile(r"\bb/c\b", re.I), "because")]
+
+
+def expand_safe_shorthand(s):
+    """Expand note shorthand that has exactly one meaning. Arrows and symbols are left to the model."""
+    for pat, rep in _SAFE_SHORT:
+        s = pat.sub(rep, s)
+    return s
 
 
 def trim_before(s, cap=180):
@@ -1083,8 +1099,6 @@ def _blank_problem(before, answer, after, sentence, quote=""):
         a0, a1 = len(before), len(before) + len(answer)
         if m.start() < a1 and m.end() > a0 - 1:
             return "weak_target", "blank is part of a figure of speech"
-        if norm_text(answer) in norm_text(sentence[m.end():m.end() + 40]):
-            return "weak_target", "blank completes a figure of speech"
     return None
 
 
@@ -1159,6 +1173,21 @@ def _validate_into(cards, by_id, crumb, skipped, stats, good, repair, count=True
         repair.append(c)
 
 
+def contained_answers(pool):
+    """Cloze cards whose short answer is also part of another card's answer on a different line:
+    the blank then fits both sentences."""
+    out = []
+    for i, c in enumerate(pool):
+        a = answer_key(c)
+        if not a or len(a.split()) > 2: continue
+        pat = re.compile(r"(?<![a-z0-9])" + re.escape(a) + r"(?![a-z0-9])")
+        for j, d in enumerate(pool):
+            if j != i and _primary(d) != _primary(c) and answer_key(d) != a and pat.search(answer_key(d)):
+                out.append(i)
+                break
+    return out
+
+
 def _mark_conflicts(kind, good, repair, stats):
     """Identical cues with different answers (V13), and for Cloze the same hidden answer on two
     different lines: the blank then fits both sentences, so both go to repair."""
@@ -1166,23 +1195,9 @@ def _mark_conflicts(kind, good, repair, stats):
     flagged = set(ambiguous_indexes(pool))
     reason = {i: ("ambiguous_cue", "siblings share a cue and differ in the answer") for i in flagged}
     if kind == "cloze":
-        by_ans = {}
-        for i, c in enumerate(pool):
-            by_ans.setdefault(answer_key(c), []).append(i)
-        for ans, ix in by_ans.items():
-            if ans and len(ix) >= 2 and len({_primary(pool[i]) for i in ix}) >= 2:
-                for i in ix:
-                    if i not in reason:
-                        reason[i] = ("shared_answer", "the same hidden answer also completes another card's sentence")
-        # A short answer that is also part of another card's answer on a different line fits both blanks.
-        for i, c in enumerate(pool):
-            a = answer_key(c)
-            if not a or len(a.split()) > 2 or i in reason: continue
-            pat = re.compile(r"(?<![a-z0-9])" + re.escape(a) + r"(?![a-z0-9])")
-            for j, d in enumerate(pool):
-                if j != i and _primary(d) != _primary(c) and answer_key(d) != a and pat.search(answer_key(d)):
-                    reason[i] = ("shared_answer", "this answer is also part of another card's answer")
-                    break
+        for i in contained_answers(pool):
+            if i not in reason:
+                reason[i] = ("shared_answer", "this answer is also part of another card's answer")
     for i, (code, detail) in reason.items():
         c = pool[i]
         if c in good:
@@ -1194,18 +1209,27 @@ def _mark_conflicts(kind, good, repair, stats):
 
 
 def finalize_cards(raw, lines, kind, stats):
-    """Deterministic post-processing: V14 dedupe, one card per hidden answer per document,
+    """Deterministic post-processing: V14 dedupe, one card per answer per fact (same line or overlapping cue),
     the fixed per-line budget, then source-line order."""
     kept, removed = dedupe_cards(raw)
     stats["dropped"]["duplicate"] = stats["dropped"].get("duplicate", 0) + len(removed)
     kept.sort(key=_sort_key)
-    seen, out = set(), []
+    seen, out = {}, []
     for c in kept:
         a = answer_key(c)
-        if a and a in seen:
+        sig = set(content_words(cue_key(c)))
+        twin = False
+        for other in seen.get(a, []) if a else []:
+            osig = set(content_words(cue_key(other)))
+            jac = len(sig & osig) / len(sig | osig) if (sig | osig) else 1.0
+            if _primary(other) == _primary(c) or jac >= 0.4:
+                twin = True
+                break
+        if twin:
             stats["dropped"]["same_answer"] = stats["dropped"].get("same_answer", 0) + 1
             continue
-        seen.add(a); out.append(c)
+        seen.setdefault(a, []).append(c)
+        out.append(c)
     text_of = {lid: t for lid, _, t in lines}
     used, final = {}, []
     for c in out:
@@ -1260,6 +1284,14 @@ def _repair(pack, kind, repair, by_id, crumb, skipped, chunk_index, transport, s
         c["_repaired"] = True
         out.append(c)
     return out
+
+
+def _drop_contained(kind, good, stats):
+    if kind != "cloze": return good
+    bad = set(contained_answers(good))
+    if not bad: return good
+    stats["dropped"]["shared_answer"] = stats["dropped"].get("shared_answer", 0) + len(bad)
+    return [c for i, c in enumerate(good) if i not in bad]
 
 
 def _drop_ambiguous(good, stats):
