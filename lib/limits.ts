@@ -11,6 +11,13 @@ export async function allow(id: string, limit: number, windowSec: number, atMs =
 const rlKey = (id: string, windowSec: number, atMs: number) =>
   `rl:${id}:${windowSec}:${Math.floor(atMs / 1000 / windowSec)}`;
 
+// Read the current window without charging it. Sign-in peeks here, then `allow` runs once
+// inside the Auth.js callback so the form and POST /api/auth/signin/resend share one count.
+export async function underLimit(id: string, limit: number, windowSec: number, atMs = Date.now()) {
+  const used = Number((await store.get(rlKey(id, windowSec, atMs))) ?? 0);
+  return used < limit;
+}
+
 // Give back one charge from the bucket that was incremented at atMs. Never creates a negative key.
 export async function refundCharge(id: string, windowSec: number, atMs: number) {
   const key = rlKey(id, windowSec, atMs);

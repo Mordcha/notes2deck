@@ -1,12 +1,49 @@
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import Script from "next/script";
 import { signIn } from "@/auth";
+import { clientIp } from "@/lib/ip";
+import { signInWithinLimit } from "@/lib/signin-limit";
+import { verifyTurnstile } from "@/lib/turnstile";
+
 export const metadata = { title: "Sign in", description: "Email yourself a one-time link to sign in to Notes2Deck. No password.", alternates: { canonical: "/signin" }, robots: { index: false } };
-export default async function SignIn({ searchParams }: { searchParams: Promise<{ sent?: string; next?: string }> }) {
+
+function safeNext(n?: string) {
+  if (!n || !n.startsWith("/") || n.startsWith("//") || n.includes("\\")) return "";
+  return n;
+}
+function isNextRedirect(e: unknown) {
+  return typeof e === "object" && e !== null && "digest" in e && String((e as { digest?: string }).digest).startsWith("NEXT_REDIRECT");
+}
+
+export default async function SignIn({ searchParams }: { searchParams: Promise<{ sent?: string; next?: string; error?: string }> }) {
   const sp = await searchParams;
+  const next = safeNext(sp.next);
+  const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
   return <main><section style={{ maxWidth: 420 }}><h1>Sign in</h1>
     {sp.sent ? <p className="notice">Check your email for a sign-in link.</p> :
-    <form action={async (f: FormData) => { "use server"; await signIn("resend", { email: String(f.get("email")), redirectTo: sp.next || "/account" }); }}>
+    <form action={async (f: FormData) => {
+      "use server";
+      const email = String(f.get("email") || "");
+      const ip = clientIp(await headers());
+      const fail = (code: string) => redirect(`/signin?error=${code}${next ? `&next=${encodeURIComponent(next)}` : ""}`);
+      if (!(await verifyTurnstile(String(f.get("cf-turnstile-response") || "") || undefined, ip))) fail("bot");
+      if (!(await signInWithinLimit(email, ip))) fail("rate");
+      try { await signIn("resend", { email, redirectTo: next || "/account" }); }
+      catch (e) {
+        if (isNextRedirect(e)) throw e;
+        const m = e instanceof Error ? e.message : "";
+        fail(/too many|accessdenied/i.test(m) ? "rate" : "send");
+      }
+    }}>
       <p className="muted">We'll email you a one-time sign-in link. No password.</p>
-      <input name="email" type="email" required placeholder="you@example.com" className="input" />
+      {sp.error === "rate" && <p className="error">Too many sign-in emails. Try again later.</p>}
+      {sp.error === "bot" && <p className="error">Please complete the bot check and try again.</p>}
+      {sp.error === "send" && <p className="error">Could not send the sign-in email. Try again in a minute.</p>}
+      <input name="email" type="email" required placeholder="you@example.com" className="input" autoComplete="email" />
+      {siteKey && <div className="cf-turnstile" data-sitekey={siteKey} style={{ marginTop: 12 }} />}
       <button className="btn" type="submit" style={{ marginTop: 12 }}>Email me a link</button>
-    </form>}</section></main>;
+    </form>}
+    {siteKey && !sp.sent && <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer />}
+    </section></main>;
 }

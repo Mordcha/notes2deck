@@ -2,17 +2,20 @@
 // Without AUTH_RESEND_KEY in non-production, the magic link is printed to the server console instead of emailed.
 import NextAuth from "next-auth";
 import Resend from "next-auth/providers/resend";
+import { headers } from "next/headers";
 import { StoreAdapter } from "@/lib/authAdapter";
 import { allow } from "@/lib/limits";
 import { clientIp } from "@/lib/ip";
 import { log } from "@/lib/log";
+import { mailFrom, pinProductionAuthUrl, verificationBody } from "@/lib/auth-mail";
+import { SIGNIN_EMAIL_LIMIT, SIGNIN_IP_LIMIT, SIGNIN_WINDOW_SEC, signInAddress } from "@/lib/signin-limit";
+
+pinProductionAuthUrl();
 
 const devLog = !process.env.AUTH_RESEND_KEY && process.env.VERCEL_ENV !== "production";
 const secure = !!process.env.VERCEL;
 const cookieOptions = { httpOnly: true, sameSite: "lax" as const, path: "/", secure };
-const resendFrom = process.env.AUTH_EMAIL_FROM || "Notes2Deck <login@notes2deck.example>";
 const resendKey = process.env.AUTH_RESEND_KEY || "unset";
-const sendMail = Resend({ apiKey: resendKey, from: resendFrom, maxAge: 60 * 60 }).sendVerificationRequest;
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: StoreAdapter(),
@@ -29,23 +32,39 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     nonce: { options: cookieOptions },
   },
   pages: { signIn: "/signin", verifyRequest: "/signin?sent=1" },
+  callbacks: {
+    // Runs before a verification token is stored, for the form and for POST /api/auth/signin/resend.
+    // Clicking the link is a separate call and is not counted.
+    async signIn({ user, email }) {
+      if (!email?.verificationRequest) return true;
+      const addr = signInAddress(user.email || "");
+      const ip = clientIp(await headers());
+      if (!(await allow(`signin:ip:${ip}`, SIGNIN_IP_LIMIT, SIGNIN_WINDOW_SEC))) return false;
+      if (!(await allow(`signin:em:${addr}`, SIGNIN_EMAIL_LIMIT, SIGNIN_WINDOW_SEC))) return false;
+      return true;
+    },
+  },
   providers: [Resend({
     apiKey: resendKey,
-    from: resendFrom,
+    from: process.env.AUTH_EMAIL_FROM || "Notes2Deck <login@notes2deck.example>",
     maxAge: 60 * 60,
     sendVerificationRequest: async (params) => {
-      const email = params.identifier.toLowerCase();
-      const headers = params.request instanceof Request ? params.request.headers : new Headers();
-      const ip = clientIp(headers);
-      // Shared by the sign-in form and POST /api/auth/signin/resend.
-      if (!(await allow(`signin:ip:${ip}`, 5, 3600)) || !(await allow(`signin:em:${email}`, 3, 3600))) {
-        throw new Error("Too many sign-in emails. Try again later.");
-      }
-      if (devLog) { console.log(`[dev magic link] ${email}: ${params.url}`); return; }
-      try { await sendMail(params); }
-      catch (e) {
-        const detail = e instanceof Error ? e.message.slice(0, 300) : "";
-        log.error("resend_failed", new Error("resend"), { detail });
+      if (devLog) { console.log(`[dev magic link] ${params.identifier}: ${params.url}`); return; }
+      try {
+        const body = verificationBody({ identifier: params.identifier, url: params.url, theme: params.theme, from: mailFrom() });
+        const res = await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${params.provider.apiKey}`, "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        if (!res.ok) throw new Error("Could not send the sign-in email.");
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : "";
+        if (msg.startsWith("AUTH_EMAIL_FROM")) {
+          log.error("auth_from_invalid", new Error("AUTH_EMAIL_FROM must be a notes2deck.com address"));
+          throw e;
+        }
+        log.error("resend_failed", new Error("resend"), { status: msg === "Could not send the sign-in email." ? "http" : "error" });
         throw new Error("Could not send the sign-in email.");
       }
     },

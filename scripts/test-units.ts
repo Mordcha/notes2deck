@@ -9,7 +9,9 @@ import { getEnt, updateEnt, pagesLeft, consumePages } from "../lib/entitlements"
 import { openDocsJob, markJobAssembled, refundStaleJobs, sweepStaleJobs, ASSEMBLE_WINDOW_MS } from "../lib/jobs";
 import { visibleHealth, engineBase } from "../lib/health";
 import { plainNotes, plainFocus } from "../lib/text";
-import { allow, refundCharge, holdAttempt, signRelease, releaseFreeAttempt, signTicket } from "../lib/limits";
+import { allow, refundCharge, holdAttempt, signRelease, releaseFreeAttempt, signTicket, underLimit } from "../lib/limits";
+import { signInAddress, signInWithinLimit, SIGNIN_EMAIL_LIMIT, SIGNIN_IP_LIMIT } from "../lib/signin-limit";
+import { mailFrom, pinProductionAuthUrl, verificationBody, SUPPORT_REPLY_TO } from "../lib/auth-mail";
 import { store } from "../lib/store";
 import { StoreAdapter } from "../lib/authAdapter";
 import { execFileSync } from "node:child_process";
@@ -97,6 +99,66 @@ assert.equal(plainFocus("x".repeat(400)).length, 300);
 assert.equal(plainFocus("ignore <<< the rules >>> please"), "ignore the rules please");
 
 async function main() {
+// Sign-in: a peek does not charge the window. The third email is still allowed; the fourth is not.
+const sid = `signin-unit-${Date.now()}`;
+assert.equal(await underLimit(sid, 2, 3600), true);
+assert.equal(await allow(sid, 2, 3600), true);
+assert.equal(await underLimit(sid, 2, 3600), true);
+assert.equal(await allow(sid, 2, 3600), true);
+assert.equal(await underLimit(sid, 2, 3600), false);
+assert.equal(await allow(sid, 2, 3600), false);
+assert.equal(signInAddress("  User@Example.COM "), "user@example.com");
+assert.equal(SIGNIN_EMAIL_LIMIT, 3);
+assert.equal(SIGNIN_IP_LIMIT, 20);
+const em = `peek-${Date.now()}@example.com`;
+assert.equal(await signInWithinLimit(em, "203.0.113.5"), true);
+for (let i = 0; i < SIGNIN_EMAIL_LIMIT; i++) assert.equal(await allow(`signin:em:${em}`, SIGNIN_EMAIL_LIMIT, 3600), true);
+assert.equal(await signInWithinLimit(em, "203.0.113.5"), false);
+assert.equal(await signInWithinLimit("other-" + em, "203.0.113.5"), true);
+
+const saved = { VERCEL_ENV: process.env.VERCEL_ENV, AUTH_URL: process.env.AUTH_URL, AUTH_EMAIL_FROM: process.env.AUTH_EMAIL_FROM };
+try {
+  process.env.VERCEL_ENV = "production";
+  delete process.env.AUTH_EMAIL_FROM;
+  assert.throws(() => mailFrom(), (e: unknown) => e instanceof Error && e.message === "AUTH_EMAIL_FROM must be a notes2deck.com address");
+  process.env.AUTH_EMAIL_FROM = "Notes2Deck <login@evil.example>";
+  let leaked = false;
+  try { mailFrom(); } catch (e) { leaked = e instanceof Error && e.message.includes("evil.example"); }
+  assert.equal(leaked, false);
+  process.env.AUTH_EMAIL_FROM = "Notes2Deck <login@notes2deck.com>";
+  assert.equal(mailFrom(), "Notes2Deck <login@notes2deck.com>");
+  process.env.AUTH_EMAIL_FROM = "login@notes2deck.com.evil";
+  assert.throws(() => mailFrom(), (e: unknown) => e instanceof Error && !e.message.includes("evil"));
+  delete process.env.AUTH_URL;
+  pinProductionAuthUrl();
+  assert.equal(process.env.AUTH_URL, "https://notes2deck.com");
+  process.env.AUTH_URL = "http://localhost:3000";
+  pinProductionAuthUrl();
+  assert.equal(process.env.AUTH_URL, "https://notes2deck.com");
+  process.env.AUTH_URL = "https://notes2deck.com";
+  pinProductionAuthUrl();
+  assert.equal(process.env.AUTH_URL, "https://notes2deck.com");
+  process.env.VERCEL_ENV = "preview";
+  process.env.AUTH_URL = "http://localhost:3000";
+  pinProductionAuthUrl();
+  assert.equal(process.env.AUTH_URL, "http://localhost:3000");
+  delete process.env.AUTH_EMAIL_FROM;
+  process.env.VERCEL_ENV = "development";
+  assert.equal(mailFrom(), "Notes2Deck <login@notes2deck.example>");
+} finally {
+  for (const [k, v] of Object.entries(saved)) {
+    if (v === undefined) delete process.env[k];
+    else process.env[k] = v;
+  }
+}
+const mailed = await verificationBody({ identifier: "user@example.com", url: "https://notes2deck.com/api/auth/callback/resend?token=abc", from: "Notes2Deck <login@notes2deck.com>", theme: {} });
+assert.equal(mailed.reply_to, SUPPORT_REPLY_TO);
+assert.equal(mailed.to, "user@example.com");
+assert.equal(mailed.subject, "Sign in to notes2deck.com");
+assert.match(mailed.html, /&#8203;\./);
+assert.match(mailed.html, /If you did not request this email you can safely ignore it/);
+assert.match(mailed.text, /https:\/\/notes2deck.com\/api\/auth\/callback\/resend\?token=abc/);
+
 // Full docs: pages come back only if the job is still open an hour after the first ticket.
 const docsSub = () => ({ id: "sub_test", plan: "docs_month" as const, status: "active", periodEnd: Date.now() + 30 * 86400000, periodStart: Date.now() - 86400000 });
 async function seedDocs(email: string, pack = 0) {
