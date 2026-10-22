@@ -9,7 +9,7 @@ main{max-width:1040px;margin:0 auto;padding:0 24px}section{padding:48px 0}h1{fon
 .small{font-size:14px;color:#64748b}.muted{color:#64748b}.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;padding:0;list-style:none;counter-reset:s}
 .steps li{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:20px;counter-increment:s}.steps li:before{content:counter(s);display:inline-block;width:28px;height:28px;border-radius:50%;background:#eef2ff;color:#4f46e5;text-align:center;font-weight:700;margin-right:8px}
 .steps b{font-size:18px}.steps span{display:block;margin-top:8px;color:#475569}
-.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}.card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:18px}.q{font-size:17px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:18px}.q{font-size:17px}
 mark{background:#e0e7ff;color:#3730a3;padding:1px 6px;border-radius:4px;font-weight:600}.src{margin-top:10px;font-size:13px;color:#64748b;border-left:3px solid #c7d2fe;padding-left:8px}
 .pricing{display:grid;grid-template-columns:1fr 1fr;gap:20px}.plan{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:28px}.plan h3{margin:0}.price{font-size:40px;font-weight:800}.price small{font-size:16px;color:#64748b;font-weight:400}
 details{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:14px 18px;margin-bottom:10px}summary{font-weight:600;cursor:pointer}
@@ -43,7 +43,7 @@ footer{text-align:center;padding:32px;color:#94a3b8;font-size:14px}textarea{widt
   footer{padding:24px 16px 32px}
 }
 html,body{max-width:100%;overflow-x:clip}
-.prose,.card,.src,.q,p,li,h1,h2,td{overflow-wrap:break-word}
+.prose,.card,.src,.q,p,li,h1,h2,h3,td{overflow-wrap:break-word}
 .prose img,.prose svg,.prose table{max-width:100%}
 .input{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;font-size:16px}
 .spinner{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px}
@@ -61,5 +61,24 @@ footer .logo{display:inline-flex;margin-bottom:12px;color:#0f172a}
 }
 .to-top{position:fixed;right:16px;bottom:16px;z-index:20;min-width:44px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid #c7d2fe;background:#fff;color:#4f46e5;font:700 14px system-ui,sans-serif;box-shadow:0 4px 16px rgba(15,23,42,.12);cursor:pointer}
 @media(max-width:720px){.to-top{right:12px;bottom:max(12px,env(safe-area-inset-bottom))}footer{padding-bottom:88px}}
-.guides{columns:2;padding-left:18px}.guides li{margin:6px 0}@media(max-width:720px){.guides{columns:1}}
+.guide-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.guide-card{display:flex;flex-direction:column;align-items:flex-start;gap:8px;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:20px;text-decoration:none;color:#0f172a;min-width:0}
+.guide-card h2,.guide-card h3{margin:0;font-size:18px;line-height:1.3;color:#0f172a}
+.guide-card p{margin:0;color:#475569}
+.guide-card .small{margin-top:auto}
+.guide-card:hover{border-color:#a5b4fc}
+.guide-card:focus-visible{outline:2px solid #4f46e5;outline-offset:3px}
+.guide-icon{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:10px;background:#eef2ff;color:#4f46e5;flex:none}
+.guide-steps{list-style:none;padding:0;margin:0;counter-reset:g}
+.guide-steps li{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px 16px 16px 18px;margin:12px 0;counter-increment:g}
+.guide-steps li:before{content:counter(g);display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:#eef2ff;color:#4f46e5;font-weight:700;margin-right:8px}
+.guide-steps b{font-size:17px}.guide-steps span{display:block;margin-top:6px;color:#475569}
+.callout{background:#eef2ff;border:1px solid #c7d2fe;border-left:4px solid #4f46e5;border-radius:12px;padding:14px 16px}
+.snippet{margin:20px 0 8px;padding:0}
+.snippet .imports,.snippet .row{margin-top:8px}
+.related{list-style:none;padding:0}
+.related li{margin:12px 0}
+.related a{font-weight:600}
+.related .small{display:block}
+@media(max-width:720px){.guide-grid{grid-template-columns:1fr}.guide-card{padding:16px}}
 .status td{padding:6px 14px 6px 0}.ok{color:#15803d}.bad{color:#b91c1c}

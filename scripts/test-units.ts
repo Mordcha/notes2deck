@@ -14,6 +14,7 @@ import { missingStripeCustomer, dropStaleBilling } from "../lib/stripe-customer"
 import { turnstileEnabled } from "../lib/turnstile";
 import { claimGrant } from "../lib/grants";
 import { DESCRIPTION, FAQ, NAME, PRICING, TAGLINE } from "../app/site";
+import { GUIDES } from "../app/guides/content";
 import { signInAddress, signInWithinLimit, SIGNIN_EMAIL_LIMIT, SIGNIN_IP_LIMIT } from "../lib/signin-limit";
 import { mailFrom, pinProductionAuthUrl, verificationBody, SUPPORT_REPLY_TO } from "../lib/auth-mail";
 import { store } from "../lib/store";
@@ -151,6 +152,19 @@ assert.doesNotMatch(DESCRIPTION, /\$\d/);
 const publicCopy = [...FAQ.flat(), ...PRICING.flatMap((p) => [p.name, ...p.features])].join("\n");
 assert.match(publicCopy, /Basic/);
 assert.doesNotMatch(publicCopy, /Q\/A|Q&A|question-and-answer|question\/answer/i);
+{
+  const guideCopy = GUIDES.map((g) => [g.title, g.description, g.intro, g.tip, ...g.steps.flatMap((s) => [s.title, s.text]), ...(g.faq ?? []).flat()]).join("\n");
+  assert.equal(new Set(GUIDES.map((g) => g.slug)).size, GUIDES.length);
+  assert.match(guideCopy, /Basic/);
+  assert.match(guideCopy, /Cloze/);
+  assert.doesNotMatch(guideCopy, /Q\/A|Q&A|question-and-answer|question\/answer/i);
+  for (const g of GUIDES) {
+    assert.ok(g.minutes >= 2 && g.minutes <= 8);
+    assert.equal(g.examples.some((e) => e.kind === "basic"), true);
+    assert.equal(g.examples.some((e) => e.kind === "cloze"), true);
+    assert.ok(g.related.every((slug) => GUIDES.some((x) => x.slug === slug && x.slug !== g.slug)));
+  }
+}
 
 // pasted HTML is decoded and stripped before the character count. Comparisons stay literal.
 assert.equal(plainNotes("A&nbsp;<strong>B</strong>"), "A B");

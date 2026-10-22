@@ -2,6 +2,7 @@ import { SITE_URL, NAME, DESCRIPTION, FAQ, PRICING } from "./site";
 import { PLANS } from "@/lib/plans";
 import { ContactLink, LegalLinks } from "./legal";
 import { GUIDES } from "./guides/content";
+import { GuideCard } from "./guides/ui";
 
 const SAMPLES = [
   { text: "Small nonpolar molecules like {{O2}} cross the plasma membrane easily.", source: "selectively permeable: small nonpolar molecules (O2, CO2, N2) cross easily" },
@@ -63,7 +64,10 @@ export default function Home() {
         <p className="small">Need more pages on Full docs? Page packs: 100 pages for $4 or 500 pages for $15, used after your monthly allowance and never expire. Cancel anytime from your account.</p>
       </section>
 
-      <section id="guides"><h2>Guides</h2><ul className="guides">{GUIDES.map((g) => <li key={g.slug}><a href={`/guides/${g.slug}`}>{g.title}</a></li>)}</ul></section>
+      <section id="guides"><h2>Guides</h2>
+        <p className="muted">Short reads on atomic cards, Cloze and Basic, public Notion pages, and lecture notes.</p>
+        <div className="guide-grid">{GUIDES.map((g) => <GuideCard key={g.slug} g={g} heading="h3" />)}</div>
+      </section>
 
       <section id="contact"><h2>Contact</h2>
         <p>Questions about billing, your deck, or the site: email <ContactLink />.</p>
