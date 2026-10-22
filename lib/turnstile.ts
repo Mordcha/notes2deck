@@ -1,7 +1,8 @@
-// Cloudflare Turnstile bot check. OFF unless TURNSTILE_SECRET_KEY (server) and NEXT_PUBLIC_TURNSTILE_SITE_KEY (client)
-// are set. Uses only the public siteverify endpoint; no account is created by this code.
+// Cloudflare Turnstile bot check. OFF unless both TURNSTILE_SECRET_KEY and NEXT_PUBLIC_TURNSTILE_SITE_KEY
+// are set. The site key is inlined at build time, so the widget appears on the next deploy after it is set.
+// Uses only the public siteverify endpoint; no account is created by this code.
 import { log } from "./log";
-export const turnstileEnabled = () => !!process.env.TURNSTILE_SECRET_KEY;
+export const turnstileEnabled = () => !!process.env.TURNSTILE_SECRET_KEY && !!process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 export async function verifyTurnstile(token: string | undefined, ip: string): Promise<boolean> {
   if (!turnstileEnabled()) return true;
   if (!token) return false;

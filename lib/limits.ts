@@ -28,13 +28,30 @@ export async function refundCharge(id: string, windowSec: number, atMs: number) 
 // Global daily xAI spend cap. We RESERVE a conservative estimate before each generation
 // (measured: ~$0.004 per 1,000 chars with grok-4.20 non-reasoning; we reserve 1.5x), so the cap holds even if the
 // engine never reports back. Day = UTC.
-export const DAILY_CAP_USD = Number(process.env.XAI_DAILY_SPEND_CAP_USD || "5");
+function dollars(raw: string | undefined, fallback: string) {
+  const n = Number(raw && raw.trim() ? raw : fallback);
+  return Number.isFinite(n) && n > 0 ? n : Number(fallback);
+}
+export const DAILY_CAP_USD = dollars(process.env.XAI_DAILY_SPEND_CAP_USD, "5");
+// Free and logged-out generations only. Paying plans share the global cap above.
+export const FREE_DAILY_CAP_USD = dollars(process.env.XAI_FREE_DAILY_SPEND_CAP_USD, "1");
 export const estimateCostUsd = (chars: number) => Math.max(0.005, (chars / 1000) * 0.006);
-export async function reserveSpend(usd: number) {
-  const k = `spend:${new Date().toISOString().slice(0, 10)}`;
-  const total = await store.incrbyfloat(k, usd, 2 * 86400);
-  if (total > DAILY_CAP_USD) { await store.incrbyfloat(k, -usd); return false; }
-  return true;
+export type SpendResult = "ok" | "free" | "global";
+export async function reserveSpend(usd: number, free = false): Promise<SpendResult> {
+  const day = new Date().toISOString().slice(0, 10);
+  const ttl = 2 * 86400;
+  const freeKey = `spend:free:${day}`;
+  if (free) {
+    const freeTotal = await store.incrbyfloat(freeKey, usd, ttl);
+    if (freeTotal > FREE_DAILY_CAP_USD) { await store.incrbyfloat(freeKey, -usd); return "free"; }
+  }
+  const total = await store.incrbyfloat(`spend:${day}`, usd, ttl);
+  if (total > DAILY_CAP_USD) {
+    await store.incrbyfloat(`spend:${day}`, -usd);
+    if (free) await store.incrbyfloat(freeKey, -usd);
+    return "global";
+  }
+  return "ok";
 }
 
 // Short-lived signed ticket that lets the browser call the Python engine once for this exact text.

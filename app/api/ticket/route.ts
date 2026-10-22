@@ -84,7 +84,9 @@ async function issueTicket(req: Request) {
   // 3-page file is never charged as 4 because its characters round up.
   const pages = pagesFor(t.length, tier === "docs" ? pdfPages : undefined);
   if (tier === "docs" && (await pagesLeft(email!, ent)) < pages) return err("Out of pages this period. Add a page pack on your account page.", 402);
-  if (!(await reserveSpend(estimateCostUsd(t.length)))) return err("We're at today's capacity. Please try again tomorrow.", 503);
+  const spend = await reserveSpend(estimateCostUsd(t.length), tier === "free");
+  if (spend === "free") return err("Free capacity is used for today. Try again tomorrow, or get a $1 day pass.", 503);
+  if (spend === "global") return err("We're at today's capacity. Please try again tomorrow.", 503);
   const split = tier === "docs" ? await consumePages(email!, ent, pages) : undefined;
   // Read after the deduction. Pack pages live on the entitlement, monthly use lives in the counter.
   const pagesLeftNow = split ? await pagesLeft(email!, await getEnt(email!)) : undefined;

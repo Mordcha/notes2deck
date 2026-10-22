@@ -1,4 +1,5 @@
 import { store, storeKind } from "./store";
+import { turnstileEnabled } from "./turnstile";
 // Configuration + dependency health. Exposes only booleans, never values.
 export async function health() {
   let storeOk = false;
@@ -16,7 +17,7 @@ export async function health() {
     authSecret: !!process.env.AUTH_SECRET,
     emailSignIn: !!process.env.AUTH_RESEND_KEY,
     stripe: !!process.env.STRIPE_SECRET_KEY && !!process.env.STRIPE_WEBHOOK_SECRET,
-    turnstile: !!process.env.TURNSTILE_SECRET_KEY,
+    turnstile: turnstileEnabled(),
   };
   return { ok: storeOk && engineOk !== false, time: new Date().toISOString(), store: { kind: storeKind, ok: storeOk }, engine: { ok: engineOk }, config: cfg,
     version: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) || "local" };
