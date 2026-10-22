@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { getEnt } from "@/lib/entitlements";
+import { withStripeCustomer } from "@/lib/stripe-customer";
 import { stripe, baseUrl } from "@/lib/stripe";
 import { allow } from "@/lib/limits";
 import { clientIp } from "@/lib/ip";
@@ -45,13 +46,13 @@ export async function POST(req: Request) {
       back.searchParams.set("billing", "error");
       return NextResponse.redirect(back, 303);
     }
-    const e = await getEnt(s.user.email);
-    if (!e.customerId) return NextResponse.redirect(back, 303);
-    const session = await stripe().billingPortal.sessions.create({
-      customer: e.customerId,
+    if (!(await getEnt(who)).customerId) return NextResponse.redirect(back, 303);
+    const configuration = await configurationId();
+    const session = await withStripeCustomer(who, (customer) => stripe().billingPortal.sessions.create({
+      customer,
       return_url: `${baseUrl()}/account`,
-      configuration: await configurationId(),
-    });
+      configuration,
+    }));
     return NextResponse.redirect(session.url, 303);
   } catch (err) {
     log.error("portal_failed", err);
