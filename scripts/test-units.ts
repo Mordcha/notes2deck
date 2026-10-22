@@ -9,7 +9,11 @@ import { getEnt, updateEnt, pagesLeft, consumePages } from "../lib/entitlements"
 import { openDocsJob, markJobAssembled, refundStaleJobs, sweepStaleJobs, ASSEMBLE_WINDOW_MS } from "../lib/jobs";
 import { visibleHealth, engineBase } from "../lib/health";
 import { plainNotes, plainFocus } from "../lib/text";
-import { allow, refundCharge, holdAttempt, signRelease, releaseFreeAttempt, signTicket, underLimit } from "../lib/limits";
+import { allow, refundCharge, holdAttempt, signRelease, releaseFreeAttempt, signTicket, underLimit, reserveSpend, FREE_DAILY_CAP_USD, DAILY_CAP_USD } from "../lib/limits";
+import { missingStripeCustomer, dropStaleBilling } from "../lib/stripe-customer";
+import { turnstileEnabled } from "../lib/turnstile";
+import { claimGrant } from "../lib/grants";
+import { DESCRIPTION, FAQ, NAME, PRICING, TAGLINE } from "../app/site";
 import { signInAddress, signInWithinLimit, SIGNIN_EMAIL_LIMIT, SIGNIN_IP_LIMIT } from "../lib/signin-limit";
 import { mailFrom, pinProductionAuthUrl, verificationBody, SUPPORT_REPLY_TO } from "../lib/auth-mail";
 import { store } from "../lib/store";
@@ -92,6 +96,61 @@ assert.equal(pagesFor(1000, 3), 1);
 assert.equal(pagesFor(1000), 1);
 assert.equal(pagesFor(0, 3), 0);
 assert.equal(pagesFor(3000), 1);
+
+// A rejected Stripe customer is resource_missing plus "No such customer". A missing price uses the same code and must not clear billing.
+assert.equal(missingStripeCustomer({ code: "resource_missing", message: "No such customer: cus_x" }), true);
+assert.equal(missingStripeCustomer({ raw: { code: "resource_missing", message: "No such customer: 'cus_x'" } }), true);
+assert.equal(missingStripeCustomer({ code: "resource_missing", message: "No such price: price_x" }), false);
+assert.equal(missingStripeCustomer({ message: "No such customer: cus_x" }), true);
+assert.equal(missingStripeCustomer(new Error("card declined")), false);
+assert.equal(missingStripeCustomer(null), false);
+{
+  const kept = dropStaleBilling({
+    customerId: "cus_old", dayPassUntil: 99, packPages: 4,
+    sub: { id: "sub_old", plan: "paste_month", status: "active", periodStart: 1, periodEnd: 2 },
+  });
+  assert.equal(kept.customerId, undefined);
+  assert.equal(kept.sub, undefined);
+  assert.equal(kept.dayPassUntil, 99);
+  assert.equal(kept.packPages, 4);
+}
+
+// Turnstile stays off until the public site key and the secret are both set.
+{
+  const prevSecret = process.env.TURNSTILE_SECRET_KEY;
+  const prevSite = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+  const restore = () => {
+    if (prevSecret === undefined) delete process.env.TURNSTILE_SECRET_KEY; else process.env.TURNSTILE_SECRET_KEY = prevSecret;
+    if (prevSite === undefined) delete process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY; else process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = prevSite;
+  };
+  try {
+    delete process.env.TURNSTILE_SECRET_KEY; delete process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+    assert.equal(turnstileEnabled(), false);
+    process.env.TURNSTILE_SECRET_KEY = "secret-only";
+    assert.equal(turnstileEnabled(), false);
+    delete process.env.TURNSTILE_SECRET_KEY;
+    process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = "site-only";
+    assert.equal(turnstileEnabled(), false);
+    process.env.TURNSTILE_SECRET_KEY = "secret";
+    process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = "site";
+    assert.equal(turnstileEnabled(), true);
+  } finally { restore(); }
+}
+
+if (!process.env.XAI_FREE_DAILY_SPEND_CAP_USD) assert.equal(FREE_DAILY_CAP_USD, 1);
+if (!process.env.XAI_DAILY_SPEND_CAP_USD) assert.equal(DAILY_CAP_USD, 5);
+
+assert.equal(NAME, "Notes2Deck");
+assert.match(TAGLINE, /pasted notes/);
+assert.match(TAGLINE, /PDFs/);
+assert.match(TAGLINE, /public Notion pages/);
+assert.match(DESCRIPTION, /pasted notes/);
+assert.match(DESCRIPTION, /PDFs/);
+assert.match(DESCRIPTION, /public Notion pages/);
+assert.doesNotMatch(DESCRIPTION, /\$\d/);
+const publicCopy = [...FAQ.flat(), ...PRICING.flatMap((p) => [p.name, ...p.features])].join("\n");
+assert.match(publicCopy, /Basic/);
+assert.doesNotMatch(publicCopy, /Q\/A|Q&A|question-and-answer|question\/answer/i);
 
 // pasted HTML is decoded and stripped before the character count. Comparisons stay literal.
 assert.equal(plainNotes("A&nbsp;<strong>B</strong>"), "A B");
@@ -477,6 +536,29 @@ print("coverage ok", rep["coverage_pct"], rep["units"])
   assert.ok(await a.createVerificationToken!({ identifier: id, token: "fresh", expires: new Date(Date.now() + 60_000) }));
   assert.ok(await a.useVerificationToken!({ identifier: id, token: "fresh" }));
   assert.equal(await a.useVerificationToken!({ identifier: id, token: "fresh" }), null);
+}
+
+// Free generations stop at the free cap and are rolled back. Paying generations only touch the global cap.
+{
+  const day = new Date().toISOString().slice(0, 10);
+  await store.del(`spend:free:${day}`);
+  await store.del(`spend:${day}`);
+  assert.equal(await reserveSpend(0.6, true), "ok");
+  assert.equal(await reserveSpend(0.6, true), "free");
+  assert.equal(Number(await store.get(`spend:free:${day}`)), 0.6);
+  assert.equal(Number(await store.get(`spend:${day}`)), 0.6);
+  assert.equal(await reserveSpend(0.4, false), "ok");
+  assert.equal(Number(await store.get(`spend:free:${day}`)), 0.6);
+  assert.equal(Number(await store.get(`spend:${day}`)), 1);
+  assert.equal(await reserveSpend(DAILY_CAP_USD, false), "global");
+  assert.equal(Number(await store.get(`spend:${day}`)), 1);
+  const gid = `cs_test_${Date.now()}`;
+  assert.equal(await claimGrant(""), false);
+  assert.equal(await claimGrant(gid), true);
+  assert.equal(await claimGrant(gid), false);
+  await store.del(`grant:${gid}`);
+  await store.del(`spend:free:${day}`);
+  await store.del(`spend:${day}`);
 }
 
 console.log("unit tests passed");
