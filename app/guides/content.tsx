@@ -7,7 +7,7 @@ export const GUIDES: Guide[] = [
     body: <>
       <p>An <b>atomic card</b> tests exactly one fact. If you can get the card half right, it isn&apos;t atomic. Atomic cards matter in Anki because the scheduler can only rate the whole card: when a card bundles three facts and you forget one, you either fail all three or pass the one you forgot.</p>
       <h2>Checklist</h2><ol>
-        <li><b>One answer.</b> A Q/A back is a short phrase, never a list or a sentence joined with &quot;and&quot;.</li>
+        <li><b>One answer.</b> A Basic back is a short phrase, never a list or a sentence joined with &quot;and&quot;.</li>
         <li><b>One cloze deletion</b> per card. A list of three items becomes three cards, each keeping enough context.</li>
         <li><b>Keep inseparable pairs together.</b> &quot;Singer and Nicolson&quot; or a range like &quot;20 to 25%&quot; is one answer.</li>
         <li><b>No trivial cards.</b> If the answer is obvious from the question, delete the card.</li>
@@ -19,15 +19,15 @@ export const GUIDES: Guide[] = [
     faq: [["What is an atomic flashcard?", "A flashcard that tests exactly one fact, with a single cloze deletion or a short single answer."],
           ["Why do atomic cards work better in Anki?", "Anki schedules whole cards. One fact per card means each fact gets its own review schedule, so forgotten facts are not hidden behind remembered ones."]] },
 
-  { slug: "cloze-vs-basic-cards", title: "Cloze vs basic (Q/A) cards in Anki: which to use",
-    description: "When to use cloze deletions and when to use question/answer cards, with examples and common mistakes.",
+  { slug: "cloze-vs-basic-cards", title: "Cloze vs Basic cards in Anki: which to use",
+    description: "When to use cloze deletions and when to use Basic cards, with examples and common mistakes.",
     body: <>
       <p><b>Cloze cards</b> hide part of a sentence: &quot;Aquaporins were discovered by {"{{"}c1::Peter Agre{"}}"}.&quot; <b>Basic cards</b> ask a question: &quot;Who discovered aquaporins? → Peter Agre&quot;.</p>
       <h2>Use cloze when</h2><ul><li>the fact lives naturally in a sentence (definitions, dates, numbers, names);</li><li>you are converting lots of notes quickly;</li><li>the wording itself matters (terms, formulas like MR = MC).</li></ul>
-      <h2>Use basic Q/A when</h2><ul><li>you want to practise recall from a cue that isn&apos;t in the sentence (&quot;What does the Na+/K+ pump use per cycle?&quot;);</li><li>the answer is a short concept that should be recalled from many directions.</li></ul>
-      <h2>Common mistakes</h2><ul><li>Several deletions in one cloze card (c1, c2, c3 on the same note creates separate cards, but one card with three blanks is not atomic).</li><li>Blanking a generic word (&quot;the {"{{"}c1::membrane{"}}"}&quot;) instead of the informative term.</li><li>Q/A answers that are full sentences.</li></ul>
-      <p>Notes2Deck makes cloze cards by default and Q/A on request. <a href="/try">Generate both from the same notes</a> and compare. See also <a href="/guides/atomic-anki-cards">atomic cards</a>.</p></>,
-    faq: [["Are cloze cards better than basic cards?", "Neither is always better. Cloze is faster for sentence-shaped facts; basic Q/A is better for recall from a cue."]] },
+      <h2>Use Basic when</h2><ul><li>you want to practise recall from a cue that isn&apos;t in the sentence (&quot;What does the Na+/K+ pump use per cycle?&quot;);</li><li>the answer is a short concept that should be recalled from many directions.</li></ul>
+      <h2>Common mistakes</h2><ul><li>Several deletions in one cloze card (c1, c2, c3 on the same note creates separate cards, but one card with three blanks is not atomic).</li><li>Blanking a generic word (&quot;the {"{{"}c1::membrane{"}}"}&quot;) instead of the informative term.</li><li>Basic answers that are full sentences.</li></ul>
+      <p>Notes2Deck makes Cloze cards by default and Basic on request. <a href="/try">Generate both from the same notes</a> and compare. See also <a href="/guides/atomic-anki-cards">atomic cards</a>.</p></>,
+    faq: [["Are cloze cards better than Basic cards?", "Neither is always better. Cloze is faster for sentence-shaped facts; Basic is better for recall from a cue."]] },
 
   { slug: "notion-to-anki", title: "Notion to Anki: turn a Notion page into flashcards",
     description: "How to convert Notion notes into an Anki deck: export options, publishing a page, and keeping one fact per card.",

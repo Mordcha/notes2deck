@@ -168,7 +168,7 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
     <div className="row">
       <span className={counted.length > MAX * 0.95 ? "warn" : "muted"}>{counted.length.toLocaleString()} / {MAX.toLocaleString()}{tier === "docs" && counted.length > 0 && ` · ${pages} page${pages > 1 ? "s" : ""}`}</span>
       <button className="link" disabled={busy} onClick={() => { setPdfPages(null); setText(EXAMPLE); }}>Use example notes</button>
-      <select aria-label="Card type" value={type} disabled={busy} onChange={(e) => setType(e.target.value)}><option value="cloze">Cloze cards</option><option value="qa">Q/A cards</option>{tier !== "free" && <option value="both">Both (beta)</option>}</select>
+      <select aria-label="Card type" value={type} disabled={busy} onChange={(e) => setType(e.target.value)}><option value="cloze">Cloze cards</option><option value="qa">Basic cards</option>{tier !== "free" && <option value="both">Cloze and Basic (beta)</option>}</select>
       <button className="btn" disabled={busy || counted.length < 40} onClick={go}>{busy ? <><span className="spinner" aria-hidden /> Working…</> : "Make my deck"}</button>
     </div>
     {SITE_KEY && tier === "free" && <div ref={tsBox} className="turnstile" />}

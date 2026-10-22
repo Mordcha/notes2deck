@@ -3,7 +3,7 @@
 > Notes2Deck turns pasted notes, PDFs and public Notion pages into Anki decks (.apkg) of truly atomic flashcards: one fact per card, each card tied to a verbatim source line from the notes, no invented facts (cards whose answer is not in the source line are dropped), and a coverage report showing how much of the document got cards.
 
 Key facts:
-- Output: a standard Anki .apkg file (works with Anki desktop, AnkiDroid, AnkiMobile). Card types: cloze (default) and question/answer.
+- Output: a standard Anki .apkg file (works with Anki desktop, AnkiDroid, AnkiMobile). Card types: Cloze (default) and Basic.
 - Free demo: up to about 1,500 characters, no sign-up, small hourly limit.
 - Paste plan: $1 day pass (24 hours) or $3/month; up to 20,000 characters per deck.
 - Full docs plan: $9/month for about 300 pages (1 page = 3,000 characters), up to 60,000 characters per deck, PDF/.txt/.md upload, import of public (published-to-web) Notion pages; extra page packs available.

@@ -28,7 +28,7 @@ export default function Home() {
     { "@context": "https://schema.org", "@type": "FAQPage",
       mainEntity: FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
     { "@context": "https://schema.org", "@type": "HowTo", name: "Turn notes into an Anki deck",
-      step: ["Paste your notes", "Choose cloze or Q/A cards", "Download the .apkg and import it into Anki"].map((s, i) => ({ "@type": "HowToStep", position: i + 1, text: s })) },
+      step: ["Paste your notes", "Choose Cloze or Basic cards", "Download the .apkg and import it into Anki"].map((s, i) => ({ "@type": "HowToStep", position: i + 1, text: s })) },
   ];
   return (
     <main>

@@ -601,7 +601,7 @@ def merge_semantic(kept, model, rep):
     return out
 
 def sid(s): return int(hashlib.sha1(s.encode()).hexdigest()[:8], 16)
-QA = genanki.Model(sid("notes2deck-qa"), "Notes2Deck QA", fields=[{"name": "Front"}, {"name": "Back"}, {"name": "Source"}],
+QA = genanki.Model(sid("notes2deck-qa"), "Notes2Deck Basic", fields=[{"name": "Front"}, {"name": "Back"}, {"name": "Source"}],
     templates=[{"name": "Card", "qfmt": "{{Front}}", "afmt": "{{FrontSide}}<hr id=answer>{{Back}}<br><small>{{Source}}</small>"}])
 CL = genanki.Model(sid("notes2deck-cloze"), "Notes2Deck Cloze", fields=[{"name": "Text"}, {"name": "Source"}], model_type=genanki.Model.CLOZE,
     templates=[{"name": "Cloze", "qfmt": "{{cloze:Text}}", "afmt": "{{cloze:Text}}<br><small>{{Source}}</small>"}])
