@@ -1208,8 +1208,8 @@ def _blank_problem(before, answer, after, sentence, quote=""):
     prev = re.findall(r"[a-z]+", norm_text(before))[-1:] or [""]
     if (prev[0] in QUANT or toks[0] in QUANT) and toks[-1] in GENERIC_HEAD | {"cells", "cell", "molecules"}:
         return "weak_target", "blank is a vague scope (quantifier + category)"
-    if re.search(r"(?:\band|\bor|&)(?:\s+(?:the|a|an))?\s*$", before) or re.search(r",\s*[^,]{1,40},\s*$", before) \
-            or re.match(r"^\s*,\s*[^,]{1,40},\s+(?:and|or)\s", after):
+    if re.search(r"(?:\band|\bor|&)(?:\s+(?:the|a|an))?\s*$", before) or re.search(r",\s*[^,]{1,80},\s*$", before) \
+            or re.match(r"^\s*,\s*[^,]{1,80},\s+(?:and|or)\s", after):
         return "list_item", "blank is one item of a list whose other items stay visible"
     if re.search(r"(?i)\b(?:such as|including|includes?|e\.g\.)\s[^.;:]*\band\s+(?:\w+\s+){0,2}$", before):
         return "list_item", "blank is one item of a list whose other items stay visible"

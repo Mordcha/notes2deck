@@ -288,6 +288,8 @@ def main():
     expect(p._blank_problem("Major roles include the Calvin cycle and fixation of ", "carbon and nitrogen", ".", "", "") is not None,
            "later item after a list marker")
     expect(p._blank_problem("The fort withstood two sieges, in ", "1201-1203", " and 1210-1212.", "") is not None, "parallel number ranges")
+    expect(p._blank_problem("Enzymes here include alpha oxidase, a very long rotenone-insensitive reductase name here, ",
+                            "beta hydroxylase", " and gamma ligase.", "") is not None, "list item after a long neighbour item")
 
     print("prompts v1 tests passed")
 
