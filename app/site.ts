@@ -5,7 +5,7 @@ export const DESCRIPTION =
   "Notes2Deck turns pasted notes, PDFs, and public Notion pages into an Anki deck (.apkg) of truly atomic flashcards: one fact per card, each tied to a source line, no invented facts, full coverage of your document.";
 export const FAQ: [string, string][] = [
   ["What does Notes2Deck do?", "You give it pasted notes, a PDF, or a public Notion page and get an Anki .apkg of Cloze or Basic flashcards. Each card tests one fact and cites the line it came from."],
-  ["What does \"atomic\" mean?", "Each card tests exactly one fact. Lists are split into one card per item, and every card has a single cloze deletion or a short answer."],
+  ["What does \"atomic\" mean?", "Each card tests exactly one fact. A list in one sentence stays one Cloze note, with a blank for each item. A Basic card has one short answer."],
   ["Will it make things up?", "No. Every card is tied to a source line copied verbatim from your notes, and cards whose answer can't be found in that line are dropped automatically."],
   ["Does it cover the whole document?", "Yes. The engine checks which lines of your notes are covered by at least one card and reports the coverage percentage."],
   ["How much does it cost?", "Paste tier: $1 for a day pass or $3/month. Full docs tier: $9/month for about 300 pages, with public Notion pages and extra page packs."],
