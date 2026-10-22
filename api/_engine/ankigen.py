@@ -5,6 +5,8 @@ Needs XAI_API_KEY (default model grok-4.20-0309-non-reasoning). --stub runs with
 import argparse, json, os, re, sys, hashlib, urllib.error, urllib.request
 from difflib import SequenceMatcher
 import genanki, html
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+from _shared.prose import clean_document, junk_line  # noqa: E402
 
 MODEL = "grok-4.20-0309-non-reasoning"
 PRICES = {"grok-4.20-0309-non-reasoning": (1.25, 2.50), "grok-4.20-0309-reasoning": (1.25, 2.50),
@@ -170,19 +172,29 @@ def source_units(text, with_meta=False):
         stack = [(i, t) for i, t in stack if i < ind]
         ctx = " ".join(heads[k] for k in sorted(heads)) + " " + " ".join(t for _, t in stack) + " " + header
         stack.append((ind, body))
-        if heading_like or NONFACT.search(body): 
+        if heading_like or NONFACT.search(body) or junk_line(body):
             if heading_like: heads = {**heads, 99: body}
             continue
-        for sent in re.split(r"(?<!e\.g\.)(?<!i\.e\.)(?<=[.!])\s+(?=[A-Z])", body):
+        for sent in re.split(r"(?<!e\.g\.)(?<!i\.e\.)(?<=[.!])(?:\[\d+\])*\s+(?=[A-Z])", body):
             if len(words(sent)) >= 3: units.append(sent); meta.append(ctx.replace("**", ""))
+    # "1. The outer mitochondrial membrane," is the opening of the sentence that follows it, not its own fact.
+    keep = []
+    for i, u in enumerate(units):
+        nu = norm(u)
+        lead = len(u) <= 60 and u.rstrip().endswith(",") and any(j != i and norm(units[j]).startswith(nu) for j in range(len(units)))
+        if not lead: keep.append(i)
+    units = [units[i] for i in keep]; meta = [meta[i] for i in keep]
     return (units, meta) if with_meta else units
 
 def best_unit(src, units):
-    n = norm(src); best, bi = 0.0, -1
+    """The cited line. A short list fragment contained in a full sentence must not beat that sentence."""
+    n = norm(src); best, bi, blen = 0.0, -1, 10**9
     for i, u in enumerate(units):
         nu = norm(u)
         r = 1.0 if n and (n in nu or (len(nu) > 20 and nu in n)) else SequenceMatcher(None, n, nu).ratio()
-        if r > best: best, bi = r, i
+        dist = abs(len(nu) - len(n))
+        if r > best or (r == best and dist < blen):
+            best, bi, blen = r, i, dist
     return bi, best
 
 def fuzzy_in(ans, src):
@@ -293,8 +305,124 @@ def chunks(text, n=450):
     if cur: out.append("\n\n".join(cur))
     return out
 
+def filled_cloze(c):
+    return re.sub(r"\{\{c\d+::(.*?)\}\}", r"\1", c.get("text") or "")
+
+def _same_sentence(a, b):
+    """Two clozes of one sentence: the same cited line, or nearly the same filled wording."""
+    sa, sb = norm(a.get("source", "")), norm(b.get("source", ""))
+    if sa and sb and (sa == sb or (min(len(sa), len(sb)) > 30 and (sa in sb or sb in sa)) or SequenceMatcher(None, sa, sb).ratio() >= 0.92):
+        return True
+    fa, fb = norm(filled_cloze(a)), norm(filled_cloze(b))
+    return bool(fa and fb and SequenceMatcher(None, fa, fb).ratio() >= 0.9)
+
+def _blank_sentence(base, answers):
+    """Wrap each answer, left to right, as c1, c2, c3. Longer answers win when they overlap."""
+    spans = []
+    low = base.lower()
+    for ans in sorted(answers, key=len, reverse=True):
+        i = low.find(ans.lower())
+        if i < 0: continue
+        if any(not (i + len(ans) <= a or i >= b) for a, b, _ in spans): continue
+        spans.append((i, i + len(ans), base[i:i + len(ans)]))
+    if len(spans) < 2: return None
+    spans.sort()
+    parts, at = [], 0
+    for n, (a, b, raw) in enumerate(spans, 1):
+        parts.append(base[at:a]); parts.append("{{c%d::%s}}" % (n, raw)); at = b
+    parts.append(base[at:])
+    return "".join(parts)
+
+def combine_clozes(group):
+    """Different blanks of one sentence become one note. The same blank twice is a duplicate."""
+    if len(group) == 1: return group[0], []
+    answers, seen = [], set()
+    for c in group:
+        for d in deletions(c):
+            k = norm(d)
+            if k and k not in seen:
+                seen.add(k); answers.append(d)
+    best = max(group, key=quality_score)
+    if len(answers) <= 1: return best, []
+    cands = [filled_cloze(c) for c in group] + [c.get("source", "") for c in group]
+    def hits(t): return sum(1 for a in answers if a.lower() in t.lower())
+    base = max(cands, key=lambda t: (hits(t), len(t)))
+    visible = re.sub(r"\[\d+\]", "", base)
+    text = _blank_sentence(visible, answers)
+    if not text:
+        placed = {norm(d) for d in deletions(best)}
+        leftover = [c for c in group if c is not best and any(norm(d) not in placed for d in deletions(c))]
+        return best, leftover
+    placed = {norm(d) for d in deletions({"type": "cloze", "text": text})}
+    leftover = [c for c in group if any(norm(d) not in placed for d in deletions(c))]
+    src = max((c.get("source", "") for c in group), key=len)
+    merged = {**best, "type": "cloze", "text": text, "answer": " ; ".join(deletions({"type": "cloze", "text": text})), "source": src}
+    return merged, leftover
+
+def merge_clozes(cards):
+    cloze = [c for c in cards if c.get("type") == "cloze"]
+    other = [c for c in cards if c.get("type") != "cloze"]
+    used, groups = [False] * len(cloze), []
+    for i, c in enumerate(cloze):
+        if used[i]: continue
+        g = [i]; used[i] = True
+        for j in range(i + 1, len(cloze)):
+            if not used[j] and _same_sentence(c, cloze[j]):
+                g.append(j); used[j] = True
+        groups.append(g)
+    out = list(other)
+    for g in groups:
+        merged, leftover = combine_clozes([cloze[i] for i in g])
+        out.append(merged); out.extend(leftover)
+    return out
+
+def study_count(cards):
+    n = 0
+    for c in cards:
+        if c.get("type") == "cloze":
+            n += max(len(set(re.findall(r"\{\{c(\d+)::", c.get("text") or ""))), 1)
+        else: n += 1
+    return n
+
+def gap_card(unit, units, meta):
+    """One cloze for a content sentence the model left uncovered. The target has to pass the same checks."""
+    cands = []
+    for m in re.finditer(r"\d[\d,./:%+\-]*|\b[A-Z][\w''\-]*|\b[a-z][\w''\-]{4,}", unit):
+        w = m.group().strip("-")
+        if len(w) < 2 or norm(w) in WEAK or norm(w) in STOP: continue
+        cands.append(w)
+    seen, uniq = set(), []
+    for w in sorted(cands, key=lambda w: (bool(re.search(r"\d", w)) or w[:1].isupper(), len(w)), reverse=True):
+        k = norm(w)
+        if k in seen: continue
+        seen.add(k); uniq.append(w)
+    for w in uniq[:12]:
+        i = unit.find(w)
+        if i < 0: continue
+        text = unit[:i] + ("{{c1::%s}}" % w) + unit[i + len(w):]
+        card = {"type": "cloze", "text": text, "answer": w, "source": unit}
+        if multipart(card): continue
+        idx, why = check(card, units, meta)
+        if not why:
+            card["_unit"] = idx
+            return card
+    return None
+
+def fill_gaps(kept, units, meta):
+    """Cover content sentences the model skipped. A line already quoted by a card is not carded again."""
+    covered = {c.get("_unit") for c in kept}
+    for i, u in enumerate(units):
+        if i in covered: continue
+        nu = norm(u)
+        if any(nu and (nu in norm(c.get("source", "")) or (len(norm(c.get("source", ""))) > 30 and norm(c.get("source", "")) in nu)) for c in kept):
+            covered.add(i); continue
+        card = gap_card(u, units, meta)
+        if not card: continue
+        kept.append(card); covered.add(card.get("_unit"))
+    return kept
+
 def run(text, card_type="cloze", model=MODEL, stub=False, focus=""):
-    text = linearize_tables(text)
+    text = clean_document(linearize_tables(text))
     units, meta = source_units(text, True); rule = TYPE_RULES[card_type]
     raw = []
     prompt = prompt_with_focus(PROMPT.format(type_rule=rule), focus)
@@ -340,8 +468,10 @@ def run(text, card_type="cloze", model=MODEL, stub=False, focus=""):
     if not stub:
         kept = cleanup(kept, units, meta, model, rep)
         kept = merge_semantic(kept, model, rep)
+    kept = merge_clozes(kept)
+    kept = fill_gaps(kept, units, meta)
     rep["shorthand_left"] = [c for c in kept if re.search(r"\bw/|\baa'?s\b|\bthru\b|\bbtwn\b|\bbc\b|\bconc\b|->|\besp\b|\bex:", c.get("text", "") + c.get("front", "") + c.get("back", ""))]
-    covered = {c["_unit"] for c in kept}
+    covered = {c["_unit"] for c in kept if c.get("_unit") is not None}
     rep.update(kept=kept, units=len(units), coverage_pct=round(100 * len(covered) / max(len(units), 1), 1),
                uncovered=[u for i, u in enumerate(units) if i not in covered])
     return rep
@@ -496,7 +626,7 @@ def generate_deck(text, card_type="cloze", out_path=None, deck_name="Notes2Deck"
         "split_into": rep["split_into"], "dropped": len(rep["dropped"]), "drop_reasons": reasons,
         "duplicates_removed": len(rep["duplicates_removed"]), "cleanup_requested": rep.get("cleanup_requested", 0),
         "cleanup_applied": rep.get("cleanup_applied", 0), "cleanup_rejected": rep.get("cleanup_rejected", 0), "merged_removed": len(rep.get("merged_removed", [])), "auto_marked": rep.get("auto_marked", 0),
-        "final_cards": len(rep["kept"]), "coverage_pct": rep["coverage_pct"], "source_units": rep["units"],
+        "final_cards": study_count(rep["kept"]), "note_count": len(rep["kept"]), "coverage_pct": rep["coverage_pct"], "source_units": rep["units"],
         "shorthand_or_lowercase_left": sum(1 for c in rep["kept"] if set(cleanup_problems(c)) & {"shorthand", "lowercase_start"}),
         "tokens_in": USAGE["in"], "tokens_out": USAGE["out"], "reasoning_tokens": USAGE["reasoning"],
         "est_cost_usd": round(cost, 6), "apkg": out_path}

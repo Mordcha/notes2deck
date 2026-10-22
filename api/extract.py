@@ -7,6 +7,7 @@ from http.server import BaseHTTPRequestHandler
 
 HERE = os.path.dirname(__file__); sys.path.insert(0, HERE)
 from _shared.common import verify, sha, send, read_json, log  # noqa: E402
+from _shared.prose import clean_document  # noqa: E402
 
 MAX_PDF_OUTPUT = 8_000_000
 MAX_EXTRACT_CHARS = 500_000
@@ -54,7 +55,7 @@ def pdf_text(data, max_pages):
             total += len(t)
             if total > MAX_EXTRACT_CHARS: raise ValueError("oversize")
             parts.append(t)
-        return "\n\n".join(parts), n
+        return clean_document("\n\n".join(parts)), n
     try:
         return bounded(work)
     except TimeoutError:
