@@ -27,7 +27,9 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
       const email = String(f.get("email") || "");
       const ip = clientIp(await headers());
       const fail = (code: string) => redirect(`/signin?error=${code}${next ? `&next=${encodeURIComponent(next)}` : ""}`);
-      if (!(await verifyTurnstile(String(f.get("cf-turnstile-response") || "") || undefined, ip))) fail("bot");
+      // The widget is rendered only when the public site key exists. Without it there is no token to send,
+      // and demanding one would block every sign-in. Verification itself stays off until the secret is set.
+      if (siteKey && !(await verifyTurnstile(String(f.get("cf-turnstile-response") || "") || undefined, ip))) fail("bot");
       if (!(await signInWithinLimit(email, ip))) fail("rate");
       try { await signIn("resend", { email, redirectTo: next || "/account" }); }
       catch (e) {
