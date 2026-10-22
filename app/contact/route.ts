@@ -1,0 +1,6 @@
+export function GET() {
+  return new Response(null, { status: 308, headers: { Location: "/#contact" } });
+}
+export function HEAD() {
+  return GET();
+}

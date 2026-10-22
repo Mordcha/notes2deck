@@ -1,0 +1,5 @@
+Contact: mailto:support@notes2deck.com
+Expires: 2027-10-23T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://notes2deck.com/.well-known/security.txt
+Policy: https://notes2deck.com/privacy

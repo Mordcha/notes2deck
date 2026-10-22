@@ -1,6 +1,6 @@
 import { SITE_URL, NAME, DESCRIPTION, FAQ, PRICING } from "./site";
 import { PLANS } from "@/lib/plans";
-import { LegalLinks } from "./legal";
+import { ContactLink, LegalLinks } from "./legal";
 import { GUIDES } from "./guides/content";
 
 const SAMPLES = [
@@ -64,6 +64,10 @@ export default function Home() {
       </section>
 
       <section id="guides"><h2>Guides</h2><ul className="guides">{GUIDES.map((g) => <li key={g.slug}><a href={`/guides/${g.slug}`}>{g.title}</a></li>)}</ul></section>
+
+      <section id="contact"><h2>Contact</h2>
+        <p>Questions about billing, your deck, or the site: email <ContactLink />.</p>
+      </section>
 
       <section id="faq"><h2>FAQ</h2>
         {FAQ.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}

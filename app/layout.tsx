@@ -26,7 +26,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {children}
         <footer>
           <a href="/" className="logo"><Logo size={40} /><span className="wordmark">Notes<span className="mark">2</span>Deck</span></a>
-          <nav><a href="/guides">Guides</a><a href="/#pricing">Pricing</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refunds">Refunds</a><a href="/status">Status</a></nav>
+          <nav><a href="/guides">Guides</a><a href="/#pricing">Pricing</a><a href="/#contact">Contact</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refunds">Refunds</a><a href="/status">Status</a></nav>
           <div>© 2026 Notes2Deck · Not affiliated with Anki, AnkiWeb, or Notion.</div>
         </footer>
         <ScrollTop />
