@@ -601,10 +601,14 @@ def merge_semantic(kept, model, rep):
     return out
 
 def sid(s): return int(hashlib.sha1(s.encode()).hexdigest()[:8], 16)
+# Stock CSS from Anki rslib/src/notetype/styling.css, plus cloze_styling.css on the Cloze model.
+_CARD_CSS = ".card {\n    font-family: arial;\n    font-size: 20px;\n    line-height: 1.5;\n    text-align: center;\n    color: black;\n    background-color: white;\n}\n"
+_CLOZE_CSS = _CARD_CSS + ".cloze {\n    font-weight: bold;\n    color: blue;\n}\n.nightMode .cloze {\n    color: lightblue;\n}\n"
+# Stock templates (rslib notetype/stock.rs). Cloze's extra field stays Source, not Back Extra.
 QA = genanki.Model(sid("notes2deck-qa"), "Notes2Deck Basic", fields=[{"name": "Front"}, {"name": "Back"}, {"name": "Source"}],
-    templates=[{"name": "Card", "qfmt": "{{Front}}", "afmt": "{{FrontSide}}<hr id=answer>{{Back}}<br><small>{{Source}}</small>"}])
+    templates=[{"name": "Card", "qfmt": "{{Front}}", "afmt": "{{FrontSide}}\n\n<hr id=answer>\n\n{{Back}}"}], css=_CARD_CSS)
 CL = genanki.Model(sid("notes2deck-cloze"), "Notes2Deck Cloze", fields=[{"name": "Text"}, {"name": "Source"}], model_type=genanki.Model.CLOZE,
-    templates=[{"name": "Cloze", "qfmt": "{{cloze:Text}}", "afmt": "{{cloze:Text}}<br><small>{{Source}}</small>"}])
+    templates=[{"name": "Cloze", "qfmt": "{{cloze:Text}}", "afmt": "{{cloze:Text}}<br>\n{{Source}}"}], css=_CLOZE_CSS)
 
 FIELD_CAP = {"text": 800, "front": 400, "back": 200, "answer": 200, "source": 2000}
 _HANDLER = re.compile(r"(?i)\bon(?:error|load|click|mouse\w*|focus|blur|change|submit|toggle|pointer\w*|key\w*|animation\w*|transition\w*|drag\w*|drop|scroll|wheel|copy|cut|paste|contextmenu)\s*=\s*(\"[^\"]*\"|'[^']*'|\S+)")

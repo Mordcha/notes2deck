@@ -506,9 +506,29 @@ assert "<script" not in safe.lower() and "evil.test" not in safe and "H2O" in sa
 assert ankigen.esc("5 < 10 and a > b") == "5 &lt; 10 and a &gt; b"
 import tempfile, os
 fd, ap = tempfile.mkstemp(suffix=".apkg"); os.close(fd)
-ankigen.build([{"type":"cloze","text":nasty,"source":'<img src="https://evil.test/a.png">Water is H2O.',"answer":"H2O"}], "T", ap)
-blob = open(ap,"rb").read(); os.remove(ap)
+ankigen.build([
+    {"type":"cloze","text":nasty,"source":'<img src="https://evil.test/a.png">Water is H2O.',"answer":"H2O"},
+    {"type":"qa","front":"What is water?","back":"H2O","source":"Water is H2O."},
+], "T", ap)
+blob = open(ap,"rb").read()
 assert b"<script" not in blob.lower() and b"evil.test" not in blob and b"onerror" not in blob.lower() and b"H2O" in blob
+import zipfile, sqlite3, json
+z = zipfile.ZipFile(ap)
+db = z.read("collection.anki2")
+open(ap + ".db","wb").write(db)
+conn = sqlite3.connect(ap + ".db")
+models = json.loads(conn.execute("select models from col").fetchone()[0])
+conn.close(); z.close(); os.remove(ap); os.remove(ap + ".db")
+by_name = {m["name"]: m for m in models.values()}
+basic, cloze = by_name["Notes2Deck Basic"], by_name["Notes2Deck Cloze"]
+assert basic["css"] == ankigen._CARD_CSS and "font-family: arial" in basic["css"] and "line-height: 1.5" in basic["css"]
+assert cloze["css"] == ankigen._CLOZE_CSS
+assert ".cloze" in cloze["css"] and "color: blue" in cloze["css"] and ".nightMode .cloze" in cloze["css"] and "lightblue" in cloze["css"]
+assert basic["tmpls"][0]["qfmt"] == "{{Front}}" and basic["tmpls"][0]["afmt"] == "{{FrontSide}}\\n\\n<hr id=answer>\\n\\n{{Back}}"
+assert cloze["tmpls"][0]["qfmt"] == "{{cloze:Text}}" and cloze["tmpls"][0]["afmt"] == "{{cloze:Text}}<br>\\n{{Source}}"
+assert [f["name"] for f in basic["flds"]] == ["Front", "Back", "Source"]
+assert [f["name"] for f in cloze["flds"]] == ["Text", "Source"]
+assert int(basic["id"]) == ankigen.sid("notes2deck-qa") and int(cloze["id"]) == ankigen.sid("notes2deck-cloze")
 def C(text, unit):
     return {"type":"cloze","text":text,"source":"src","_unit":unit}
 kept, removed = ankigen.dedupe([
