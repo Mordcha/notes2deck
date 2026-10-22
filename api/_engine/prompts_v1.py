@@ -500,6 +500,20 @@ def _slash_list(ans):
     return False
 
 
+def _items_span_lines(answer, fact_ids, by_id):
+    """True when a listed answer takes its items from two or more different cited lines."""
+    items = _multi_items(answer)
+    if len(items) < 2: return False
+    where = set()
+    for it in items:
+        k = {stem(w) for w in content_words(it)}
+        if not k: continue
+        for i in fact_ids:
+            if k <= {stem(w) for w in content_words(by_id[i][2])}:
+                where.add(i); break
+    return len(where) >= 2
+
+
 def _dropped_list_commas(ans, quote):
     """'economic cultural and military force' copied from 'economic, cultural, and military force'."""
     toks = re.findall(r"[A-Za-z0-9'-]+", ans or "")
@@ -712,6 +726,8 @@ def validate_card(card, by_id, breadcrumb, skipped):
             return "length", f"front {fw} words, back {bw} words"
     if ak == "formula" or _symbolish(answer) or ankigen.PAIR.fullmatch(answer.strip()) or ankigen.RANGE.fullmatch(answer.strip()):
         pass
+    elif context_ids and len(fact_ids) >= 2 and _items_span_lines(answer, fact_ids, by_id):
+        return "multi_item", "answer lists items taken from several lines under a heading; card each line on its own"
     elif re.search(r"\.\.\.|…", answer):
         return "multi_item", "answer joins separate pieces with an ellipsis"
     elif _dropped_list_commas(answer, card.get("source_quote") or ""):
@@ -853,7 +869,8 @@ def second_card_lines(chunk, good):
         # The side of the arrow that holds fewer of the hidden answer's words is the untested one.
         side = min(parts, key=lambda p: sum(stem(w) in hidden for w in content_words(p)))
         if hidden and all(stem(w) in hidden for w in content_words(side)): continue
-        out.append((lid, ans, side.strip(" -*•")))
+        side = re.sub(r"\s*\([^)]*\)", "", side).strip(" -*•")
+        out.append((lid, ans, side))
     return out
 
 
