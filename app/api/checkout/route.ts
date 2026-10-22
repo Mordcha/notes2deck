@@ -25,9 +25,11 @@ async function checkout(req: Request) {
   if (!process.env.STRIPE_SECRET_KEY || !priceId(plan)) return NextResponse.redirect(new URL("/try?payments=soon", baseUrl()), 303);
   const e = await getEnt(email);
   if (PLANS[plan].pages && tierOf(e) !== "docs") return NextResponse.redirect(new URL("/account?needs=docs", baseUrl()), 303);
+  // Card and Link settle immediately. Bank debits and buy-now-pay-later can complete later, so they are left out.
   const cs = await withStripeCustomer(email, (customer) => stripe().checkout.sessions.create({
     mode: PLANS[plan].mode, customer, client_reference_id: email,
     line_items: [{ price: priceId(plan), quantity: 1 }],
+    allowed_payment_method_types: ["card", "link"],
     metadata: { plan, email },
     ...(PLANS[plan].mode === "subscription" ? { subscription_data: { metadata: { plan, email } } } : {}),
     success_url: `${baseUrl()}/account?checkout=success`, cancel_url: `${baseUrl()}/#pricing`,

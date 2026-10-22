@@ -4,6 +4,7 @@ import { stripe } from "@/lib/stripe";
 import { PLANS, PlanKey, planByPrice } from "@/lib/plans";
 import { updateEnt, emailForCustomer } from "@/lib/entitlements";
 import { store } from "@/lib/store";
+import { claimGrant } from "@/lib/grants";
 import { log } from "@/lib/log";
 
 // Grants entitlements. Subscribe to: checkout.session.completed, customer.subscription.created|updated|deleted.
@@ -19,7 +20,7 @@ export async function POST(req: Request) {
     const cs = ev.data.object as Stripe.Checkout.Session;
     const email = (cs.metadata?.email || cs.client_reference_id || "").toLowerCase();
     const plan = cs.metadata?.plan as PlanKey | undefined;
-    if (email && plan && cs.mode === "payment" && cs.payment_status === "paid") {
+    if (email && plan && cs.mode === "payment" && cs.payment_status === "paid" && cs.id && await claimGrant(cs.id)) {
       if (plan === "paste_day") await updateEnt(email, (e) => ({ ...e, dayPassUntil: Math.max(Date.now(), e.dayPassUntil || 0) + 86400_000 }));
       else if (PLANS[plan]?.pages) await updateEnt(email, (e) => ({ ...e, packPages: (e.packPages || 0) + PLANS[plan].pages! }));
     }
