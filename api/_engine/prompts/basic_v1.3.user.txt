@@ -1,5 +1,5 @@
-PROMPT_VERSION: cloze_v1.2
-NOTE_TYPE: Cloze
+PROMPT_VERSION: basic_v1.3
+NOTE_TYPE: Basic
 DOCUMENT: {document_title}
 CHUNK: {chunk_index} of {chunk_count}
 CONTEXT (headings in effect before this chunk; for context only, do not cite): {heading_breadcrumb_or_none}
@@ -9,4 +9,4 @@ STUDENT FOCUS: {sanitized_focus_or_none}
 {numbered_lines}
 SOURCE LINES>>>
 
-Write the Cloze cards for these source lines as the JSON object.
+Write the Basic cards for these source lines as the JSON object.

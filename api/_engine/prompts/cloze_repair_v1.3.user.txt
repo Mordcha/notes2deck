@@ -1,4 +1,4 @@
-PROMPT_VERSION: basic_repair_v1.2
+PROMPT_VERSION: cloze_repair_v1.3
 <<<REJECTED CARDS
 {rejected_json}
 REJECTED CARDS>>>

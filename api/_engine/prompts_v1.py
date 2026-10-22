@@ -36,6 +36,7 @@ SHORTHAND_RE = re.compile(r"->|→|\bw/o\b|\bw/(?![A-Za-z])|\baa'?s\b|\bthru\b|\
 BARE_UNIT = re.compile(r"(?i)^(nm|mv|mm|kg|g|mg|ml|percent|%|ions sec|per second|ions/sec)$")
 LINE_ID = re.compile(r"^L[0-9]{3,5}$")
 _SHORT = [
+    (re.compile(r"\bw/o\b", re.I), "without"),
     (re.compile(r"\bw/(?![A-Za-z])", re.I), "with"),
     (re.compile(r"\baa'?s\b", re.I), "amino acids"),
     (re.compile(r"\bconc\b", re.I), "concentration"),
@@ -467,6 +468,9 @@ def _orphan(visible):
     if re.match(r"(?i)^\s*(because of|due to|as a result of|in addition to|despite|unlike|besides|after|before|from)\s+(this|these|that|those|it|them)\b", visible or ""):
         return "refers back to an earlier sentence"
     text = visible or ""
+    m0 = re.match(r"(?i)^\s*(he|she|his|her|its|their|they|it)\b", text)
+    if m0 and not re.match(r"(?i)^\s*it\s+(?:is|was)\s+\w+\s+(?:that|to)\b", text):
+        return "starts with '" + m0.group(1).lower() + "'"
     for m in re.finditer(r"\b(this|these|those|it|they|them|such)\b", text, re.I):
         pron = m.group(1).lower()
         after = text[m.end():]
@@ -492,6 +496,14 @@ def _slash_list(ans):
         if m.group(1).lower() in units or m.group(2).lower() in units: continue
         return True
     return False
+
+
+def _dropped_list_commas(ans, quote):
+    """'economic cultural and military force' copied from 'economic, cultural, and military force'."""
+    toks = re.findall(r"[A-Za-z0-9'-]+", ans or "")
+    if len(toks) < 3 or not any(t.lower() in ("and", "or") for t in toks): return False
+    m = re.search(r"(?i)(?<![A-Za-z0-9])" + r"[\s,]+".join(re.escape(t) for t in toks) + r"(?![A-Za-z0-9])", quote or "")
+    return bool(m) and "," in m.group(0) and "," not in (ans or "")
 
 
 def _multi_items(ans):
@@ -617,14 +629,16 @@ def validate_card(card, by_id, breadcrumb, skipped):
     quote = norm_text(card.get("source_quote") or "")
     fact_join = norm_text(" ".join(by_id[i][2] for i in fact_ids)) if fact_ids else ""
     full_join = norm_text(_joined(sorted(ids, key=lambda i: int(i[1:])), by_id))
-    if not quote or quote not in (fact_join or full_join):
+    if not quote or (quote not in fact_join and quote not in full_join):
         return "bad_citation", "source quote is not in a cited fact line"
     for i in ids:
         reason = skips.get(i)
         text = by_id[i][2]
         if is_logistics(text) or reason in ("todo", "logistics", "crossed_out", "caption_or_chrome"):
             return "logistics", "cites a logistics, TODO, or crossed-out line"
-        if reason and reason != "heading" and not _is_context_line(i, by_id, skips):
+        # A "no fact" / "duplicate" skip on a line the model also carded is a contradiction; the card wins
+        # if it passes every other rule (cover every fact line). Hard skips still block.
+        if reason and reason not in ("heading", "no_fact", "duplicate_of_other_line") and not _is_context_line(i, by_id, skips):
             return "skipped_but_carded", "cites a line the model skipped"
     if not fact_ids:
         return "logistics", "no fact line cited"
@@ -674,6 +688,10 @@ def validate_card(card, by_id, breadcrumb, skipped):
             return "length", f"front {fw} words, back {bw} words"
     if ak == "formula" or _symbolish(answer) or ankigen.PAIR.fullmatch(answer.strip()) or ankigen.RANGE.fullmatch(answer.strip()):
         pass
+    elif re.search(r"\.\.\.|…", answer):
+        return "multi_item", "answer joins separate pieces with an ellipsis"
+    elif _dropped_list_commas(answer, card.get("source_quote") or ""):
+        return "multi_item", "answer is a listed series with its commas removed"
     elif ak == "set" or len(_multi_items(answer)) > 1:
         items = _multi_items(answer)
         if ak != "set" and (len(items) > 1 or _slash_list(answer) or ";" in answer):
@@ -789,6 +807,24 @@ def _original_lines(cid, originals):
     return set(src["source_lines"]) if src else None
 
 
+ARROW = re.compile(r"\s*(?:->|→|=>|⇒|⟶)\s*")
+
+
+def second_card_lines(chunk, good):
+    """Lines that state 'A -> B' with specific words on both sides, have a budget of 2 or more, and got
+    exactly one card whose answer sits on one side only. The cover call may add the other side."""
+    out = []
+    for lid, _, text in chunk:
+        parts = ARROW.split(text)
+        if len(parts) != 2 or line_budget(text) < 2: continue
+        if any(not [w for w in content_words(p) if w not in GENERIC] for p in parts): continue
+        mine = [c for c in good if _primary(c) == lid]
+        if len(mine) != 1: continue
+        ans = mine[0]["cloze"] if mine[0]["type"] == "cloze" else mine[0]["back"]
+        out.append((lid, ans))
+    return out
+
+
 def _run_chunk(pack, kind, crumb, chunk, chunk_index, chunk_count, title, focus, transport, stats, depth=0):
     by_id = {lid: (lid, indent, text) for lid, indent, text in chunk}
     numbered = "\n".join(f"{lid} | {indent}{text}" for lid, indent, text in chunk)
@@ -820,15 +856,19 @@ def _run_chunk(pack, kind, crumb, chunk, chunk_index, chunk_count, title, focus,
     for c in good: cited.update(c["source_lines"])
     targets = [lid for lid, _, text in chunk if lid not in cited and is_fact_bearing(text) and not is_logistics(text)
                and (skipped.get(lid) not in HARD_SKIPS or (skipped.get(lid) == "heading" and not is_heading(text)))]
-    if targets and pack.get("cover_user"):
+    second = second_card_lines(chunk, good)
+    if (targets or second) and pack.get("cover_user"):
         stats["cover_calls"] += 1
+        stats["second_lines"] = stats.get("second_lines", 0) + len(second)
+        second_txt = "; ".join(f'{lid} (already hides "{_safe(ans, "", 60)}")' for lid, ans in second) or "none"
         cuser = fill_template(pack["cover_user"], document_title=title, heading_breadcrumb_or_none=_safe(crumb, "none", 400),
-                              target_lines=", ".join(targets), numbered_lines=numbered)
+                              target_lines=", ".join(targets) or "none", second_lines_or_none=second_txt, numbered_lines=numbered)
         ccards, cskipped, _ = _call(pack, kind, "cover", cuser, chunk_index, transport, stats)
         prefix = "C" if kind == "cloze" else "B"
         tset, fresh = set(targets), []
+        sset = {lid for lid, _ in second}
         for k, c in enumerate(ccards):
-            if not set(c["source_lines"]) & tset:
+            if not set(c["source_lines"]) & (tset | sset):
                 stats["dropped"]["cover_off_target"] = stats["dropped"].get("cover_off_target", 0) + 1
                 continue
             c["id"] = f"{prefix}{500 + k}"
@@ -1070,7 +1110,17 @@ def cue_grounded(visible, ids, by_id, breadcrumb):
     for m in re.finditer(r"((?:[A-Z][\w'-]*[\s-]+){1,6})\(([A-Z][A-Za-z]*[A-Z])\)", visible or ""):
         if m.group(2).lower() in acr or stem(m.group(2).lower()) in pool:
             pool |= {stem(w) for w in content_words(m.group(1))}
-    miss = [w for w in key if stem(w) not in pool and w not in acr]
+    src = [w.lower() for w in re.findall(r"[A-Za-z][A-Za-z'-]*", ground_text(joined))]
+    pref = {w for w in src if len(w) >= 4}
+    vis = [w.lower() for w in re.findall(r"[A-Za-z][A-Za-z'-]*", visible or "")]
+    init_ok = set()
+    for a in {w for w in re.findall(r"\b[A-Z]{2,4}\b", joined)}:
+        n = len(a)
+        for k in range(len(vis) - n + 1):
+            if "".join(x[0] for x in vis[k:k + n]) == a.lower(): init_ok |= set(vis[k:k + n])
+    def _ok(w):
+        return stem(w) in pool or w in acr or w in init_ok or any(w.startswith(p) for p in pref if len(p) < len(w))
+    miss = [w for w in key if not _ok(w)]
     return len(miss) <= max(1, len(key) // 2)
 
 
@@ -1081,7 +1131,8 @@ def _blank_problem(before, answer, after, sentence, quote=""):
     if toks[-1] in FRAG_END or toks[0] in FRAG_START:
         return "fragment", "blank starts or ends with a connector word"
     core = [t for t in toks if t not in ("a", "an", "the") and t not in QUANT]
-    if len(toks) == 1 and toks[0] in WEAK_SINGLE:
+    predicate = bool(re.search(r"(?:\b(?:is|are|was|were)|[=:])\s*$", before)) and not re.search(r"[a-z0-9]", norm_text(after))
+    if len(toks) == 1 and toks[0] in WEAK_SINGLE and not (predicate and toks[0] in QUANT | {"few"}):
         return "weak_target", "blank is a determiner, vague adjective, or empty verb"
     if core and all(t in GENERIC_HEAD or t in ankigen.STOP for t in core):
         return "weak_target", "blank is a generic category word"
@@ -1091,7 +1142,7 @@ def _blank_problem(before, answer, after, sentence, quote=""):
     if re.search(r"(?:\band|\bor|&)(?:\s+(?:the|a|an))?\s*$", before) or re.search(r",\s*[^,]{1,40},\s*$", before) \
             or re.match(r"^\s*,\s*[^,]{1,40},\s+(?:and|or)\s", after):
         return "list_item", "blank is one item of a list whose other items stay visible"
-    if re.search(r"(?i)(?:such as|including|includes?|e\.g\.,?|for example,?|for instance,?|like)\s*$", before) \
+    if re.search(r"(?i)(?:such as|including|includes?|e\.g\.,?|for example,?|for instance,?|like)(?:\s+(?:the|a|an))?\s*$", before) \
             and (quote or "").count(",") + len(re.findall(r"\band\b", quote or "")) >= 2 and "," in (quote or ""):
         return "list_item", "blank is one example out of a listed set"
     m = IDIOM.search(sentence)
@@ -1180,7 +1231,9 @@ def contained_answers(pool):
     for i, c in enumerate(pool):
         a = answer_key(c)
         if not a or len(a.split()) > 2: continue
-        pat = re.compile(r"(?<![a-z0-9])" + re.escape(a) + r"(?![a-z0-9])")
+        w = re.escape(a)
+        # Only when the short answer is one member of a listed answer ("calcium signalling and apoptosis").
+        pat = re.compile(r"(?:(?:,|\band|\bor|&|\+)\s+" + w + r"(?![a-z0-9]))|(?:(?<![a-z0-9])" + w + r"\s*(?:,|\band\b|\bor\b|&|\+))")
         for j, d in enumerate(pool):
             if j != i and _primary(d) != _primary(c) and answer_key(d) != a and pat.search(answer_key(d)):
                 out.append(i)

@@ -271,6 +271,16 @@ def main():
     expect(not p.cue_grounded("Which Venetian admiral besieged the harbour fortress in winter?", ["L001"],
                               {"L001": ("L001", "", "|PED| > 1 → elastic")}, ""), "an unrelated cue is not grounded")
     expect(p.line_budget("short line here") == 1 and p.line_budget(" ".join(["w"] * 60)) == 7, "line budget")
+    expect(p._dropped_list_commas("red green and blue light", "It emits red, green, and blue light."), "list with commas dropped")
+    expect(not p._dropped_list_commas("salt and pepper", "Add salt and pepper."), "plain pair is not a dropped list")
+    expect(p._orphan("She founded the abbey in 910.") and not p._orphan("The abbey that she founded was rebuilt."), "initial pronoun orphan")
+    expect(p.cue_grounded("In the short run, what is the output level?", ["L001"],
+                          {"L001": ("L001", "", "- In SR, output lvl is fixed.")}, ""), "initials and prefixes ground a cue")
+    expect(p._blank_problem("In this market the number of sellers is ", "few", ".", "") is None, "quantifier predicate value is allowed")
+    expect(p._blank_problem("Some ", "few", " sellers remain.", "") == ("weak_target", "blank is a determiner, vague adjective, or empty verb"), "bare quantifier blank")
+    sec = p.second_card_lines([("L001", "", "- enzyme kinase X phosphorylates Y -> faster signal relay downstream")],
+                              [{"type": "cloze", "cloze": "faster signal relay", "source_lines": ["L001"]}])
+    expect(sec == [("L001", "faster signal relay")], "arrow line with one card gets a second-card slot")
 
     print("prompts v1 tests passed")
 
