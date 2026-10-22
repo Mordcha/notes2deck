@@ -4,7 +4,10 @@ import { getEnt, tierOf, pagesLeft } from "@/lib/entitlements";
 import { refundStaleJobs } from "@/lib/jobs";
 import { ContactLink, LegalLinks } from "../legal";
 export const metadata = { title: "Account", description: "See your Notes2Deck plan, pages left, and manage billing.", alternates: { canonical: "/account" }, robots: { index: false } };
-export default async function Account({ searchParams }: { searchParams: Promise<{ checkout?: string; billing?: string }> }) {
+function when(ms: number) {
+  return new Date(ms).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "UTC", timeZoneName: "short" });
+}
+export default async function Account({ searchParams }: { searchParams: Promise<{ checkout?: string; billing?: string; needs?: string; payments?: string }> }) {
   const s = await auth(); if (!s?.user?.email) redirect("/signin?next=/account");
   const sp = await searchParams;
   await refundStaleJobs(s.user.email);
@@ -13,10 +16,12 @@ export default async function Account({ searchParams }: { searchParams: Promise<
     {sp.checkout === "error" && <p className="error">We couldn&apos;t start checkout. Please try again in a minute.</p>}
     {sp.billing === "error" && <p className="error">We couldn&apos;t open billing. Please try again, or email <ContactLink />.</p>}
     {sp.checkout === "success" && <p className="notice">Payment received. Your plan updates within a few seconds.</p>}
+    {sp.needs === "docs" && <p className="notice">Page packs are part of Full docs. Subscribe to Full docs first, then add a 100-page or 500-page pack from <a href="/#pricing">pricing</a>.</p>}
+    {sp.payments === "soon" && <p className="notice">Checkout isn&apos;t available right now. The free demo still works. If this keeps happening, email <ContactLink />.</p>}
     <p>Signed in as <b>{s.user.email}</b></p>
     <p>Plan: <b>{tier === "docs" ? "Full docs" : tier === "paste" ? "Paste" : "Free demo"}</b>
-      {e.dayPassUntil && e.dayPassUntil > Date.now() && <> · day pass until {new Date(e.dayPassUntil).toUTCString()}</>}
-      {e.sub && <> · subscription {e.sub.status}, renews {new Date(e.sub.periodEnd).toUTCString()}</>}</p>
+      {e.sub && <> · subscription {e.sub.status}, renews {when(e.sub.periodEnd)}</>}</p>
+    {e.dayPassUntil && e.dayPassUntil > Date.now() && <p>Day pass active until <b>{when(e.dayPassUntil)}</b>.</p>}
     {tier === "docs" && <p>Pages left this period (incl. packs): <b>{await pagesLeft(s.user.email, e)}</b></p>}
     <div className="row" style={{ justifyContent: "flex-start" }}>
       <a className="btn" href="/try">Make a deck</a>

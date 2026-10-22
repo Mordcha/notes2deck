@@ -22,7 +22,7 @@ async function checkout(req: Request) {
   const s = await auth(); const email = s?.user?.email;
   if (!email) return NextResponse.redirect(new URL(`/signin?next=/%23pricing`, baseUrl()), 303);
   if (!(await allow(`checkout:em:${email.toLowerCase()}`, 8, 3600))) return NextResponse.redirect(new URL("/account?checkout=error", baseUrl()), 303);
-  if (!process.env.STRIPE_SECRET_KEY || !priceId(plan)) return NextResponse.redirect(new URL("/try?payments=soon", baseUrl()), 303);
+  if (!process.env.STRIPE_SECRET_KEY || !priceId(plan)) return NextResponse.redirect(new URL("/account?payments=soon", baseUrl()), 303);
   const e = await getEnt(email);
   if (PLANS[plan].pages && tierOf(e) !== "docs") return NextResponse.redirect(new URL("/account?needs=docs", baseUrl()), 303);
   // Card and Link settle immediately. Bank debits and buy-now-pay-later can complete later, so they are left out.
