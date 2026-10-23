@@ -670,13 +670,24 @@ def _anki_note(model, fields, card):
     if tags: return genanki.Note(model=model, fields=fields, tags=tags)
     return genanki.Note(model=model, fields=fields)
 
+# v1 cards carry "L005: quote" (or "L004 L005: quote") internally so chunked jobs can dedupe
+# by line. Those ids mean nothing in Anki, so the exported Source field keeps only the quote.
+_LINE_TAG = re.compile(r"^\s*L\d{3,5}(?:[ ,]+L\d{3,5}){0,3}\s*:\s*")
+
+def export_source(s):
+    """Source field text for the .apkg: the quote without the internal line-id prefix."""
+    if not isinstance(s, str): return ""
+    out = _LINE_TAG.sub("", s, count=1)
+    return out if out.strip() else s
+
 def build(cards, deck_name, out):
     d = genanki.Deck(sid(deck_name), deck_name)
     for raw in cards:
         c = accept_card(raw)
         if not c: continue
-        if c["type"] == "cloze": d.add_note(_anki_note(CL, [esc(c.get("text", "")), esc(c.get("source", ""))], c))
-        else: d.add_note(_anki_note(QA, [esc(c.get("front", "")), esc(c.get("back", "")), esc(c.get("source", ""))], c))
+        src = esc(export_source(c.get("source", "")))
+        if c["type"] == "cloze": d.add_note(_anki_note(CL, [esc(c.get("text", "")), src], c))
+        else: d.add_note(_anki_note(QA, [esc(c.get("front", "")), esc(c.get("back", "")), src], c))
     genanki.Package(d).write_to_file(out)
 
 def generate_deck(text, card_type="cloze", out_path=None, deck_name="Notes2Deck", model=MODEL, stub=None, focus=""):

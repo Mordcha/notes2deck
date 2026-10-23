@@ -321,6 +321,27 @@ def main():
     expect(p.validate_card(longf, {"L010": ("L010", "", "Hypertensive emergency: SBP ≥180 or DBP ≥110-120 mmHg with new or worsening target-organ damage")}, "", {}) is not None,
            "a definition labelled formula is sent to repair")
 
+    # The exported Source field drops the internal "L###: " tag on both note types and both pipelines.
+    import ankigen, tempfile, zipfile, sqlite3
+    expect(ankigen.export_source("L005: Blood pressure is generally ≥180/110-120") == "Blood pressure is generally ≥180/110-120", "single line tag stripped")
+    expect(ankigen.export_source("L004 L005: Definition: acute damage") == "Definition: acute damage", "multi-line tag stripped, inner colon kept")
+    expect(ankigen.export_source("Definition: acute damage") == "Definition: acute damage", "legacy source without a tag is unchanged")
+    expect(ankigen.export_source("L5: short id is not ours") == "L5: short id is not ours", "only the L### id form is stripped")
+    v1_cl = p._to_note({"type": "cloze", "text_before": "Of all ED patients ", "cloze": "1%-6%", "text_after": " present with severe hypertension.",
+                        "source_lines": ["L006"], "source_quote": "1%-6% of all ED patients will present with severe hypertension"}, "cloze")
+    v1_qa = p._to_note({"type": "qa", "front": "What defines hypertensive emergency?", "back": "End-organ damage",
+                        "source_lines": ["L005"], "source_quote": "presence of end-organ damage defines disease"}, "basic")
+    expect(v1_cl["source"].startswith("L006: "), "internal v1 source keeps its line id for dedupe")
+    legacy = {"type": "cloze", "text": "{{c1::Aquaporins}} are water channels.", "source": "aquaporins = water channels"}
+    with tempfile.TemporaryDirectory() as td:
+        out = os.path.join(td, "t.apkg")
+        ankigen.build([v1_cl, v1_qa, legacy], "T", out)
+        with zipfile.ZipFile(out) as z: z.extract("collection.anki2", td)
+        rows = [r[0].split("\x1f") for r in sqlite3.connect(os.path.join(td, "collection.anki2")).execute("select flds from notes")]
+    srcs = sorted(r[-1] for r in rows)
+    expect(srcs == sorted(["1%-6% of all ED patients will present with severe hypertension", "presence of end-organ damage defines disease",
+                           "aquaporins = water channels"]), "apkg Source fields have no line tags: %r" % srcs)
+
     print("prompts v1 tests passed")
 
 
