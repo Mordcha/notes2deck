@@ -104,3 +104,33 @@ def read_json(h, limit=4_400_000):
     n = int(h.headers.get("Content-Length", 0) or 0)
     if n > limit: raise ValueError("too large")
     return json.loads(h.rfile.read(n) or b"{}")
+
+MAINTENANCE_HTML = (
+    '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+    '<meta name="robots" content="noindex"><title>Notes2Deck is offline for maintenance</title>'
+    '<style>html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#0f172a;background:#f1f5f9;line-height:1.55}'
+    'main{min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box}'
+    '.box{max-width:520px;background:#fff;border:1px solid #cbd5e1;border-radius:16px;padding:36px 32px;text-align:center}'
+    '.logo{font-weight:800;font-size:26px;letter-spacing:-0.045em;margin:0 0 18px}.logo span{color:#4f46e5}'
+    'h1{font-size:24px;line-height:1.25;margin:0 0 12px}p{margin:0;color:#334155}a{color:#4f46e5}</style></head>'
+    '<body><main><div class="box"><div class="logo">Notes<span>2</span>Deck</div>'
+    '<h1>Notes2Deck is offline for maintenance.</h1><p>We\'ll be back soon.</p>'
+    '<p style="margin-top:16px">Questions? <a href="mailto:support@notes2deck.com">support@notes2deck.com</a></p>'
+    '</div></main></body></html>\n'
+)
+
+def maintenance(h):
+    """Maintenance mode (on unless MAINTENANCE == '0'). Sends the 503 page and returns True when on."""
+    if os.environ.get("MAINTENANCE") == "0": return False
+    b = MAINTENANCE_HTML.encode()
+    h.send_response(503)
+    h.send_header("Content-Type", "text/html; charset=utf-8")
+    h.send_header("Retry-After", "86400")
+    h.send_header("Cache-Control", "no-store")
+    h.send_header("X-Robots-Tag", "noindex")
+    h.send_header("X-Content-Type-Options", "nosniff")
+    h.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'")
+    h.send_header("Content-Length", str(len(b)))
+    h.end_headers()
+    if h.command != "HEAD": h.wfile.write(b)
+    return True

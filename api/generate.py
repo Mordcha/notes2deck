@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler
 HERE = os.path.dirname(__file__)
 sys.path.insert(0, os.path.join(HERE, "_engine")); sys.path.insert(0, HERE)
 import ankigen  # noqa: E402
-from _shared.common import verify, sha, send, read_json, log, release_token  # noqa: E402
+from _shared.common import verify, sha, send, read_json, log, release_token, maintenance  # noqa: E402
 
 FIELDS = ("type", "text", "front", "back", "source", "answer")
 SUMMARY_KEYS = ("final_cards", "note_count", "coverage_pct", "card_type", "model", "source_units",
@@ -32,7 +32,13 @@ def apkg_b64(cards, deck_name):
         os.remove(path)
 
 class handler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        if maintenance(self): return
+        self.send_error(501)
+    do_HEAD = do_GET
+
     def do_POST(self):
+        if maintenance(self): return
         t0 = time.time()
         try: body = read_json(self)
         except Exception: return send(self, 400, {"error": "Invalid or too large request"})

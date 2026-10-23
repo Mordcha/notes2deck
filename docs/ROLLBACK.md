@@ -30,3 +30,14 @@ Instant Rollback and a git revert only change the running code.
 
 - Stripe keeps the live customer, subscription, invoice, and payment records. A test-mode customer id that was stored before the live switch is not repaired by rolling back; checkout clears a rejected customer id itself.
 - Upstash keeps entitlements, page balances, day-pass expiry, webhook grant keys, and spend counters. Restoring an older deploy does not refund a page or remove a day pass.
+
+## Maintenance mode (site offline)
+
+`middleware.ts` serves a 503 "Notes2Deck is offline for maintenance" page for every request, except `POST /api/stripe/webhook` (Stripe events still land) and `/favicon.ico`. `api/generate.py` and `api/extract.py` return the same 503 themselves. It is ON unless the `MAINTENANCE` env var is exactly `0`.
+
+To bring the site back, either:
+
+1. In the Vercel project, set `MAINTENANCE=0` in the **Production** environment variables, then redeploy production (Deployments → latest production → Redeploy, or push a commit to `overnight`). Env changes only take effect on a new deployment.
+2. Or revert the maintenance commit on `overnight` (`git revert <sha>`, build, push), as in "Revert on `overnight`" above.
+
+Instant Rollback to a deployment from before the maintenance commit also brings the site back, until the next push to `overnight`.

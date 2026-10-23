@@ -6,7 +6,7 @@ import base64, io, os, sys
 from http.server import BaseHTTPRequestHandler
 
 HERE = os.path.dirname(__file__); sys.path.insert(0, HERE)
-from _shared.common import verify, sha, send, read_json, log, js_slice, pdf_proof  # noqa: E402
+from _shared.common import verify, sha, send, read_json, log, js_slice, pdf_proof, maintenance  # noqa: E402
 from _shared.prose import clean_document  # noqa: E402
 
 MAX_PDF_OUTPUT = 8_000_000
@@ -65,7 +65,13 @@ def pdf_text(data, max_pages):
         raise
 
 class handler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        if maintenance(self): return
+        self.send_error(501)
+    do_HEAD = do_GET
+
     def do_POST(self):
+        if maintenance(self): return
         try: body = read_json(self)
         except Exception: return send(self, 413, {"error": "File too large (max about 3 MB)."})
         try: data = base64.b64decode(body.get("data_base64") or "", validate=True)
