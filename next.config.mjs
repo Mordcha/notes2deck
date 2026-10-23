@@ -2,13 +2,17 @@
  *  On Vercel, api/generate.py and api/extract.py are served natively. */
 const local = process.env.NODE_ENV === "development" || process.env.LOCAL_PY_API === "1";
 
+// Browser PUTs for study-guide uploads go straight to this account's R2 endpoint (lib/r2.ts). Only when R2 is configured.
+const r2Account = (process.env.R2_ACCOUNT_ID || "").trim();
+const r2Connect = /^[0-9a-f]{32}$/i.test(r2Account) ? ` https://${r2Account}.r2.cloudflarestorage.com` : "";
+
 const csp = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://va.vercel-scripts.com https://js.stripe.com",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
-  "connect-src 'self' https://challenges.cloudflare.com https://vitals.vercel-insights.com https://va.vercel-scripts.com https://api.stripe.com",
+  `connect-src 'self' https://challenges.cloudflare.com https://vitals.vercel-insights.com https://va.vercel-scripts.com https://api.stripe.com${r2Connect}`,
   "frame-src https://challenges.cloudflare.com https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com",
   "form-action 'self' https://checkout.stripe.com https://billing.stripe.com",
   "base-uri 'self'",

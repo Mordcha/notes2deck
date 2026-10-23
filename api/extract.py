@@ -1,26 +1,26 @@
-"""Vercel Python function: POST /api/extract {filename, data_base64, ticket} -> {text, pdf_pages, pdf_proof}
-PDF text extraction with pypdf (Full docs tier; the Next.js /api/ticket route issues an "extract" ticket bound to the
-file's sha256 and the account). .txt/.md are read in the browser and never come here. pdf_proof signs the real
-page count to the extracted text so generation can bill min(pages, character estimate) without trusting the browser."""
-import base64, io, os, sys
+"""Vercel Python function: POST /api/extract -> {text, pdf_pages, chars}
+PDF text extraction with pypdfium2 (Full docs tier). The Next.js /api/ticket route issues an "extract" ticket
+bound to the file's sha256 and the account. Two ways in:
+  * R2 (when the R2_* env vars are set on the Next.js side): the browser PUTs the file to a presigned R2 URL and
+    posts {ticket}. The ticket carries presigned GET and DELETE URLs; this function downloads the object, checks
+    its sha256 and size, extracts it, and deletes the object whether or not extraction worked.
+  * Legacy base64 (no R2 env): {filename, data_base64, ticket}, capped by the ~4.5 MB function body (3 MB file).
+.txt/.md are read in the browser and never come here. Billing is by characters (3,000 per page) in /api/ticket;
+the PDF page count is only a limit here, not a billing input."""
+import base64, os, sys, urllib.error, urllib.request
 from http.server import BaseHTTPRequestHandler
 
 HERE = os.path.dirname(__file__); sys.path.insert(0, HERE)
-from _shared.common import verify, sha, send, read_json, log, js_slice, pdf_proof, maintenance  # noqa: E402
+from _shared.common import verify, sha, send, read_json, log, maintenance  # noqa: E402
 from _shared.prose import clean_document  # noqa: E402
 
-MAX_PDF_OUTPUT = 8_000_000
-MAX_EXTRACT_CHARS = 500_000
+MAX_RAW_CHARS = 500_000          # runaway guard while reading pages, before clean_document
 PDF_TIMEOUT_S = 20
-
-def tighten_pdf_limits():
-    """pypdf's defaults allow tens of megabytes of decompressed output per stream. Cap them."""
-    import pypdf.filters as filters
-    for name in ("ZLIB_MAX_OUTPUT_LENGTH", "LZW_MAX_OUTPUT_LENGTH", "JBIG2_MAX_OUTPUT_LENGTH",
-                 "RUN_LENGTH_MAX_OUTPUT_LENGTH", "MAX_ARRAY_BASED_STREAM_OUTPUT_LENGTH",
-                 "MAX_DECLARED_STREAM_LENGTH", "FLATE_MAX_BUFFER_SIZE", "FLATE_MAX_ROW_LENGTH"):
-        cur = getattr(filters, name, None)
-        if isinstance(cur, int): setattr(filters, name, min(cur, MAX_PDF_OUTPUT))
+FETCH_TIMEOUT_S = 25
+DEFAULT_MAX_PAGES = 50
+DEFAULT_MAX_CHARS = 150_000
+DEFAULT_MAX_BYTES = 50_000_000
+SPLIT = "Split longer documents into parts of up to {pages} pages or {chars} characters and upload each part."
 
 def bounded(fn, seconds=PDF_TIMEOUT_S):
     """Stop a runaway parse. SIGALRM only works in the main interpreter; Vercel's Python
@@ -38,31 +38,66 @@ def bounded(fn, seconds=PDF_TIMEOUT_S):
         signal.alarm(0)
         signal.signal(signal.SIGALRM, old)
 
-def pdf_text(data, max_pages):
-    tighten_pdf_limits()
+def pdf_text(data, max_pages, max_chars=DEFAULT_MAX_CHARS):
+    """Text of every page. Raises ValueError('pages:N'), ('chars:N'), ('encrypted') or ('oversize')."""
     def work():
-        from pypdf import PdfReader
-        r = PdfReader(io.BytesIO(data))
-        if r.is_encrypted:
-            try: r.decrypt("")
-            except Exception: raise ValueError("encrypted")
-        n = len(r.pages)
-        if n > max_pages: raise ValueError(f"pages:{n}")
-        parts, total = [], 0
-        for pg in r.pages:
-            t = (pg.extract_text() or "").strip()
-            if not t: continue
-            total += len(t)
-            if total > MAX_EXTRACT_CHARS: raise ValueError("oversize")
-            parts.append(t)
-        return clean_document("\n\n".join(parts)), n
+        import pypdfium2 as pdfium
+        try:
+            doc = pdfium.PdfDocument(data)
+        except pdfium.PdfiumError as e:
+            if "password" in str(e).lower(): raise ValueError("encrypted")
+            raise ValueError("unreadable")
+        try:
+            n = len(doc)
+            if n > max_pages: raise ValueError(f"pages:{n}")
+            parts, total = [], 0
+            for i in range(n):
+                page = doc[i]
+                try:
+                    tp = page.get_textpage()
+                    try: t = (tp.get_text_bounded() or "").replace("\r\n", "\n").replace("\r", "\n").strip()
+                    finally: tp.close()
+                finally: page.close()
+                if not t: continue
+                total += len(t)
+                if total > MAX_RAW_CHARS: raise ValueError(f"chars:{total}+")
+                parts.append(t)
+            text = clean_document("\n\n".join(parts))
+            if len(text) > max_chars: raise ValueError(f"chars:{len(text)}")
+            return text, n
+        finally:
+            doc.close()
     try:
         return bounded(work)
     except TimeoutError:
         raise ValueError("oversize")
+
+def fetch(url, max_bytes):
+    """Download a presigned GET. Returns bytes, or raises ValueError('toobig') / ('missing')."""
+    req = urllib.request.Request(url, method="GET")
+    try:
+        with urllib.request.urlopen(req, timeout=FETCH_TIMEOUT_S) as r:
+            n = int(r.headers.get("Content-Length") or 0)
+            if n > max_bytes: raise ValueError("toobig")
+            data = r.read(max_bytes + 1)
+    except urllib.error.HTTPError as e:
+        raise ValueError("missing" if e.code in (403, 404) else "fetch")
+    if len(data) > max_bytes: raise ValueError("toobig")
+    return data
+
+def delete(url):
+    if not url: return
+    try:
+        urllib.request.urlopen(urllib.request.Request(url, method="DELETE"), timeout=10).close()
     except Exception as e:
-        if type(e).__name__ == "LimitReachedError": raise ValueError("oversize")
-        raise
+        log("r2_delete_failed", level="warning", err=type(e).__name__)   # the bucket's 1-day lifecycle rule is the backstop
+
+def limits(p):
+    def num(k, d, hi):
+        try: v = int(p.get(k) or 0)
+        except (TypeError, ValueError): v = 0
+        return v if 0 < v <= hi else d
+    return num("maxPages", DEFAULT_MAX_PAGES, 1000), num("maxChars", DEFAULT_MAX_CHARS, 1_000_000), num("maxBytes", DEFAULT_MAX_BYTES, 100_000_000)
 
 class handler(BaseHTTPRequestHandler):
     def do_GET(self):
@@ -73,32 +108,54 @@ class handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if maintenance(self): return
         try: body = read_json(self)
-        except Exception: return send(self, 413, {"error": "File too large (max about 3 MB)."})
-        try: data = base64.b64decode(body.get("data_base64") or "", validate=True)
-        except Exception: return send(self, 400, {"error": "Invalid file data"})
-        p, err = verify(body.get("ticket") or "", "extract", sha=sha(data))
+        except Exception: return send(self, 413, {"error": "File too large for direct upload (max 3 MB)."})
+        p, err = verify(body.get("ticket") or "", "extract")
         if err: return send(self, 403, {"error": err})
-        if not data.startswith(b"%PDF"): return send(self, 415, {"error": "Only PDF files are parsed here."})
-        max_pages = int(p.get("maxPages") or 300)
+        max_pages, max_chars, max_bytes = limits(p)
+        r2 = p.get("src") == "r2"
         try:
-            text, pages = pdf_text(data, max_pages)
+            code, obj = self._run(body, p, r2, max_pages, max_chars, max_bytes)
+        finally:
+            # Delete before answering, so the object is gone even if the runtime stops after the response.
+            if r2: delete(str(p.get("delUrl") or ""))
+        return send(self, code, obj)
+
+    def _run(self, body, p, r2, max_pages, max_chars, max_bytes):
+        split = SPLIT.format(pages=max_pages, chars=f"{max_chars:,}")
+        if r2:
+            try: data = fetch(str(p.get("getUrl") or ""), max_bytes)
+            except ValueError as e:
+                if str(e) == "toobig": return 413, {"error": f"That file is over {max_bytes // 1_000_000} MB. {split}"}
+                return 400, {"error": "The upload didn't arrive. Please try again."}
+            except Exception as e:
+                log("r2_fetch_failed", level="error", err=type(e).__name__)
+                return 502, {"error": "The upload didn't arrive. Please try again."}
+        else:
+            try: data = base64.b64decode(body.get("data_base64") or "", validate=True)
+            except Exception: return 400, {"error": "Invalid file data"}
+        if sha(data) != p.get("sha"): return 403, {"error": "ticket does not match sha"}
+        if not data.startswith(b"%PDF"): return 415, {"error": "Only PDF files are parsed here."}
+        return self._extract(data, max_pages, max_chars)
+
+    def _extract(self, data, max_pages, max_chars):
+        split = SPLIT.format(pages=max_pages, chars=f"{max_chars:,}")
+        try:
+            text, pages = pdf_text(data, max_pages, max_chars)
         except ValueError as e:
             msg = str(e)
             if msg.startswith("pages:"):
-                return send(self, 413, {"error": f"This PDF has {msg.split(':', 1)[1]} pages. Your plan allows {max_pages} pages per file."})
+                return (413, {"error": f"This PDF has {msg.split(':', 1)[1]} pages. Full docs reads up to {max_pages} pages per upload. {split}"})
+            if msg.startswith("chars:"):
+                n = msg.split(":", 1)[1]
+                shown = f"more than {MAX_RAW_CHARS:,}" if n.endswith("+") else f"{int(n):,}"
+                return (413, {"error": f"This PDF has {shown} characters of text. Full docs reads up to {max_chars:,} characters per upload. {split}"})
             if msg == "oversize":
-                return send(self, 422, {"error": "This PDF is too complex to read."})
-            return send(self, 422, {"error": {"encrypted": "This PDF is password-protected."}.get(msg, "Could not read this PDF.")})
+                return (422, {"error": "This PDF took too long to read. " + split})
+            return (422, {"error": {"encrypted": "This PDF is password-protected."}.get(msg, "Could not read this PDF.")})
         except Exception as e:
             log("extract_failed", level="error", err=type(e).__name__)
-            return send(self, 422, {"error": "Could not read this PDF."})
+            return (422, {"error": "Could not read this PDF."})
         if len(text.strip()) < 40:
-            return send(self, 422, {"error": "No selectable text found. Scanned PDFs (images) aren't supported yet."})
+            return (422, {"error": "No selectable text found. Scanned PDFs (images) aren't supported yet."})
         log("extracted", pdf_pages=pages, chars=len(text))
-        sub = str(p.get("sub") or "")
-        try: max_chars = int(p.get("maxChars") or 0)
-        except (TypeError, ValueError): max_chars = 0
-        if max_chars < 1 or max_chars > 1_000_000: max_chars = 60_000
-        # The deck is the text the browser keeps, which is this extract trimmed to the plan cap.
-        kept = js_slice(text, max_chars).strip()
-        return send(self, 200, {"text": text, "pdf_pages": pages, "chars": len(text), "pdf_proof": pdf_proof(pages, kept, sub)})
+        return (200, {"text": text, "pdf_pages": pages, "chars": len(text)})
