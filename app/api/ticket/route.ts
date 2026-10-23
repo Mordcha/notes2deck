@@ -12,6 +12,7 @@ import { chunkText } from "@/lib/chunk";
 import { log } from "@/lib/log";
 import { openDocsJob, markJobAssembled, refundStaleJobs } from "@/lib/jobs";
 import { sameOrigin } from "@/lib/origin";
+import { promptsV1Enabled } from "@/lib/flags";
 
 const err = (error: string, status: number) => NextResponse.json({ error }, { status });
 
@@ -72,7 +73,8 @@ async function issueTicket(req: Request) {
       ? `This is too long for one deck. Full docs allows ${lim.maxChars.toLocaleString()} characters, about ${deckPages} pages, per deck.`
       : `Your plan allows up to ${lim.maxChars.toLocaleString()} characters per deck.`, 413);
   }
-  if (!["cloze", "qa", ...(tier === "free" ? [] : ["both"])].includes(card_type)) return err("Unsupported card type", 400);
+  const allowBoth = tier !== "free" && !promptsV1Enabled();
+  if (!["cloze", "qa", ...(allowBoth ? ["both"] : [])].includes(card_type)) return err("Unsupported card type", 400);
 
   const at = Date.now();
   const ok = (await allow(`${who}:h`, lim.perHour, 3600, at)) && (await allow(`${who}:d`, lim.perDay, 86400, at))

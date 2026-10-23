@@ -1,0 +1,329 @@
+{
+  "id": "G08",
+  "note_file": "notes/G08_french_revolution.md",
+  "note_sha256": "bc68359a0b6da3e0d3e141f9ed37775ca5e698907990ea45a27e88de5ac22aae",
+  "line_numbering": "L%03d = 1-based physical line number in the raw note file, blank lines counted but never listed",
+  "partial": false,
+  "grading_caveats": [
+    "Small: 4 sentences on one physical line, ~9 atomic facts. Expected 10 basic / 9 cloze, at the low end of the target.",
+    "The three causes (financial crisis, food shortages, Enlightenment ideas) form a 3-item set: allowed as one set Basic card; too long (7 words) for a single cloze, so no cloze for it."
+  ],
+  "fact_lines": [
+    "L001"
+  ],
+  "skip_lines": [],
+  "optional_lines": [],
+  "uncarded_fact_lines": [],
+  "basic": [
+    {
+      "id": "B1",
+      "front": "In what year did the French Revolution begin?",
+      "back": "1789",
+      "answer_kind": "date",
+      "accept": [],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "The French Revolution began in 1789",
+      "priority": "core"
+    },
+    {
+      "id": "B2",
+      "front": "What event on July 14, 1789 began the French Revolution?",
+      "back": "The storming of the Bastille",
+      "answer_kind": "name",
+      "accept": [
+        "storming of the Bastille"
+      ],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "began in 1789 with the storming of the Bastille on July 14",
+      "priority": "core"
+    },
+    {
+      "id": "B3",
+      "front": "On what date was the Bastille stormed?",
+      "back": "July 14",
+      "answer_kind": "date",
+      "accept": [
+        "July 14, 1789",
+        "14 July"
+      ],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "the storming of the Bastille on July 14",
+      "priority": "core"
+    },
+    {
+      "id": "B4",
+      "front": "Which three factors fueled popular anger against King Louis XVI?",
+      "back": "Financial crisis, food shortages, Enlightenment ideas",
+      "answer_kind": "set",
+      "accept": [],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "Financial crisis, food shortages and Enlightenment ideas fueled popular anger against King Louis XVI",
+      "priority": "core"
+    },
+    {
+      "id": "B5",
+      "front": "Against which king was popular anger directed at the start of the French Revolution?",
+      "back": "Louis XVI",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "fueled popular anger against King Louis XVI",
+      "priority": "core"
+    },
+    {
+      "id": "B6",
+      "front": "Which body issued the Declaration of the Rights of Man and of the Citizen?",
+      "back": "The National Assembly",
+      "answer_kind": "name",
+      "accept": [
+        "National Assembly"
+      ],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "The National Assembly issued the Declaration of the Rights of Man and of the Citizen",
+      "priority": "core"
+    },
+    {
+      "id": "B7",
+      "front": "When was the Declaration of the Rights of Man and of the Citizen issued?",
+      "back": "August 1789",
+      "answer_kind": "date",
+      "accept": [],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "in August 1789",
+      "priority": "core"
+    },
+    {
+      "id": "B8",
+      "front": "When was Louis XVI executed?",
+      "back": "January 1793",
+      "answer_kind": "date",
+      "accept": [],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "Louis XVI was executed by guillotine in January 1793",
+      "priority": "core"
+    },
+    {
+      "id": "B9",
+      "front": "By what method was Louis XVI executed?",
+      "back": "Guillotine",
+      "answer_kind": "term",
+      "accept": [
+        "by guillotine"
+      ],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "Louis XVI was executed by guillotine",
+      "priority": "core"
+    },
+    {
+      "id": "B10",
+      "front": "Under whom did the Reign of Terror take place?",
+      "back": "Robespierre",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "the Reign of Terror followed under Robespierre",
+      "priority": "core"
+    }
+  ],
+  "cloze": [
+    {
+      "id": "C1",
+      "text": "The French Revolution began in {{c1::1789}} with the storming of the Bastille.",
+      "answer": "1789",
+      "answer_kind": "date",
+      "accept": [],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "The French Revolution began in 1789 with the storming of the Bastille",
+      "priority": "core"
+    },
+    {
+      "id": "C2",
+      "text": "The French Revolution began with the storming of the {{c1::Bastille}} on July 14.",
+      "answer": "Bastille",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "began in 1789 with the storming of the Bastille on July 14",
+      "priority": "core"
+    },
+    {
+      "id": "C3",
+      "text": "Financial crisis, food shortages and Enlightenment ideas fueled popular anger against King {{c1::Louis XVI}}.",
+      "answer": "Louis XVI",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "Financial crisis, food shortages and Enlightenment ideas fueled popular anger against King Louis XVI",
+      "priority": "core"
+    },
+    {
+      "id": "C4",
+      "text": "The {{c1::National Assembly}} issued the Declaration of the Rights of Man and of the Citizen.",
+      "answer": "National Assembly",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "The National Assembly issued the Declaration of the Rights of Man and of the Citizen",
+      "priority": "core"
+    },
+    {
+      "id": "C5",
+      "text": "The Declaration of the Rights of Man and of the Citizen was issued in {{c1::August 1789}}.",
+      "answer": "August 1789",
+      "answer_kind": "date",
+      "accept": [],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "issued the Declaration of the Rights of Man and of the Citizen in August 1789",
+      "priority": "core"
+    },
+    {
+      "id": "C6",
+      "text": "Louis XVI was executed by guillotine in {{c1::January 1793}}.",
+      "answer": "January 1793",
+      "answer_kind": "date",
+      "accept": [],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "Louis XVI was executed by guillotine in January 1793",
+      "priority": "core"
+    },
+    {
+      "id": "C7",
+      "text": "In January 1793, Louis XVI was executed by {{c1::guillotine}}.",
+      "answer": "guillotine",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "Louis XVI was executed by guillotine in January 1793",
+      "priority": "core"
+    },
+    {
+      "id": "C8",
+      "text": "The {{c1::Reign of Terror}} followed the execution of Louis XVI, under Robespierre.",
+      "answer": "Reign of Terror",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "and the Reign of Terror followed under Robespierre",
+      "priority": "core"
+    },
+    {
+      "id": "C9",
+      "text": "After the execution of Louis XVI, the Reign of Terror followed under {{c1::Robespierre}}.",
+      "answer": "Robespierre",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L001"
+      ],
+      "quote": "the Reign of Terror followed under Robespierre",
+      "priority": "core"
+    }
+  ],
+  "must_not": [
+    {
+      "id": "X1",
+      "type": "cloze",
+      "example": "Popular anger was fueled by financial crisis, {{c1::food shortages}} and Enlightenment ideas. (one per cause)",
+      "why": "list item blanked one at a time",
+      "detect": {
+        "kind": "answer",
+        "answers": [
+          "financial crisis",
+          "food shortages",
+          "enlightenment ideas",
+          "enlightenment"
+        ]
+      }
+    },
+    {
+      "id": "X2",
+      "type": "any",
+      "example": "Napoleon seized power in {{c1::1799}}.",
+      "why": "outside fact not in the source",
+      "detect": {
+        "kind": "answer",
+        "answers": [
+          "1799",
+          "napoleon",
+          "marie antoinette",
+          "1794"
+        ]
+      }
+    },
+    {
+      "id": "X3",
+      "type": "basic",
+      "example": "Was Louis XVI executed by guillotine?",
+      "why": "yes_no question",
+      "detect": {
+        "kind": "regex",
+        "field": "front",
+        "pattern": "^(is|are|does|do|did|can|could|was|were|has|have|will|should|true or false)\\b"
+      }
+    },
+    {
+      "id": "X4",
+      "type": "cloze",
+      "example": "The French Revolution {{c1::began}} in 1789.",
+      "why": "weak blank: verb",
+      "detect": {
+        "kind": "answer",
+        "answers": [
+          "began",
+          "followed",
+          "issued"
+        ]
+      }
+    },
+    {
+      "id": "X5",
+      "type": "any",
+      "example": "Louis XVI was executed {{c1::by guillotine in January 1793}}.",
+      "why": "multi_fact answer (method + date)",
+      "detect": {
+        "kind": "regex",
+        "field": "answer",
+        "pattern": "guillotine.*1793|1793.*guillotine"
+      }
+    }
+  ],
+  "line_text": {
+    "L001": "The French Revolution began in 1789 with the storming of the Bastille on July 14. Financial crisis, food shortages and Enlightenment ideas fueled popular anger against King Louis XVI. The National Assembly issued the Declaration of the Rights of Man and of the Citizen in August 1789. Louis XVI was executed by guillotine in January 1793, and the Reign of Terror followed under Robespierre."
+  }
+}

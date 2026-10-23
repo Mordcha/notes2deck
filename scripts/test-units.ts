@@ -22,6 +22,8 @@ import { mailFrom, pinProductionAuthUrl, verificationBody, SUPPORT_REPLY_TO } fr
 import { store } from "../lib/store";
 import { StoreAdapter } from "../lib/authAdapter";
 import { execFileSync } from "node:child_process";
+import { promptsV1Enabled } from "../lib/flags";
+import { baseUrl } from "../lib/stripe";
 
 // chunking: no chunk over max, nothing lost, lines never split
 const doc = Array.from({ length: 400 }, (_, i) => `- fact number ${i} is about topic ${i % 7}.` + (i % 10 === 9 ? "\n" : "")).join("\n");
@@ -684,6 +686,44 @@ print("coverage ok", rep["coverage_pct"], rep["units"])
   await store.del(`spend:${day}`);
 }
 
+{
+  const prevV1 = process.env.PROMPTS_V1;
+  const prevEnv = process.env.VERCEL_ENV;
+  delete process.env.PROMPTS_V1;
+  delete process.env.VERCEL_ENV;
+  assert.equal(promptsV1Enabled(), false);
+  process.env.VERCEL_ENV = "preview";
+  assert.equal(promptsV1Enabled(), true);
+  process.env.PROMPTS_V1 = "0";
+  assert.equal(promptsV1Enabled(), false);
+  process.env.PROMPTS_V1 = "yes";
+  process.env.VERCEL_ENV = "production";
+  assert.equal(promptsV1Enabled(), true);
+  delete process.env.PROMPTS_V1;
+  assert.equal(promptsV1Enabled(), true);   // production default is on
+  process.env.PROMPTS_V1 = "0";
+  assert.equal(promptsV1Enabled(), false);  // explicit 0 still turns it off
+  if (prevV1 === undefined) delete process.env.PROMPTS_V1; else process.env.PROMPTS_V1 = prevV1;
+  if (prevEnv === undefined) delete process.env.VERCEL_ENV; else process.env.VERCEL_ENV = prevEnv;
+}
+{
+  // Checkout / portal return links: explicit site first, then this deployment's own host, then localhost.
+  const keys = ["AUTH_URL", "NEXT_PUBLIC_SITE_URL", "VERCEL_URL", "VERCEL_BRANCH_URL"] as const;
+  const prev = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
+  for (const k of keys) delete process.env[k];
+  assert.equal(baseUrl(), "http://localhost:3000");
+  process.env.VERCEL_BRANCH_URL = "notes2deck-git-prompts-v1-team.vercel.app";
+  assert.equal(baseUrl(), "https://notes2deck-git-prompts-v1-team.vercel.app");
+  process.env.VERCEL_URL = "notes2deck-abc123-team.vercel.app";
+  assert.equal(baseUrl(), "https://notes2deck-abc123-team.vercel.app");
+  assert.equal(new URL("/account?checkout=success", baseUrl()).href, "https://notes2deck-abc123-team.vercel.app/account?checkout=success");
+  process.env.NEXT_PUBLIC_SITE_URL = "https://notes2deck.com";
+  assert.equal(baseUrl(), "https://notes2deck.com");
+  process.env.AUTH_URL = "https://auth.example";
+  assert.equal(baseUrl(), "https://auth.example");
+  for (const k of keys) { if (prev[k] === undefined) delete process.env[k]; else process.env[k] = prev[k]; }
+}
+execFileSync("python3", ["scripts/test_prompts_v1.py"], { stdio: "inherit" });
 console.log("unit tests passed");
 }
 main().catch((e) => { console.error(e); process.exit(1); });

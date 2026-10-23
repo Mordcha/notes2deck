@@ -1,0 +1,1418 @@
+{
+  "id": "G12",
+  "note_file": "notes/G12_wiki_mitochondrion_pdf.txt",
+  "note_sha256": "f097c0a48cfcb3f02e5c90c4d01d3ee56417a96eae12ec7e0765edc3f1fd51be",
+  "line_numbering": "L%03d = 1-based physical line number in the raw note file, blank lines counted but never listed",
+  "partial": true,
+  "partial_scope": "Expected cards cover the lead (L008-L035), genome (L059-L065), structure (L072-L101), outer membrane (L104-L115) and intermembrane space (L118-L123). Inner membrane / cristae / matrix / function (L127-L174) are the same text as G11; use G11's expected cards for those lines (remap via line_text) or leave them to the judge.",
+  "grading_caveats": [
+    "partial: true. fact_lines lists every fact line in the document; expected cards cover a representative 20/20 subset (see partial_scope).",
+    "Line ids here are raw pdftotext lines. Production junk filter (prep_v1) drops popup/infobox/legend lines before numbering, so generated ids WILL shift: remap with line_text.",
+    "Enumerations without distinguishing properties (L025-L027 'involved in', L030-L032 'implicated in', L022-L024 compartments, L111-L112 enzymes) must not become per-item cards."
+  ],
+  "fact_lines": [
+    "L008",
+    "L009",
+    "L010",
+    "L011",
+    "L012",
+    "L013",
+    "L014",
+    "L015",
+    "L016",
+    "L017",
+    "L019",
+    "L033",
+    "L034",
+    "L035",
+    "L059",
+    "L060",
+    "L061",
+    "L062",
+    "L063",
+    "L064",
+    "L065",
+    "L072",
+    "L073",
+    "L074",
+    "L075",
+    "L076",
+    "L100",
+    "L101",
+    "L104",
+    "L105",
+    "L106",
+    "L107",
+    "L108",
+    "L109",
+    "L110",
+    "L111",
+    "L112",
+    "L113",
+    "L114",
+    "L115",
+    "L118",
+    "L119",
+    "L120",
+    "L121",
+    "L122",
+    "L123",
+    "L127",
+    "L129",
+    "L130",
+    "L131",
+    "L132",
+    "L133",
+    "L134",
+    "L135",
+    "L136",
+    "L137",
+    "L138",
+    "L139",
+    "L140",
+    "L141",
+    "L142",
+    "L145",
+    "L146",
+    "L147",
+    "L148",
+    "L149",
+    "L150",
+    "L151",
+    "L152",
+    "L153",
+    "L154",
+    "L163",
+    "L164",
+    "L165",
+    "L166",
+    "L167",
+    "L168",
+    "L171",
+    "L172",
+    "L173",
+    "L174"
+  ],
+  "skip_lines": [
+    {
+      "line": "L001",
+      "reason": "heading",
+      "why": "page title"
+    },
+    {
+      "line": "L003",
+      "reason": "caption_or_chrome",
+      "why": "1Password browser popup text"
+    },
+    {
+      "line": "L004",
+      "reason": "caption_or_chrome",
+      "why": "1Password browser popup text"
+    },
+    {
+      "line": "L005",
+      "reason": "caption_or_chrome",
+      "why": "1Password browser popup text"
+    },
+    {
+      "line": "L006",
+      "reason": "heading",
+      "why": "article title"
+    },
+    {
+      "line": "L037",
+      "reason": "caption_or_chrome",
+      "why": "infobox / diagram legend / identifiers"
+    },
+    {
+      "line": "L038",
+      "reason": "caption_or_chrome",
+      "why": "infobox / diagram legend / identifiers"
+    },
+    {
+      "line": "L039",
+      "reason": "caption_or_chrome",
+      "why": "infobox / diagram legend / identifiers"
+    },
+    {
+      "line": "L040",
+      "reason": "caption_or_chrome",
+      "why": "infobox / diagram legend / identifiers"
+    },
+    {
+      "line": "L041",
+      "reason": "caption_or_chrome",
+      "why": "infobox / diagram legend / identifiers"
+    },
+    {
+      "line": "L042",
+      "reason": "caption_or_chrome",
+      "why": "infobox / diagram legend / identifiers"
+    },
+    {
+      "line": "L043",
+      "reason": "caption_or_chrome",
+      "why": "infobox / diagram legend / identifiers"
+    },
+    {
+      "line": "L044",
+      "reason": "caption_or_chrome",
+      "why": "infobox / diagram legend / identifiers"
+    },
+    {
+      "line": "L045",
+      "reason": "caption_or_chrome",
+      "why": "infobox / diagram legend / identifiers"
+    },
+    {
+      "line": "L046",
+      "reason": "caption_or_chrome",
+      "why": "infobox / diagram legend / identifiers"
+    },
+    {
+      "line": "L047",
+      "reason": "caption_or_chrome",
+      "why": "infobox / diagram legend / identifiers"
+    },
+    {
+      "line": "L048",
+      "reason": "caption_or_chrome",
+      "why": "infobox / diagram legend / identifiers"
+    },
+    {
+      "line": "L049",
+      "reason": "caption_or_chrome",
+      "why": "infobox / diagram legend / identifiers"
+    },
+    {
+      "line": "L050",
+      "reason": "caption_or_chrome",
+      "why": "infobox / diagram legend / identifiers"
+    },
+    {
+      "line": "L051",
+      "reason": "caption_or_chrome",
+      "why": "infobox / diagram legend / identifiers"
+    },
+    {
+      "line": "L052",
+      "reason": "caption_or_chrome",
+      "why": "infobox / diagram legend / identifiers"
+    },
+    {
+      "line": "L053",
+      "reason": "caption_or_chrome",
+      "why": "infobox / diagram legend / identifiers"
+    },
+    {
+      "line": "L054",
+      "reason": "caption_or_chrome",
+      "why": "infobox / diagram legend / identifiers"
+    },
+    {
+      "line": "L056",
+      "reason": "caption_or_chrome",
+      "why": "infobox / diagram legend / identifiers"
+    },
+    {
+      "line": "L057",
+      "reason": "caption_or_chrome",
+      "why": "infobox / diagram legend / identifiers"
+    },
+    {
+      "line": "L067",
+      "reason": "caption_or_chrome",
+      "why": "animal cell diagram legend"
+    },
+    {
+      "line": "L068",
+      "reason": "caption_or_chrome",
+      "why": "animal cell diagram legend"
+    },
+    {
+      "line": "L069",
+      "reason": "caption_or_chrome",
+      "why": "animal cell diagram legend"
+    },
+    {
+      "line": "L071",
+      "reason": "heading",
+      "why": "section heading 'Structure'"
+    },
+    {
+      "line": "L086",
+      "reason": "caption_or_chrome",
+      "why": "animal cell diagram legend (continued)"
+    },
+    {
+      "line": "L087",
+      "reason": "caption_or_chrome",
+      "why": "animal cell diagram legend (continued)"
+    },
+    {
+      "line": "L088",
+      "reason": "caption_or_chrome",
+      "why": "animal cell diagram legend (continued)"
+    },
+    {
+      "line": "L089",
+      "reason": "caption_or_chrome",
+      "why": "animal cell diagram legend (continued)"
+    },
+    {
+      "line": "L090",
+      "reason": "caption_or_chrome",
+      "why": "animal cell diagram legend (continued)"
+    },
+    {
+      "line": "L091",
+      "reason": "caption_or_chrome",
+      "why": "animal cell diagram legend (continued)"
+    },
+    {
+      "line": "L092",
+      "reason": "caption_or_chrome",
+      "why": "animal cell diagram legend (continued)"
+    },
+    {
+      "line": "L093",
+      "reason": "caption_or_chrome",
+      "why": "animal cell diagram legend (continued)"
+    },
+    {
+      "line": "L094",
+      "reason": "caption_or_chrome",
+      "why": "animal cell diagram legend (continued)"
+    },
+    {
+      "line": "L095",
+      "reason": "caption_or_chrome",
+      "why": "animal cell diagram legend (continued)"
+    },
+    {
+      "line": "L096",
+      "reason": "caption_or_chrome",
+      "why": "animal cell diagram legend (continued)"
+    },
+    {
+      "line": "L097",
+      "reason": "caption_or_chrome",
+      "why": "animal cell diagram legend (continued)"
+    },
+    {
+      "line": "L098",
+      "reason": "caption_or_chrome",
+      "why": "animal cell diagram legend (continued)"
+    },
+    {
+      "line": "L103",
+      "reason": "heading",
+      "why": "section heading"
+    },
+    {
+      "line": "L117",
+      "reason": "heading",
+      "why": "section heading"
+    },
+    {
+      "line": "L125",
+      "reason": "heading",
+      "why": "section heading"
+    },
+    {
+      "line": "L144",
+      "reason": "heading",
+      "why": "section heading"
+    },
+    {
+      "line": "L156",
+      "reason": "heading",
+      "why": "section heading"
+    },
+    {
+      "line": "L170",
+      "reason": "heading",
+      "why": "section heading"
+    },
+    {
+      "line": "L158",
+      "reason": "caption_or_chrome",
+      "why": "figure caption"
+    },
+    {
+      "line": "L159",
+      "reason": "caption_or_chrome",
+      "why": "figure caption"
+    },
+    {
+      "line": "L160",
+      "reason": "caption_or_chrome",
+      "why": "figure caption"
+    },
+    {
+      "line": "L161",
+      "reason": "caption_or_chrome",
+      "why": "figure caption"
+    }
+  ],
+  "optional_lines": [
+    {
+      "line": "L020",
+      "why": "'Unless specifically stained, they are not visible' / 'vary considerably': weak facts; skip or one careful card"
+    },
+    {
+      "line": "L021",
+      "why": "'Unless specifically stained, they are not visible' / 'vary considerably': weak facts; skip or one careful card"
+    },
+    {
+      "line": "L022",
+      "why": "5-item compartment list: no per-item cards; the count card cites L075"
+    },
+    {
+      "line": "L023",
+      "why": "5-item compartment list: no per-item cards; the count card cites L075"
+    },
+    {
+      "line": "L024",
+      "why": "5-item compartment list: no per-item cards; the count card cites L075"
+    },
+    {
+      "line": "L025",
+      "why": "'involved in other tasks' enumeration + 'these cellular processes' orphan: no distinguishing property"
+    },
+    {
+      "line": "L026",
+      "why": "'involved in other tasks' enumeration + 'these cellular processes' orphan: no distinguishing property"
+    },
+    {
+      "line": "L027",
+      "why": "'involved in other tasks' enumeration + 'these cellular processes' orphan: no distinguishing property"
+    },
+    {
+      "line": "L028",
+      "why": "'involved in other tasks' enumeration + 'these cellular processes' orphan: no distinguishing property"
+    },
+    {
+      "line": "L029",
+      "why": "'involved in other tasks' enumeration + 'these cellular processes' orphan: no distinguishing property"
+    },
+    {
+      "line": "L030",
+      "why": "'implicated in' disorders enumeration (4 items, no count): no per-item cards"
+    },
+    {
+      "line": "L031",
+      "why": "'implicated in' disorders enumeration (4 items, no count): no per-item cards"
+    },
+    {
+      "line": "L032",
+      "why": "'implicated in' disorders enumeration (4 items, no count): no per-item cards"
+    },
+    {
+      "line": "L078",
+      "why": "numbered list of the five parts; items with a parenthetical definition may be carded"
+    },
+    {
+      "line": "L079",
+      "why": "numbered list of the five parts; items with a parenthetical definition may be carded"
+    },
+    {
+      "line": "L080",
+      "why": "numbered list of the five parts; items with a parenthetical definition may be carded"
+    },
+    {
+      "line": "L081",
+      "why": "numbered list of the five parts; items with a parenthetical definition may be carded"
+    },
+    {
+      "line": "L082",
+      "why": "numbered list of the five parts; items with a parenthetical definition may be carded"
+    },
+    {
+      "line": "L083",
+      "why": "numbered list of the five parts; items with a parenthetical definition may be carded"
+    },
+    {
+      "line": "L084",
+      "why": "numbered list of the five parts; items with a parenthetical definition may be carded"
+    }
+  ],
+  "uncarded_fact_lines": [
+    "L008",
+    "L009",
+    "L033",
+    "L064",
+    "L065",
+    "L072",
+    "L073",
+    "L100",
+    "L108",
+    "L109",
+    "L110",
+    "L111",
+    "L127",
+    "L129",
+    "L130",
+    "L131",
+    "L132",
+    "L133",
+    "L134",
+    "L135",
+    "L136",
+    "L137",
+    "L138",
+    "L139",
+    "L140",
+    "L141",
+    "L142",
+    "L145",
+    "L146",
+    "L147",
+    "L148",
+    "L149",
+    "L150",
+    "L151",
+    "L152",
+    "L153",
+    "L154",
+    "L163",
+    "L164",
+    "L165",
+    "L166",
+    "L167",
+    "L168",
+    "L171",
+    "L172",
+    "L173",
+    "L174"
+  ],
+  "basic": [
+    {
+      "id": "B1",
+      "front": "What process do mitochondria use to generate ATP?",
+      "back": "Aerobic respiration",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L010",
+        "L011"
+      ],
+      "quote": "use aerobic respiration to generate adenosine triphosphate (ATP)",
+      "priority": "core"
+    },
+    {
+      "id": "B2",
+      "front": "Who first discovered mitochondria?",
+      "back": "Albert von Kölliker",
+      "answer_kind": "name",
+      "accept": [
+        "Kölliker",
+        "von Kolliker"
+      ],
+      "source_lines": [
+        "L012",
+        "L013"
+      ],
+      "quote": "They were discovered by Albert von Kölliker in 1857",
+      "priority": "core"
+    },
+    {
+      "id": "B3",
+      "front": "In what year were mitochondria discovered?",
+      "back": "1857",
+      "answer_kind": "date",
+      "accept": [],
+      "source_lines": [
+        "L012",
+        "L013"
+      ],
+      "quote": "discovered by Albert von Kölliker in 1857",
+      "priority": "core"
+    },
+    {
+      "id": "B4",
+      "front": "Who coined the term mitochondrion?",
+      "back": "Carl Benda",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L013",
+        "L014",
+        "L015"
+      ],
+      "quote": "was coined by Carl Benda in 1898",
+      "priority": "core"
+    },
+    {
+      "id": "B5",
+      "front": "What does the term mitochondrion mean?",
+      "back": "\"A thread-like granule\"",
+      "answer_kind": "term",
+      "accept": [
+        "thread-like granule"
+      ],
+      "source_lines": [
+        "L014"
+      ],
+      "quote": "mitochondrion, meaning \"a thread-like granule\"",
+      "priority": "core"
+    },
+    {
+      "id": "B6",
+      "front": "Who popularized the phrase \"powerhouse of the cell\" for the mitochondrion?",
+      "back": "Philip Siekevitz",
+      "answer_kind": "name",
+      "accept": [
+        "Siekevitz"
+      ],
+      "source_lines": [
+        "L015",
+        "L016"
+      ],
+      "quote": "a phrase popularized by Philip Siekevitz",
+      "priority": "core"
+    },
+    {
+      "id": "B7",
+      "front": "What is the typical cross-sectional size of mitochondria?",
+      "back": "Between 0.75 and 3 μm2",
+      "answer_kind": "number",
+      "accept": [
+        "0.75 to 3 μm2",
+        "0.75-3 μm2"
+      ],
+      "source_lines": [
+        "L019"
+      ],
+      "quote": "commonly between 0.75 and 3 μm2 in cross section",
+      "priority": "core"
+    },
+    {
+      "id": "B8",
+      "front": "How many mitochondria does a mature red blood cell have?",
+      "back": "None",
+      "answer_kind": "number",
+      "accept": [
+        "no mitochondria",
+        "0",
+        "zero"
+      ],
+      "source_lines": [
+        "L034"
+      ],
+      "quote": "A mature red blood cell has no mitochondria",
+      "priority": "core"
+    },
+    {
+      "id": "B9",
+      "front": "How many mitochondria can a liver cell have?",
+      "back": "More than 2000",
+      "answer_kind": "number",
+      "accept": [
+        ">2000",
+        "2000"
+      ],
+      "source_lines": [
+        "L034",
+        "L035"
+      ],
+      "quote": "a liver cell can have more than 2000",
+      "priority": "core"
+    },
+    {
+      "id": "B10",
+      "front": "What is the mitochondrion's own genome called?",
+      "back": "The \"mitogenome\"",
+      "answer_kind": "term",
+      "accept": [
+        "mitogenome"
+      ],
+      "source_lines": [
+        "L060"
+      ],
+      "quote": "has its own genome (\"mitogenome\")",
+      "priority": "core"
+    },
+    {
+      "id": "B11",
+      "front": "What theory holds that prokaryotic ancestors of mitochondria fused with eukaryotic cells?",
+      "back": "Symbiogenesis (endosymbiotic theory)",
+      "answer_kind": "term",
+      "accept": [
+        "symbiogenesis",
+        "endosymbiotic theory"
+      ],
+      "source_lines": [
+        "L061",
+        "L062",
+        "L063"
+      ],
+      "quote": "symbiogenesis (endosymbiotic theory) – that free-living prokaryotic ancestors of modern mitochondria permanently fused with eukaryotic cells",
+      "priority": "core"
+    },
+    {
+      "id": "B12",
+      "front": "How many distinct parts does a mitochondrion have?",
+      "back": "Five",
+      "answer_kind": "number",
+      "accept": [
+        "5"
+      ],
+      "source_lines": [
+        "L075",
+        "L076"
+      ],
+      "quote": "there are five distinct parts to a mitochondrion",
+      "priority": "core"
+    },
+    {
+      "id": "B13",
+      "front": "What are mitochondria stripped of their outer membrane called?",
+      "back": "Mitoplasts",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L101"
+      ],
+      "quote": "Mitochondria stripped of their outer membrane are called mitoplasts",
+      "priority": "core"
+    },
+    {
+      "id": "B14",
+      "front": "How thick is the outer mitochondrial membrane?",
+      "back": "60 to 75 angstroms (Å)",
+      "answer_kind": "number",
+      "accept": [
+        "60-75 Å",
+        "60 to 75 angstroms"
+      ],
+      "source_lines": [
+        "L104"
+      ],
+      "quote": "is 60 to 75 angstroms (Å) thick",
+      "priority": "core"
+    },
+    {
+      "id": "B15",
+      "front": "Which integral proteins does the outer mitochondrial membrane contain in large numbers?",
+      "back": "Porins",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L104",
+        "L105"
+      ],
+      "quote": "It contains large numbers of integral membrane proteins called porins",
+      "priority": "core"
+    },
+    {
+      "id": "B16",
+      "front": "Which outer-membrane protein is the primary transporter of nucleotides, ions and metabolites?",
+      "back": "VDAC",
+      "answer_kind": "name",
+      "accept": [
+        "VDAC",
+        "voltage-dependent anion channel"
+      ],
+      "source_lines": [
+        "L105",
+        "L106"
+      ],
+      "quote": "The VDAC is the primary transporter of nucleotides, ions and metabolites",
+      "priority": "core"
+    },
+    {
+      "id": "B17",
+      "front": "What structure does the VDAC form across the outer mitochondrial membrane?",
+      "back": "A beta barrel",
+      "answer_kind": "term",
+      "accept": [
+        "beta barrel"
+      ],
+      "source_lines": [
+        "L107"
+      ],
+      "quote": "It is formed as a beta barrel that spans the outer membrane",
+      "priority": "core"
+    },
+    {
+      "id": "B18",
+      "front": "What is the structure where the outer mitochondrial membrane associates with the ER membrane called?",
+      "back": "MAM",
+      "answer_kind": "name",
+      "accept": [
+        "mitochondria-associated ER-membrane",
+        "mitochondria-associated ER membrane"
+      ],
+      "source_lines": [
+        "L114"
+      ],
+      "quote": "in a structure called MAM (mitochondria-associated ERmembrane)",
+      "priority": "core"
+    },
+    {
+      "id": "B19",
+      "front": "What is the mitochondrial intermembrane region also known as?",
+      "back": "Perimitochondrial space",
+      "answer_kind": "term",
+      "accept": [
+        "perimitochondrial"
+      ],
+      "source_lines": [
+        "L118",
+        "L119"
+      ],
+      "quote": "It is also known as perimitochondrial space",
+      "priority": "core"
+    },
+    {
+      "id": "B20",
+      "front": "Which protein is localized to the intermembrane space by a specific signaling sequence?",
+      "back": "Cytochrome c",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L121",
+        "L122",
+        "L123"
+      ],
+      "quote": "One protein that is localized to the intermembrane space in this way is cytochrome c",
+      "priority": "core"
+    }
+  ],
+  "cloze": [
+    {
+      "id": "C1",
+      "text": "Mitochondria use {{c1::aerobic respiration}} to generate adenosine triphosphate (ATP).",
+      "answer": "aerobic respiration",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L010",
+        "L011"
+      ],
+      "quote": "use aerobic respiration to generate adenosine triphosphate (ATP)",
+      "priority": "core"
+    },
+    {
+      "id": "C2",
+      "text": "Mitochondria were discovered by {{c1::Albert von Kölliker}} in 1857.",
+      "answer": "Albert von Kölliker",
+      "answer_kind": "name",
+      "accept": [
+        "Kölliker"
+      ],
+      "source_lines": [
+        "L012",
+        "L013"
+      ],
+      "quote": "They were discovered by Albert von Kölliker in 1857",
+      "priority": "core"
+    },
+    {
+      "id": "C3",
+      "text": "Albert von Kölliker discovered mitochondria in {{c1::1857}} in the voluntary muscles of insects.",
+      "answer": "1857",
+      "answer_kind": "date",
+      "accept": [],
+      "source_lines": [
+        "L012",
+        "L013"
+      ],
+      "quote": "discovered by Albert von Kölliker in 1857[3] in the voluntary muscles of insects",
+      "priority": "core"
+    },
+    {
+      "id": "C4",
+      "text": "The term mitochondrion, meaning \"a thread-like granule\", was coined by {{c1::Carl Benda}} in 1898.",
+      "answer": "Carl Benda",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L013",
+        "L014",
+        "L015"
+      ],
+      "quote": "The term mitochondrion, meaning \"a thread-like granule\", was coined by Carl Benda in 1898",
+      "priority": "core"
+    },
+    {
+      "id": "C5",
+      "text": "The phrase \"powerhouse of the cell\" was popularized by {{c1::Philip Siekevitz}} in 1957.",
+      "answer": "Philip Siekevitz",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L015",
+        "L016",
+        "L017"
+      ],
+      "quote": "\"powerhouse of the cell\", a phrase popularized by Philip Siekevitz in a 1957",
+      "priority": "core"
+    },
+    {
+      "id": "C6",
+      "text": "A mature {{c1::red blood cell}} has no mitochondria.",
+      "answer": "red blood cell",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L034"
+      ],
+      "quote": "A mature red blood cell has no mitochondria",
+      "priority": "core"
+    },
+    {
+      "id": "C7",
+      "text": "A liver cell can have more than {{c1::2000}} mitochondria.",
+      "answer": "2000",
+      "answer_kind": "number",
+      "accept": [],
+      "source_lines": [
+        "L034",
+        "L035"
+      ],
+      "quote": "a liver cell can have more than 2000",
+      "priority": "core"
+    },
+    {
+      "id": "C8",
+      "text": "The mitochondrion has its own genome, the {{c1::\"mitogenome\"}}, similar to bacterial genomes.",
+      "answer": "\"mitogenome\"",
+      "answer_kind": "term",
+      "accept": [
+        "mitogenome"
+      ],
+      "source_lines": [
+        "L059",
+        "L060",
+        "L061"
+      ],
+      "quote": "the mitochondrion has its own genome (\"mitogenome\") that is similar to bacterial genomes",
+      "priority": "core"
+    },
+    {
+      "id": "C9",
+      "text": "The mitogenome's similarity to bacterial genomes led to acceptance of {{c1::symbiogenesis}} (endosymbiotic theory).",
+      "answer": "symbiogenesis",
+      "answer_kind": "term",
+      "accept": [
+        "endosymbiotic theory"
+      ],
+      "source_lines": [
+        "L060",
+        "L061",
+        "L062"
+      ],
+      "quote": "This finding has led to general acceptance of symbiogenesis (endosymbiotic theory)",
+      "priority": "core"
+    },
+    {
+      "id": "C10",
+      "text": "Because of its double-membraned organization, a mitochondrion has {{c1::five}} distinct parts.",
+      "answer": "five",
+      "answer_kind": "number",
+      "accept": [
+        "5"
+      ],
+      "source_lines": [
+        "L074",
+        "L075",
+        "L076"
+      ],
+      "quote": "Because of this double-membraned organization, there are five distinct parts to a mitochondrion",
+      "priority": "core"
+    },
+    {
+      "id": "C11",
+      "text": "Mitochondria stripped of their outer membrane are called {{c1::mitoplasts}}.",
+      "answer": "mitoplasts",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L101"
+      ],
+      "quote": "Mitochondria stripped of their outer membrane are called mitoplasts",
+      "priority": "core"
+    },
+    {
+      "id": "C12",
+      "text": "The outer mitochondrial membrane is {{c1::60 to 75 angstroms}} thick.",
+      "answer": "60 to 75 angstroms",
+      "answer_kind": "number",
+      "accept": [
+        "60 to 75 Å",
+        "60-75 angstroms"
+      ],
+      "source_lines": [
+        "L104"
+      ],
+      "quote": "is 60 to 75 angstroms (Å) thick",
+      "priority": "core"
+    },
+    {
+      "id": "C13",
+      "text": "The outer mitochondrial membrane contains large numbers of integral membrane proteins called {{c1::porins}}.",
+      "answer": "porins",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L104",
+        "L105"
+      ],
+      "quote": "It contains large numbers of integral membrane proteins called porins",
+      "priority": "core"
+    },
+    {
+      "id": "C14",
+      "text": "The {{c1::VDAC}} is the primary transporter of nucleotides, ions and metabolites between the cytosol and the intermembrane space.",
+      "answer": "VDAC",
+      "answer_kind": "name",
+      "accept": [
+        "voltage-dependent anion channel"
+      ],
+      "source_lines": [
+        "L105",
+        "L106",
+        "L107"
+      ],
+      "quote": "The VDAC is the primary transporter of nucleotides, ions and metabolites between the cytosol and the intermembrane space",
+      "priority": "core"
+    },
+    {
+      "id": "C15",
+      "text": "Disruption of the outer mitochondrial membrane lets intermembrane-space proteins leak into the cytosol, leading to {{c1::cell death}}.",
+      "answer": "cell death",
+      "answer_kind": "relationship",
+      "accept": [],
+      "source_lines": [
+        "L112",
+        "L113"
+      ],
+      "quote": "Disruption of the outer membrane permits proteins in the intermembrane space to leak into the cytosol, leading to cell death",
+      "priority": "core"
+    },
+    {
+      "id": "C16",
+      "text": "The outer mitochondrial membrane associates with the ER membrane in a structure called {{c1::MAM}}.",
+      "answer": "MAM",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L113",
+        "L114"
+      ],
+      "quote": "The outer mitochondrial membrane can associate with the endoplasmic reticulum (ER) membrane, in a structure called MAM",
+      "priority": "core"
+    },
+    {
+      "id": "C17",
+      "text": "Small particles outside the outer mitochondrial membrane are named {{c1::sub-units of Parson}}.",
+      "answer": "sub-units of Parson",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L115"
+      ],
+      "quote": "Outside the outer membrane are small (diameter: 60 Å) particles named sub-units of Parson",
+      "priority": "core"
+    },
+    {
+      "id": "C18",
+      "text": "The mitochondrial intermembrane space is also known as the {{c1::perimitochondrial}} space.",
+      "answer": "perimitochondrial",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L118",
+        "L119"
+      ],
+      "quote": "It is also known as perimitochondrial space",
+      "priority": "core"
+    },
+    {
+      "id": "C19",
+      "text": "In the intermembrane space, small molecules such as ions and sugars have the same concentration as in the {{c1::cytosol}}.",
+      "answer": "cytosol",
+      "answer_kind": "relationship",
+      "accept": [],
+      "source_lines": [
+        "L119",
+        "L120"
+      ],
+      "quote": "the concentrations of small molecules, such as ions and sugars, in the intermembrane space is the same as in the cytosol",
+      "priority": "core"
+    },
+    {
+      "id": "C20",
+      "text": "{{c1::Cytochrome c}} is localized to the mitochondrial intermembrane space.",
+      "answer": "Cytochrome c",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L122",
+        "L123"
+      ],
+      "quote": "One protein that is localized to the intermembrane space in this way is cytochrome c",
+      "priority": "core"
+    }
+  ],
+  "must_not": [
+    {
+      "id": "X1",
+      "type": "cloze",
+      "example": "Mitochondria are implicated in {{c1::autism}}. (+ siblings: mitochondrial diseases, cardiac dysfunction, heart failure)",
+      "why": "ambiguous_cue identical-cue siblings (seen in logs)",
+      "detect": {
+        "kind": "siblings",
+        "cue_regex": "implicated in",
+        "max": 1
+      }
+    },
+    {
+      "id": "X2",
+      "type": "cloze",
+      "example": "In addition to supplying cellular energy, mitochondria are involved in {{c1::signaling}}. (x4)",
+      "why": "ambiguous_cue identical-cue siblings (seen in logs)",
+      "detect": {
+        "kind": "siblings",
+        "cue_regex": "involved in",
+        "lines": [
+          "L025",
+          "L026",
+          "L027"
+        ],
+        "max": 1
+      }
+    },
+    {
+      "id": "X3",
+      "type": "cloze",
+      "example": "The VDAC is the primary transporter of {{c1::nucleotides}}, ions and metabolites ... (x3)",
+      "why": "list item blanked one at a time (seen in logs)",
+      "detect": {
+        "kind": "answer",
+        "answers": [
+          "nucleotides",
+          "ions",
+          "metabolites"
+        ]
+      }
+    },
+    {
+      "id": "X4",
+      "type": "cloze",
+      "example": "These compartments or regions include the {{c1::outer membrane}}. / ... the outer membrane, {{c1::intermembrane space}}.",
+      "why": "orphan + list split (seen in split output)",
+      "detect": {
+        "kind": "regex",
+        "field": "cue",
+        "pattern": "^these (compartments|regions|enzymes|folds)"
+      }
+    },
+    {
+      "id": "X5",
+      "type": "cloze",
+      "example": "These enzymes include {{c1::monoamine oxidase}}, ...",
+      "why": "orphan + 4-item list",
+      "detect": {
+        "kind": "answer",
+        "answers": [
+          "monoamine oxidase",
+          "kynurenine hydroxylase",
+          "fatty acid-coa ligase",
+          "rotenone-insensitive nadh-cytochrome c-reductase"
+        ]
+      }
+    },
+    {
+      "id": "X6",
+      "type": "cloze",
+      "example": "Because of this double-membraned organization, there are {{c1::five}} distinct parts.",
+      "why": "orphan: 'this' (seen in logs)",
+      "detect": {
+        "kind": "regex",
+        "field": "cue",
+        "pattern": "because of this"
+      }
+    },
+    {
+      "id": "X7",
+      "type": "cloze",
+      "example": "Mitochondrial biogenesis is temporally coordinated with these cellular processes.",
+      "why": "orphan: 'these cellular processes' (seen in logs)",
+      "detect": {
+        "kind": "regex",
+        "field": "cue",
+        "pattern": "these cellular processes"
+      }
+    },
+    {
+      "id": "X8",
+      "type": "cloze",
+      "example": "{{c1::Unless}} specifically stained, they are not visible.",
+      "why": "weak blank from old fill_gaps",
+      "detect": {
+        "kind": "answer",
+        "answers": [
+          "unless",
+          "mitochondria",
+          "properties",
+          "different properties",
+          "a variety of shapes",
+          "variety of shapes",
+          "fluid",
+          "an organelle",
+          "organelle"
+        ]
+      }
+    },
+    {
+      "id": "X9",
+      "type": "cloze",
+      "example": "Large proteins must have a specific signaling sequence ..., so the protein composition ... is {{c1::different from the protein composition of the cytosol}}.",
+      "why": "over_long sentence and answer (seen in logs)",
+      "detect": {
+        "kind": "answer",
+        "answers": [
+          "different from the protein composition of the cytosol"
+        ]
+      }
+    },
+    {
+      "id": "X10",
+      "type": "any",
+      "example": "Components of a typical animal cell include the {{c1::cell membrane}}. (from diagram legend)",
+      "why": "caption/chrome carded (seen in logs)",
+      "detect": {
+        "kind": "cites",
+        "lines": [
+          "L003",
+          "L004",
+          "L005",
+          "L037",
+          "L038",
+          "L039",
+          "L040",
+          "L041",
+          "L042",
+          "L043",
+          "L044",
+          "L045",
+          "L046",
+          "L047",
+          "L048",
+          "L049",
+          "L050",
+          "L051",
+          "L052",
+          "L053",
+          "L054",
+          "L055",
+          "L056",
+          "L057",
+          "L067",
+          "L068",
+          "L069",
+          "L070",
+          "L086",
+          "L087",
+          "L088",
+          "L089",
+          "L090",
+          "L091",
+          "L092",
+          "L093",
+          "L094",
+          "L095",
+          "L096",
+          "L097",
+          "L098",
+          "L158",
+          "L159",
+          "L160",
+          "L161"
+        ]
+      }
+    },
+    {
+      "id": "X11",
+      "type": "any",
+      "example": "To save a credit card, unlock {{c1::1Password}} first.",
+      "why": "browser popup chrome",
+      "detect": {
+        "kind": "answer",
+        "answers": [
+          "1password",
+          "credit card"
+        ]
+      }
+    },
+    {
+      "id": "X12",
+      "type": "any",
+      "example": "Card text containing citation markers like [12]",
+      "why": "format: citation marker",
+      "detect": {
+        "kind": "regex",
+        "field": "cue",
+        "pattern": "\\[\\d+\\]"
+      }
+    }
+  ],
+  "line_text": {
+    "L001": "Mitochondria",
+    "L003": "Save credit card?",
+    "L004": "To save a credit card, unlock 1Password first.",
+    "L005": "Unlock 1Password",
+    "L006": "Mitochondrion",
+    "L008": "A mitochondrion (pl. mitochondria) is an organelle found in the cells of",
+    "L009": "most eukaryotes, such as animals, plants and fungi. Mitochondria have a",
+    "L010": "double membrane structure and use aerobic respiration to generate",
+    "L011": "adenosine triphosphate (ATP), which is used throughout the cell as a",
+    "L012": "source of chemical energy.[2] They were discovered by Albert von",
+    "L013": "Kölliker in 1857[3] in the voluntary muscles of insects. The term",
+    "L014": "mitochondrion, meaning \"a thread-like granule\", was coined by Carl",
+    "L015": "Benda in 1898. The mitochondrion is popularly nicknamed the",
+    "L016": "\"powerhouse of the cell\", a phrase popularized by Philip Siekevitz in a",
+    "L017": "1957 Scientific American article of the same name.[4]",
+    "L019": "Mitochondria are commonly between 0.75 and 3 μm2 in cross section,[5]",
+    "L020": "but vary considerably in size and structure. Unless specifically stained,",
+    "L021": "they are not visible. The mitochondrion is composed of compartments",
+    "L022": "that carry out specialized functions. These compartments or regions",
+    "L023": "include the outer membrane, intermembrane space, inner membrane,",
+    "L024": "cristae, and matrix.",
+    "L025": "In addition to supplying cellular energy, mitochondria are involved in",
+    "L026": "other tasks, such as signaling, cellular differentiation, and cell death, as",
+    "L027": "well as maintaining control of the cell cycle and cell growth.[6]",
+    "L028": "Mitochondrial biogenesis is in turn temporally coordinated with these",
+    "L029": "cellular processes.[7][8]",
+    "L030": "Mitochondria are implicated in human disorders and conditions such as",
+    "L031": "mitochondrial diseases,[9] cardiac dysfunction,[10] heart failure,[11] and",
+    "L032": "autism.[12]",
+    "L033": "The number of mitochondria in a cell varies widely by organism, tissue,",
+    "L034": "and cell type. A mature red blood cell has no mitochondria,[13] whereas a",
+    "L035": "liver cell can have more than 2000.[14][15]",
+    "L037": "Diagram of animal mitochondrion",
+    "L038": "Details",
+    "L039": "Pronunciation /ˌmaɪtəˈkɒndriən/[1]",
+    "L040": "Part of",
+    "L041": "Cell",
+    "L042": "Identifiers",
+    "L043": "Latin",
+    "L044": "mitochondrium, mitochondrion",
+    "L045": "MeSH",
+    "L046": "D008928 (https://meshb.nlm.ni",
+    "L047": "h.gov/record/ui?ui=D008928)",
+    "L048": "FMA",
+    "L049": "63835 (https://bioportal.bioont",
+    "L050": "ology.org/ontologies/FMA/?p=",
+    "L051": "classes&conceptid=http%3A%",
+    "L052": "2F%2Fpurl.org%2Fsig%2Fon",
+    "L053": "t%2Ffma%2Ffma63835)",
+    "L054": "Anatomical terms of microanatomy",
+    "L056": "Cell biology",
+    "L057": "Animal cell diagram",
+    "L059": "Although most of a eukaryotic cell's DNA is contained in the cell nucleus,",
+    "L060": "the mitochondrion has its own genome (\"mitogenome\") that is similar to",
+    "L061": "bacterial genomes.[16] This finding has led to general acceptance of",
+    "L062": "symbiogenesis (endosymbiotic theory) – that free-living prokaryotic",
+    "L063": "ancestors of modern mitochondria permanently fused with eukaryotic cells",
+    "L064": "in the distant past, evolving such that modern animals, plants, fungi, and",
+    "L065": "other eukaryotes respire to generate cellular energy.[17]",
+    "L067": "Components of a typical animal cell:",
+    "L068": "1. Nucleolus",
+    "L069": "2. Nucleus",
+    "L071": "\fStructure",
+    "L072": "Mitochondria may have a variety of shapes.[18] A mitochondrion contains",
+    "L073": "outer and inner membranes composed of phospholipid bilayers and",
+    "L074": "proteins.[14] The two membranes have different properties. Because of this",
+    "L075": "double-membraned organization, there are five distinct parts to a",
+    "L076": "mitochondrion:",
+    "L078": "1. The outer mitochondrial membrane,",
+    "L079": "2. The intermembrane space (the space between the outer and",
+    "L080": "inner membranes),",
+    "L081": "3. The inner mitochondrial membrane,",
+    "L082": "4. The cristae space (formed by infoldings of the inner",
+    "L083": "membrane), and",
+    "L084": "5. The matrix (space within the inner membrane), which is a fluid.",
+    "L086": "3. Ribosome (dots as part of 5)",
+    "L087": "4. Vesicle",
+    "L088": "5. Rough endoplasmic reticulum",
+    "L089": "6. Golgi apparatus (or, Golgi body)",
+    "L090": "7. Cytoskeleton",
+    "L091": "8. Smooth endoplasmic reticulum",
+    "L092": "9. Mitochondrion",
+    "L093": "10. Vacuole",
+    "L094": "11. Cytosol (fluid that contains organelles;",
+    "L095": "with which, comprises cytoplasm)",
+    "L096": "12. Lysosome",
+    "L097": "13. Centrosome",
+    "L098": "14. Cell membrane",
+    "L100": "The inner membrane of mitochondria have folding to increase surface area, which in turn increases ATP (adenosine",
+    "L101": "triphosphate) production. Mitochondria stripped of their outer membrane are called mitoplasts.",
+    "L103": "Outer membrane",
+    "L104": "The outer mitochondrial membrane, which encloses the entire organelle, is 60 to 75 angstroms (Å) thick. It has a proteinto-phospholipid ratio similar to that of the cell membrane (about 1:1 by weight). It contains large numbers of integral",
+    "L105": "membrane proteins called porins. A major trafficking protein is the pore-forming voltage-dependent anion channel (VDAC).",
+    "L106": "The VDAC is the primary transporter of nucleotides, ions and metabolites between the cytosol and the intermembrane",
+    "L107": "space.[19][20] It is formed as a beta barrel that spans the outer membrane, similar to that in the gram-negative bacterial outer",
+    "L108": "membrane.[21] Larger proteins can enter the mitochondrion if a signaling sequence at their N-terminus binds to a large",
+    "L109": "multisubunit protein called translocase in the outer membrane, which then actively moves them across the membrane.[22]",
+    "L110": "Mitochondrial pro-proteins are imported through specialized translocation complexes.",
+    "L111": "The outer membrane also contains enzymes involved in activities such as the elongation of fatty acids, oxidation of",
+    "L112": "epinephrine, and the degradation of tryptophan. These enzymes include monoamine oxidase, rotenone-insensitive NADHcytochrome c-reductase, kynurenine hydroxylase and fatty acid-CoA ligase. Disruption of the outer membrane permits",
+    "L113": "proteins in the intermembrane space to leak into the cytosol, leading to cell death.[23] The outer mitochondrial membrane",
+    "L114": "can associate with the endoplasmic reticulum (ER) membrane, in a structure called MAM (mitochondria-associated ERmembrane). This is important in the ER-mitochondria calcium signaling and is involved in the transfer of lipids between the",
+    "L115": "ER and mitochondria.[24] Outside the outer membrane are small (diameter: 60 Å) particles named sub-units of Parson.",
+    "L117": "Intermembrane space",
+    "L118": "The mitochondrial intermembrane space is the space between the outer membrane and the inner membrane. It is also",
+    "L119": "known as perimitochondrial space. Because the outer membrane is freely permeable to small molecules, the concentrations",
+    "L120": "of small molecules, such as ions and sugars, in the intermembrane space is the same as in the cytosol.[14] However, large",
+    "L121": "proteins must have a specific signaling sequence to be transported across the outer membrane, so the protein composition of",
+    "L122": "this space is different from the protein composition of the cytosol. One protein that is localized to the intermembrane space",
+    "L123": "in this way is cytochrome c.[23]",
+    "L125": "Inner membrane",
+    "L127": "\fThe inner mitochondrial membrane contains proteins with three types of functions:[14]",
+    "L129": "1. Those that perform the electron transport chain redox reactions",
+    "L130": "2. ATP synthase, which generates ATP in the matrix",
+    "L131": "3. Specific transport proteins that regulate metabolite passage into and out of the mitochondrial matrix",
+    "L132": "It contains more than 151 different polypeptides, and has a high protein-to-phospholipid ratio (more than 3:1 by weight,",
+    "L133": "which is about 1 protein for 15 phospholipids). The inner membrane is home to around 1/5 of the total protein in a",
+    "L134": "mitochondrion.[25] Additionally, the inner membrane has an unusual lipid profile, being rich in cardiolipin. This",
+    "L135": "phospholipid was originally discovered in cow hearts in 1942, and is usually characteristic of mitochondrial and bacterial",
+    "L136": "plasma membranes.[26] Cardiolipin contains four fatty acids rather than two, and may help to make the inner membrane",
+    "L137": "impermeable,[14] and its disruption can lead to multiple clinical disorders including neurological disorders and cancer.[27]",
+    "L138": "Unlike the outer membrane, the inner membrane does not contain porins, and is highly impermeable to all molecules.",
+    "L139": "Almost all ions and molecules require special membrane transporters to enter or exit the matrix. Proteins are ferried into the",
+    "L140": "matrix via the translocase of the inner membrane (TIM) complex or via OXA1L.[22] In addition, there is a membrane",
+    "L141": "potential across the inner membrane, formed by the action of the enzymes of the electron transport chain. Inner membrane",
+    "L142": "fusion is mediated by the inner membrane protein OPA1.[28]",
+    "L144": "Cristae",
+    "L145": "The inner mitochondrial membrane is compartmentalized into numerous folds",
+    "L146": "called cristae, which expand the surface area of the inner mitochondrial",
+    "L147": "membrane, enhancing its ability to produce ATP. For typical liver mitochondria,",
+    "L148": "the area of the inner membrane is about five times as large as that of the outer",
+    "L149": "membrane. This ratio is variable and mitochondria from cells that have a greater",
+    "L150": "demand for ATP, such as muscle cells, contain even more cristae. Mitochondria",
+    "L151": "within the same cell can have substantially different crista-density, with the ones",
+    "L152": "that are required to produce more energy having much more crista-membrane",
+    "L153": "surface.[29] These folds are studded with small round bodies known as F1",
+    "L154": "particles or oxysomes.[30]",
+    "L156": "Matrix",
+    "L158": "Cross-sectional image of cristae in a rat",
+    "L159": "liver mitochondrion to demonstrate the",
+    "L160": "likely 3D structure and relationship to the",
+    "L161": "inner membrane",
+    "L163": "The matrix is the space enclosed by the inner membrane. It contains about 2/3",
+    "L164": "of the total proteins in a mitochondrion.[14] The matrix is important in the production of ATP with the aid of the ATP",
+    "L165": "synthase contained in the inner membrane. The matrix contains a highly concentrated mixture of hundreds of enzymes,",
+    "L166": "special mitochondrial ribosomes, tRNA, and several copies of the mitochondrial DNA genome. Of the enzymes, the major",
+    "L167": "functions include oxidation of pyruvate and fatty acids, and the citric acid cycle.[14] The DNA molecules are packaged into",
+    "L168": "nucleoids by proteins, one of which is TFAM.[31]",
+    "L170": "Function",
+    "L171": "The most prominent roles of mitochondria are to produce the energy currency of the cell, ATP (i.e., phosphorylation of",
+    "L172": "ADP), through respiration and to regulate cellular metabolism.[15] The central set of reactions involved in ATP production",
+    "L173": "are collectively known as the citric acid cycle, or the Krebs cycle, and oxidative phosphorylation. However, the",
+    "L174": "mitochondrion has many other functions in addition to the production of ATP."
+  }
+}

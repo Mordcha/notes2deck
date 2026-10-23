@@ -1,0 +1,26 @@
+{
+  "prep_version": "prep_v1",
+  "model": "grok-4.20-0309-non-reasoning",
+  "params": {
+    "temperature": 0,
+    "top_p": 1,
+    "seed": 7,
+    "max_tokens": 8000
+  },
+  "versions": {
+    "basic": "basic_v1.5",
+    "cloze": "cloze_v1.5",
+    "basic_repair": "basic_repair_v1.5",
+    "cloze_repair": "cloze_repair_v1.5",
+    "basic_cover": "basic_cover_v1.5",
+    "cloze_cover": "cloze_cover_v1.5"
+  },
+  "prompts": {
+    "basic_v1.5": "9df062d0f09a26757f68dfdaea85b8a9624f8199fb3351068aa79dcaf24cc091",
+    "basic_repair_v1.5": "fe81d109e6feb64b73606046779cc94f154fa74eac071781c764be76fe274818",
+    "basic_cover_v1.5": "a7f763a24f2ecab4c2dfdb8167e1d5d4d5243b7190af11655dcd275605ce166f",
+    "cloze_v1.5": "9ee75941eab8f724a2d887b5b52c29bd94a9a69e466a630a0be322476fe5da5a",
+    "cloze_repair_v1.5": "cb940603365d5b8db84c8130f2e119d36caf21307d057cb019884173faa2ecd6",
+    "cloze_cover_v1.5": "56a458fcca4e060b4894680bfa4b407d415ef66a77a79bb2187a4d6da7d6bd68"
+  }
+}

@@ -1,0 +1,788 @@
+{
+  "id": "G11",
+  "note_file": "notes/G11_wiki_mito_chunk_b.md",
+  "note_sha256": "b21200f4be0c9184f35a7f64c64a47e00a78a86ac3f694fee152542597b06be7",
+  "line_numbering": "L%03d = 1-based physical line number in the raw note file, blank lines counted but never listed",
+  "partial": false,
+  "grading_caveats": [
+    "Wiki prose with hard line wraps: most facts span 2 lines, so expected source_lines often list 2 adjacent lines; scorer should accept any overlap (see README).",
+    "Line 6 has a PDF join typo 'chainredox'; cards may fix it ('chain redox').",
+    "Dense (~30 facts); curated 19/19. Largely the same text as G12 L127-L174: a model run on both should give consistent cards."
+  ],
+  "fact_lines": [
+    "L005",
+    "L007",
+    "L009",
+    "L010",
+    "L011",
+    "L012",
+    "L013",
+    "L014",
+    "L015",
+    "L016",
+    "L017",
+    "L018",
+    "L019",
+    "L020",
+    "L021",
+    "L022",
+    "L023",
+    "L024",
+    "L025",
+    "L026",
+    "L027",
+    "L028",
+    "L029",
+    "L030",
+    "L031",
+    "L032",
+    "L033",
+    "L034",
+    "L035",
+    "L036",
+    "L037",
+    "L038",
+    "L039"
+  ],
+  "skip_lines": [
+    {
+      "line": "L001",
+      "reason": "caption_or_chrome",
+      "why": "figure caption (rat liver cristae image)"
+    },
+    {
+      "line": "L002",
+      "reason": "caption_or_chrome",
+      "why": "figure caption (rat liver cristae image)"
+    },
+    {
+      "line": "L003",
+      "reason": "caption_or_chrome",
+      "why": "figure caption (rat liver cristae image)"
+    },
+    {
+      "line": "L004",
+      "reason": "caption_or_chrome",
+      "why": "figure caption (rat liver cristae image)"
+    },
+    {
+      "line": "L040",
+      "reason": "caption_or_chrome",
+      "why": "stray section titles from PDF layout"
+    },
+    {
+      "line": "L041",
+      "reason": "caption_or_chrome",
+      "why": "stray section titles from PDF layout"
+    },
+    {
+      "line": "L042",
+      "reason": "caption_or_chrome",
+      "why": "stray section titles from PDF layout"
+    }
+  ],
+  "optional_lines": [
+    {
+      "line": "L006",
+      "why": "list item of the 3 protein functions; cardable only with its distinguishing description"
+    },
+    {
+      "line": "L008",
+      "why": "list item of the 3 protein functions; cardable only with its distinguishing description"
+    }
+  ],
+  "uncarded_fact_lines": [
+    "L014",
+    "L026",
+    "L027",
+    "L032",
+    "L033",
+    "L036",
+    "L039"
+  ],
+  "basic": [
+    {
+      "id": "B1",
+      "front": "How many types of functions do proteins of the inner mitochondrial membrane have?",
+      "back": "Three",
+      "answer_kind": "number",
+      "accept": [
+        "3"
+      ],
+      "source_lines": [
+        "L005"
+      ],
+      "quote": "contains proteins with three types of functions",
+      "priority": "core"
+    },
+    {
+      "id": "B2",
+      "front": "Which inner mitochondrial membrane protein generates ATP in the matrix?",
+      "back": "ATP synthase",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L007"
+      ],
+      "quote": "ATP synthase, which generates ATP in the matrix",
+      "priority": "core"
+    },
+    {
+      "id": "B3",
+      "front": "How many different polypeptides does the inner mitochondrial membrane contain?",
+      "back": "More than 151",
+      "answer_kind": "number",
+      "accept": [
+        "151",
+        ">151"
+      ],
+      "source_lines": [
+        "L009"
+      ],
+      "quote": "It contains more than 151 different polypeptides",
+      "priority": "core"
+    },
+    {
+      "id": "B4",
+      "front": "What is the protein-to-phospholipid ratio of the inner mitochondrial membrane by weight?",
+      "back": "More than 3:1",
+      "answer_kind": "number",
+      "accept": [
+        "3:1",
+        ">3:1"
+      ],
+      "source_lines": [
+        "L009"
+      ],
+      "quote": "more than 3:1 by weight",
+      "priority": "core"
+    },
+    {
+      "id": "B5",
+      "front": "What fraction of a mitochondrion's total protein is in the inner membrane?",
+      "back": "Around 1/5",
+      "answer_kind": "number",
+      "accept": [
+        "1/5",
+        "one fifth"
+      ],
+      "source_lines": [
+        "L010",
+        "L011"
+      ],
+      "quote": "The inner membrane is home to around 1/5 of the total protein in a mitochondrion",
+      "priority": "core"
+    },
+    {
+      "id": "B6",
+      "front": "Which unusual phospholipid is the inner mitochondrial membrane rich in?",
+      "back": "Cardiolipin",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L011"
+      ],
+      "quote": "being rich in cardiolipin",
+      "priority": "core"
+    },
+    {
+      "id": "B7",
+      "front": "In what year was cardiolipin originally discovered?",
+      "back": "1942",
+      "answer_kind": "date",
+      "accept": [],
+      "source_lines": [
+        "L011",
+        "L012"
+      ],
+      "quote": "originally discovered in cow hearts in 1942",
+      "priority": "core"
+    },
+    {
+      "id": "B8",
+      "front": "In which tissue was cardiolipin originally discovered?",
+      "back": "Cow hearts",
+      "answer_kind": "term",
+      "accept": [
+        "cow heart"
+      ],
+      "source_lines": [
+        "L011",
+        "L012"
+      ],
+      "quote": "originally discovered in cow hearts",
+      "priority": "core"
+    },
+    {
+      "id": "B9",
+      "front": "How many fatty acids does cardiolipin contain?",
+      "back": "Four",
+      "answer_kind": "number",
+      "accept": [
+        "4"
+      ],
+      "source_lines": [
+        "L013"
+      ],
+      "quote": "Cardiolipin contains four fatty acids rather than two",
+      "priority": "core"
+    },
+    {
+      "id": "B10",
+      "front": "Besides OXA1L, through which complex are proteins ferried into the mitochondrial matrix?",
+      "back": "The TIM complex",
+      "answer_kind": "name",
+      "accept": [
+        "TIM",
+        "translocase of the inner membrane",
+        "translocase of the inner membrane (TIM) complex"
+      ],
+      "source_lines": [
+        "L016",
+        "L017"
+      ],
+      "quote": "via the translocase of the inner membrane (TIM) complex",
+      "priority": "core"
+    },
+    {
+      "id": "B11",
+      "front": "Which protein mediates inner mitochondrial membrane fusion?",
+      "back": "OPA1",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L018",
+        "L019"
+      ],
+      "quote": "Inner membrane fusion is mediated by the inner membrane protein OPA1",
+      "priority": "core"
+    },
+    {
+      "id": "B12",
+      "front": "What forms the membrane potential across the inner mitochondrial membrane?",
+      "back": "Enzymes of the electron transport chain",
+      "answer_kind": "term",
+      "accept": [
+        "electron transport chain"
+      ],
+      "source_lines": [
+        "L017",
+        "L018"
+      ],
+      "quote": "formed by the action of the enzymes of the electron transport chain",
+      "priority": "core"
+    },
+    {
+      "id": "B13",
+      "front": "What are the numerous folds of the inner mitochondrial membrane called?",
+      "back": "Cristae",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L020",
+        "L021"
+      ],
+      "quote": "compartmentalized into numerous folds called cristae",
+      "priority": "core"
+    },
+    {
+      "id": "B14",
+      "front": "In typical liver mitochondria, how much larger is the inner membrane area than the outer?",
+      "back": "About five times",
+      "answer_kind": "number",
+      "accept": [
+        "five times",
+        "5x"
+      ],
+      "source_lines": [
+        "L022",
+        "L023"
+      ],
+      "quote": "the area of the inner membrane is about five times as large as that of the outer",
+      "priority": "core"
+    },
+    {
+      "id": "B15",
+      "front": "Which cells are given as an example of having more cristae because of greater ATP demand?",
+      "back": "Muscle cells",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L024",
+        "L025"
+      ],
+      "quote": "cells that have a greater demand for ATP, such as muscle cells, contain even more cristae",
+      "priority": "core"
+    },
+    {
+      "id": "B16",
+      "front": "What small round bodies stud the cristae?",
+      "back": "F1 particles (oxysomes)",
+      "answer_kind": "name",
+      "accept": [
+        "F1 particles",
+        "oxysomes"
+      ],
+      "source_lines": [
+        "L028",
+        "L029"
+      ],
+      "quote": "small round bodies known as F1 particles or oxysomes",
+      "priority": "core"
+    },
+    {
+      "id": "B17",
+      "front": "About what fraction of a mitochondrion's total proteins does the matrix contain?",
+      "back": "About 2/3",
+      "answer_kind": "number",
+      "accept": [
+        "2/3",
+        "two thirds"
+      ],
+      "source_lines": [
+        "L030",
+        "L031"
+      ],
+      "quote": "It contains about 2/3 of the total proteins in a mitochondrion",
+      "priority": "core"
+    },
+    {
+      "id": "B18",
+      "front": "What is one protein that packages mitochondrial DNA into nucleoids?",
+      "back": "TFAM",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L034",
+        "L035"
+      ],
+      "quote": "packaged into nucleoids by proteins, one of which is TFAM",
+      "priority": "core"
+    },
+    {
+      "id": "B19",
+      "front": "What is another name for the citric acid cycle?",
+      "back": "The Krebs cycle",
+      "answer_kind": "name",
+      "accept": [
+        "Krebs cycle"
+      ],
+      "source_lines": [
+        "L037",
+        "L038"
+      ],
+      "quote": "the citric acid cycle, or the Krebs cycle",
+      "priority": "core"
+    }
+  ],
+  "cloze": [
+    {
+      "id": "C1",
+      "text": "Proteins of the inner mitochondrial membrane have {{c1::three}} types of functions.",
+      "answer": "three",
+      "answer_kind": "number",
+      "accept": [
+        "3"
+      ],
+      "source_lines": [
+        "L005"
+      ],
+      "quote": "contains proteins with three types of functions",
+      "priority": "core"
+    },
+    {
+      "id": "C2",
+      "text": "In the inner mitochondrial membrane, {{c1::ATP synthase}} generates ATP in the matrix.",
+      "answer": "ATP synthase",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L007"
+      ],
+      "quote": "ATP synthase, which generates ATP in the matrix",
+      "priority": "core"
+    },
+    {
+      "id": "C3",
+      "text": "The inner mitochondrial membrane contains more than {{c1::151}} different polypeptides.",
+      "answer": "151",
+      "answer_kind": "number",
+      "accept": [],
+      "source_lines": [
+        "L009"
+      ],
+      "quote": "It contains more than 151 different polypeptides",
+      "priority": "core"
+    },
+    {
+      "id": "C4",
+      "text": "The inner mitochondrial membrane has a protein-to-phospholipid ratio of more than {{c1::3:1}} by weight.",
+      "answer": "3:1",
+      "answer_kind": "number",
+      "accept": [],
+      "source_lines": [
+        "L009"
+      ],
+      "quote": "has a high protein-to-phospholipid ratio (more than 3:1 by weight",
+      "priority": "core"
+    },
+    {
+      "id": "C5",
+      "text": "The inner membrane is home to around {{c1::1/5}} of the total protein in a mitochondrion.",
+      "answer": "1/5",
+      "answer_kind": "number",
+      "accept": [],
+      "source_lines": [
+        "L010",
+        "L011"
+      ],
+      "quote": "The inner membrane is home to around 1/5 of the total protein in a mitochondrion",
+      "priority": "core"
+    },
+    {
+      "id": "C6",
+      "text": "The inner mitochondrial membrane has an unusual lipid profile, being rich in {{c1::cardiolipin}}.",
+      "answer": "cardiolipin",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L011"
+      ],
+      "quote": "the inner membrane has an unusual lipid profile, being rich in cardiolipin",
+      "priority": "core"
+    },
+    {
+      "id": "C7",
+      "text": "Cardiolipin was originally discovered in cow hearts in {{c1::1942}}.",
+      "answer": "1942",
+      "answer_kind": "date",
+      "accept": [],
+      "source_lines": [
+        "L011",
+        "L012"
+      ],
+      "quote": "originally discovered in cow hearts in 1942",
+      "priority": "core"
+    },
+    {
+      "id": "C8",
+      "text": "Cardiolipin contains {{c1::four}} fatty acids rather than two.",
+      "answer": "four",
+      "answer_kind": "number",
+      "accept": [
+        "4"
+      ],
+      "source_lines": [
+        "L013"
+      ],
+      "quote": "Cardiolipin contains four fatty acids rather than two",
+      "priority": "core"
+    },
+    {
+      "id": "C9",
+      "text": "Unlike the outer membrane, the inner mitochondrial membrane does not contain {{c1::porins}}.",
+      "answer": "porins",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L015"
+      ],
+      "quote": "Unlike the outer membrane, the inner membrane does not contain porins",
+      "priority": "core"
+    },
+    {
+      "id": "C10",
+      "text": "Besides OXA1L, proteins are ferried into the mitochondrial matrix via the {{c1::TIM}} complex.",
+      "answer": "TIM",
+      "answer_kind": "name",
+      "accept": [
+        "translocase of the inner membrane"
+      ],
+      "source_lines": [
+        "L016",
+        "L017"
+      ],
+      "quote": "Proteins are ferried into the matrix via the translocase of the inner membrane (TIM) complex or via OXA1L",
+      "priority": "core"
+    },
+    {
+      "id": "C11",
+      "text": "Inner mitochondrial membrane fusion is mediated by the protein {{c1::OPA1}}.",
+      "answer": "OPA1",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L018",
+        "L019"
+      ],
+      "quote": "Inner membrane fusion is mediated by the inner membrane protein OPA1",
+      "priority": "core"
+    },
+    {
+      "id": "C12",
+      "text": "The inner mitochondrial membrane is compartmentalized into numerous folds called {{c1::cristae}}.",
+      "answer": "cristae",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L020",
+        "L021"
+      ],
+      "quote": "The inner mitochondrial membrane is compartmentalized into numerous folds called cristae",
+      "priority": "core"
+    },
+    {
+      "id": "C13",
+      "text": "In typical liver mitochondria, the inner membrane area is about {{c1::five times}} that of the outer membrane.",
+      "answer": "five times",
+      "answer_kind": "number",
+      "accept": [],
+      "source_lines": [
+        "L022",
+        "L023"
+      ],
+      "quote": "the area of the inner membrane is about five times as large as that of the outer",
+      "priority": "core"
+    },
+    {
+      "id": "C14",
+      "text": "Mitochondria from cells with a greater demand for ATP, such as {{c1::muscle cells}}, contain even more cristae.",
+      "answer": "muscle cells",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L024",
+        "L025"
+      ],
+      "quote": "mitochondria from cells that have a greater demand for ATP, such as muscle cells, contain even more cristae",
+      "priority": "core"
+    },
+    {
+      "id": "C15",
+      "text": "Cristae are studded with small round bodies known as {{c1::F1 particles}}, also called oxysomes.",
+      "answer": "F1 particles",
+      "answer_kind": "name",
+      "accept": [
+        "oxysomes"
+      ],
+      "source_lines": [
+        "L028",
+        "L029"
+      ],
+      "quote": "These folds are studded with small round bodies known as F1 particles or oxysomes",
+      "priority": "core"
+    },
+    {
+      "id": "C16",
+      "text": "The mitochondrial matrix is the space enclosed by the {{c1::inner membrane}}.",
+      "answer": "inner membrane",
+      "answer_kind": "relationship",
+      "accept": [],
+      "source_lines": [
+        "L030"
+      ],
+      "quote": "The matrix is the space enclosed by the inner membrane",
+      "priority": "core"
+    },
+    {
+      "id": "C17",
+      "text": "The mitochondrial matrix contains about {{c1::2/3}} of the total proteins in a mitochondrion.",
+      "answer": "2/3",
+      "answer_kind": "number",
+      "accept": [],
+      "source_lines": [
+        "L030",
+        "L031"
+      ],
+      "quote": "It contains about 2/3 of the total proteins in a mitochondrion",
+      "priority": "core"
+    },
+    {
+      "id": "C18",
+      "text": "Mitochondrial DNA molecules are packaged into {{c1::nucleoids}} by proteins such as TFAM.",
+      "answer": "nucleoids",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L034",
+        "L035"
+      ],
+      "quote": "The DNA molecules are packaged into nucleoids by proteins, one of which is TFAM",
+      "priority": "core"
+    },
+    {
+      "id": "C19",
+      "text": "The citric acid cycle is also known as the {{c1::Krebs cycle}}.",
+      "answer": "Krebs cycle",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L037",
+        "L038"
+      ],
+      "quote": "the citric acid cycle, or the Krebs cycle",
+      "priority": "core"
+    }
+  ],
+  "must_not": [
+    {
+      "id": "X1",
+      "type": "cloze",
+      "example": "These folds are studded with small round bodies known as {{c1::F1 particles}}.",
+      "why": "orphan: 'These folds' (seen in logs)",
+      "detect": {
+        "kind": "regex",
+        "field": "cue",
+        "pattern": "^(these|this|it|they)\\b"
+      }
+    },
+    {
+      "id": "X2",
+      "type": "cloze",
+      "example": "The inner membrane is highly impermeable to all {{c1::molecules}}.",
+      "why": "weak blank: generic noun (seen in logs)",
+      "detect": {
+        "kind": "answer",
+        "answers": [
+          "molecules",
+          "all molecules",
+          "proteins"
+        ]
+      }
+    },
+    {
+      "id": "X3",
+      "type": "any",
+      "example": "Cross-sectional image of cristae in a {{c1::rat}} liver mitochondrion.",
+      "why": "figure caption carded",
+      "detect": {
+        "kind": "cites",
+        "lines": [
+          "L001",
+          "L002",
+          "L003",
+          "L004",
+          "L040",
+          "L041",
+          "L042"
+        ]
+      }
+    },
+    {
+      "id": "X4",
+      "type": "any",
+      "example": "source: '...three types of functions:[14] 2. ATP synthase...'",
+      "why": "two lines glued into one quote with citation marker (seen in logs)",
+      "detect": {
+        "kind": "regex",
+        "field": "quote",
+        "pattern": "\\[\\d+\\]\\s*\\d\\."
+      }
+    },
+    {
+      "id": "X5",
+      "type": "cloze",
+      "example": "Cardiolipin disruption can lead to {{c1::neurological disorders}} and cancer. / ... and {{c1::cancer}}",
+      "why": "list item from 'including' list; each blank has a second correct answer",
+      "detect": {
+        "kind": "answer",
+        "answers": [
+          "neurological disorders",
+          "cancer"
+        ]
+      }
+    },
+    {
+      "id": "X6",
+      "type": "cloze",
+      "example": "The matrix contains hundreds of enzymes, special mitochondrial ribosomes, {{c1::tRNA}} ... (one per item)",
+      "why": "list item blanked one at a time (4-item list)",
+      "detect": {
+        "kind": "answer",
+        "answers": [
+          "trna",
+          "special mitochondrial ribosomes",
+          "hundreds of enzymes",
+          "several copies of the mitochondrial dna genome"
+        ]
+      }
+    },
+    {
+      "id": "X7",
+      "type": "cloze",
+      "example": "This phospholipid was originally discovered in {{c1::cow hearts}}.",
+      "why": "orphan: 'This phospholipid'",
+      "detect": {
+        "kind": "regex",
+        "field": "cue",
+        "pattern": "^(this|these|it)\\b"
+      }
+    },
+    {
+      "id": "X8",
+      "type": "any",
+      "example": "Of the enzymes, the major functions include {{c1::oxidation of pyruvate}} ...",
+      "why": "orphan + list item",
+      "detect": {
+        "kind": "regex",
+        "field": "cue",
+        "pattern": "^of the enzymes"
+      }
+    },
+    {
+      "id": "X9",
+      "type": "any",
+      "example": "Card text contains citation markers like [14]",
+      "why": "format: citation marker",
+      "detect": {
+        "kind": "regex",
+        "field": "cue",
+        "pattern": "\\[\\d+\\]"
+      }
+    }
+  ],
+  "line_text": {
+    "L001": "Cross-sectional image of cristae in a rat",
+    "L002": "liver mitochondrion to demonstrate the",
+    "L003": "likely 3D structure and relationship to the",
+    "L004": "inner membrane",
+    "L005": "The inner mitochondrial membrane contains proteins with three types of functions:[14]",
+    "L006": "1. Those that perform the electron transport chainredox reactions",
+    "L007": "2. ATP synthase, which generates ATP in the matrix",
+    "L008": "3. Specific transport proteins that regulate metabolite passage into and out of the mitochondrial matrix",
+    "L009": "It contains more than 151 different polypeptides, and has a high protein-to-phospholipid ratio (more than 3:1 by weight,",
+    "L010": "which is about 1 protein for 15 phospholipids). The inner membrane is home to around 1/5 of the total protein in a",
+    "L011": "mitochondrion.[25] Additionally, the inner membrane has an unusual lipid profile, being rich in cardiolipin. This",
+    "L012": "phospholipid was originally discovered in cow hearts in 1942, and is usually characteristic of mitochondrial and bacterial",
+    "L013": "plasma membranes.[26] Cardiolipin contains four fatty acids rather than two, and may help to make the inner membrane",
+    "L014": "impermeable,[14] and its disruption can lead to multiple clinical disorders including neurological disorders and cancer.[27]",
+    "L015": "Unlike the outer membrane, the inner membrane does not contain porins, and is highly impermeable to all molecules.",
+    "L016": "Almost all ions and molecules require special membrane transporters to enter or exit the matrix. Proteins are ferried into the",
+    "L017": "matrix via the translocase of the inner membrane (TIM) complex or via OXA1L.[22] In addition, there is a membrane",
+    "L018": "potential across the inner membrane, formed by the action of the enzymes of the electron transport chain. Inner membrane",
+    "L019": "fusion is mediated by the inner membrane protein OPA1.[28]",
+    "L020": "The inner mitochondrial membrane is compartmentalized into numerous folds",
+    "L021": "called cristae, which expand the surface area of the inner mitochondrial",
+    "L022": "membrane, enhancing its ability to produce ATP. For typical liver mitochondria,",
+    "L023": "the area of the inner membrane is about five times as large as that of the outer",
+    "L024": "membrane. This ratio is variable and mitochondria from cells that have a greater",
+    "L025": "demand for ATP, such as muscle cells, contain even more cristae. Mitochondria",
+    "L026": "within the same cell can have substantially different crista-density, with the ones",
+    "L027": "that are required to produce more energy having much more crista-membrane",
+    "L028": "surface.[29] These folds are studded with small round bodies known as F1",
+    "L029": "particles or oxysomes.[30]",
+    "L030": "The matrix is the space enclosed by the inner membrane. It contains about 2/3",
+    "L031": "of the total proteins in a mitochondrion.[14] The matrix is important in the production of ATP with the aid of the ATP",
+    "L032": "synthase contained in the inner membrane. The matrix contains a highly concentrated mixture of hundreds of enzymes,",
+    "L033": "special mitochondrial ribosomes, tRNA, and several copies of the mitochondrial DNA genome. Of the enzymes, the major",
+    "L034": "functions include oxidation of pyruvate and fatty acids, and the citric acid cycle.[14] The DNA molecules are packaged into",
+    "L035": "nucleoids by proteins, one of which is TFAM.[31]",
+    "L036": "The most prominent roles of mitochondria are to produce the energy currency of the cell, ATP (i.e., phosphorylation of",
+    "L037": "ADP), through respiration and to regulate cellular metabolism.[15] The central set of reactions involved in ATP production",
+    "L038": "are collectively known as the citric acid cycle, or the Krebs cycle, and oxidative phosphorylation. However, the",
+    "L039": "mitochondrion has many other functions in addition to the production of ATP.",
+    "L040": "Cristae",
+    "L041": "Matrix",
+    "L042": "Function"
+  }
+}

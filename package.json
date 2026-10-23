@@ -6,7 +6,8 @@
     "dev:py": "python3 scripts/dev_api.py",
     "build": "next build",
     "start": "next start -p 3000",
-    "sync-engine": "cp ../proto/ankigen.py api/_engine/ankigen.py"
+    "sync-engine": "cp ../proto/ankigen.py api/_engine/ankigen.py",
+    "eval:prompts": "python3 scripts/eval_prompts.py"
   },
   "dependencies": {
     "@upstash/redis": "^1.39.0",

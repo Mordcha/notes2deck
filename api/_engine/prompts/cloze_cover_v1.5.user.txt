@@ -1,0 +1,12 @@
+PROMPT_VERSION: cloze_cover_v1.5
+NOTE_TYPE: Cloze
+DOCUMENT: {document_title}
+CONTEXT (headings in effect before these lines; for context only, do not cite): {heading_breadcrumb_or_none}
+TARGET LINES: {target_lines}
+SECOND-CARD LINES: {second_lines_or_none}
+
+<<<SOURCE LINES
+{numbered_lines}
+SOURCE LINES>>>
+
+Also write one new card for each SECOND-CARD line. Write the Cloze cards for the TARGET LINES as the JSON object.

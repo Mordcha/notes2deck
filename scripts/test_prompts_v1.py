@@ -1,0 +1,355 @@
+#!/usr/bin/env python3
+"""Validators, flag, repair path, and golden scorer. No network and no API key."""
+import json, os, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, os.path.join(ROOT, "api", "_engine"))
+sys.path.insert(0, os.path.join(ROOT, "api"))
+sys.path.insert(0, HERE)
+
+import prompts_v1 as p  # noqa: E402
+import score_golden as sg  # noqa: E402
+
+os.environ.pop("XAI_API_KEY", None)
+
+
+def expect(cond, msg):
+    if not cond:
+        raise SystemExit("FAIL: " + msg)
+
+
+def cloze_of(card):
+    import re
+    m = re.search(r"\{\{c1::(.*?)\}\}", card["text"])
+    return card["text"][:m.start()], m.group(1), card["text"][m.end():]
+
+
+def load(note):
+    data = json.load(open(os.path.join(ROOT, "regression", "expected", note + ".json"), encoding="utf-8"))
+    by_id = {k: (k, "", v) for k, v in data["line_text"].items()}
+    skips = {s["line"]: s["reason"] for s in data["skip_lines"]}
+    return data, by_id, skips
+
+
+def as_item(data, card, kind, cite_context=False):
+    lines = list(card["source_lines"])
+    if cite_context:
+        lines = list(card.get("context_lines") or []) + lines
+    if kind == "cloze":
+        b, c, a = cloze_of(card)
+        return {"id": card["id"], "type": "cloze", "text_before": b, "cloze": c, "text_after": a,
+                "answer_kind": card["answer_kind"], "source_lines": lines, "source_quote": card["quote"]}
+    return {"id": card["id"], "type": "qa", "front": card["front"], "back": card["back"],
+            "answer_kind": card["answer_kind"], "source_lines": lines, "source_quote": card["quote"]}
+
+
+def crumb_for(data, card):
+    lt = data["line_text"]
+    return " ".join(lt[i] for i in card.get("context_lines") or [] if i in lt)
+
+
+def main():
+    saved = {k: os.environ.get(k) for k in ("PROMPTS_V1", "VERCEL_ENV")}
+    try:
+        os.environ.pop("PROMPTS_V1", None)
+        os.environ.pop("VERCEL_ENV", None)
+        expect(p.enabled() is False, "local default is off")
+        os.environ["VERCEL_ENV"] = "preview"
+        expect(p.enabled() is True, "preview default is on")
+        os.environ["PROMPTS_V1"] = "0"
+        expect(p.enabled() is False, "explicit 0 beats preview")
+        os.environ["PROMPTS_V1"] = "yes"
+        os.environ["VERCEL_ENV"] = "production"
+        expect(p.enabled() is True, "explicit yes beats production")
+        os.environ.pop("PROMPTS_V1", None)
+        expect(p.enabled() is True, "production default is on")
+        import ankigen as ag
+        expect(ag.v1_enabled() is True, "engine and generate.py share the same default")
+        os.environ["PROMPTS_V1"] = "0"
+        expect(p.enabled() is False, "explicit 0 beats production")
+    finally:
+        for k, v in saved.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+
+    man = json.load(open(os.path.join(ROOT, "api", "_engine", "prompts", "manifest.json"), encoding="utf-8"))
+    ver = man["versions"]
+    for kind in ("basic", "cloze"):
+        pack = p.PROMPTS[kind]
+        expect(pack["version"] == ver[kind], kind + " version")
+        expect(pack["sha"] == man["prompts"][ver[kind]], kind + " hash")
+        expect(pack["repair_sha"] == man["prompts"][ver[kind + "_repair"]], kind + " repair hash")
+        expect(pack["cover_sha"] == man["prompts"][ver[kind + "_cover"]], kind + " cover hash")
+        expect(("PROMPT_VERSION: " + ver[kind] + "\n") in pack["user"], kind + " user template names its version")
+
+    g01, by, skips = load("G01")
+    wanted = {"B1", "C1", "B2", "C2", "B3", "B13", "C10"}
+    for kind in ("basic", "cloze"):
+        for card in g01[kind]:
+            if card["id"] not in wanted:
+                continue
+            item = as_item(g01, card, kind)
+            hit = p.validate_card(item, by, crumb_for(g01, card), skips)
+            expect(hit is None, card["id"] + " should pass, got " + str(hit))
+            if card.get("context_lines"):
+                cited = as_item(g01, card, kind, cite_context=True)
+                hit2 = p.validate_card(cited, by, "none", skips)
+                expect(hit2 is None, card["id"] + " citing the heading should pass, got " + str(hit2))
+
+    heading = {"id": "B0", "type": "qa", "front": "What is this section about?", "back": "Price elasticity of demand",
+               "answer_kind": "term", "source_lines": ["L005"], "source_quote": "Price Elasticity of Demand (PED)"}
+    expect(p.validate_card(heading, by, "", skips)[0] == "logistics", "heading-only card drops")
+    logistics = {"id": "C0", "type": "cloze", "text_before": "The exam is on ", "cloze": "Oct 28", "text_after": ".",
+                 "answer_kind": "date", "source_lines": ["L003"],
+                 "source_quote": "Exam on Oct 28. Focus on formulas + the four market structures table."}
+    expect(p.validate_card(logistics, by, "", skips)[0] == "logistics", "logistics card drops")
+
+    expect(p._leaks("Nernst equation", "Which equation gives the equilibrium potential?") is False, "equation is generic")
+    expect(p._leaks("more elastic", "A higher elasticity of demand means demand is  than a low one.") is False, "elastic is not elasticity")
+    expect(p._leaks("glycocalyx", "Membrane glycoproteins form the  coat.") is False, "whole word, not a stem")
+    expect(p._leaks("PED = 1 (unit elastic)", "At what value of PED is total revenue maximized?") is False, "unit elastic")
+    expect(p._leaks("About 2/3", "About what fraction of a mitochondrion's total proteins does the matrix contain?") is False, "about 2/3")
+    expect(p._leaks("Nernst equation", "The Nernst equation gives what?") is True, "distinctive term in the cue leaks")
+    expect(p._answer_cap("cloze", "% change in quantity demanded / % change in price", "formula") >= 10, "formula cap")
+    formula = as_item(g01, next(c for c in g01["cloze"] if c["id"] == "C2"), "cloze")
+    expect(p.validate_card(formula, by, "", skips) is None, "10-token formula passes")
+
+    # Scorer: the golden cards are a perfect prediction.
+    rows = []
+    for name in sorted(os.listdir(os.path.join(ROOT, "regression", "expected"))):
+        if not name.endswith(".json"):
+            continue
+        expected = sg.load_expected(os.path.join(ROOT, "regression", "expected", name))
+        expect(sg.note_hash_ok(expected), name + " note_sha256")
+        numbered = expected["line_text"]
+        for kind in ("basic", "cloze"):
+            generated = []
+            for card in expected[kind]:
+                item = {"type": "qa" if kind == "basic" else "cloze", "source_lines": list(card["source_lines"]),
+                        "source_quote": card["quote"]}
+                if kind == "basic":
+                    item["front"], item["back"] = card["front"], card["back"]
+                else:
+                    item["text"], item["answer"] = card["text"], card["answer"]
+                generated.append(item)
+            rows.append(sg.score_note(expected, generated, kind, numbered_lines=numbered))
+    micro = sg.micro(rows)
+    expect(micro["recall"] == 1.0, "self recall " + str(micro["recall"]))
+    expect(micro["precision"] == 1.0, "self precision " + str(micro["precision"]))
+    expect(micro["must_not"] == 0, "self must_not " + str(micro["must_not"]))
+    expect(micro["must_skip"] == 0, "self must_skip")
+
+    skip_card = {"type": "cloze", "text": "The exam is on {{c1::Oct 28}}.", "answer": "Oct 28",
+                 "source_lines": ["L003"], "source_quote": g01["line_text"]["L003"]}
+    generated = [{"type": "qa" if c.get("front") else "cloze", "front": c.get("front"), "back": c.get("back"),
+                  "text": c.get("text"), "answer": c.get("answer"), "source_lines": list(c["source_lines"]),
+                  "source_quote": c["quote"]} for c in g01["basic"]]
+    # basic self plus one skip card of the basic type
+    generated.append({"type": "qa", "front": "When is the exam?", "back": "Oct 28", "source_lines": ["L003"],
+                      "source_quote": g01["line_text"]["L003"]})
+    scored = sg.score_note(g01, generated, "basic", numbered_lines=g01["line_text"])
+    expect(scored["recall"] == 1.0, "skip card does not cost recall")
+    expect(scored["must_skip"] == 1, "citing a skip line is must_skip")
+    expect(scored["precision"] < 1.0, "must_skip lowers precision")
+    expect("X4" in scored["must_not"], "cites rule fires")
+
+    siblings = []
+    for ans in ("substitutes", "time horizon"):
+        siblings.append({"type": "cloze", "text": "Determinants of PED include {{c1::" + ans + "}}.",
+                         "answer": ans, "source_lines": ["L024"], "source_quote": g01["line_text"]["L024"]})
+    sib = sg.score_note(g01, siblings, "cloze", numbered_lines=g01["line_text"])
+    expect("X6" in sib["must_not"], "siblings must_not fires")
+
+    # One generate and one repair. Markup is built here, so c2 never appears.
+    calls = []
+
+    def transport(body):
+        name = body["response_format"]["json_schema"]["name"]
+        calls.append(name)
+        if "repair" in name:
+            cards = [{"id": "C2", "text_before": "", "cloze": "Today", "text_after": " water moves across a membrane by osmosis.",
+                      "answer_kind": "term", "source_lines": ["L002"],
+                      "source_quote": "Water moves across a membrane by osmosis today"}]
+        else:
+            cards = [
+                {"id": "C1", "text_before": "Water moves across a membrane by ", "cloze": "osmosis", "text_after": " today.",
+                 "answer_kind": "term", "source_lines": ["L002"],
+                 "source_quote": "Water moves across a membrane by osmosis today"},
+                {"id": "C2", "text_before": "Nope", "cloze": "missing", "text_after": " entirely from the line.",
+                 "answer_kind": "term", "source_lines": ["L002"],
+                 "source_quote": "this quote is not in the cited fact line at all"},
+            ]
+        skipped = [{"line": "L001", "reason": "heading"}]
+        return {"usage": {"prompt_tokens": 10, "completion_tokens": 10}, "system_fingerprint": "fp_test",
+                "choices": [{"finish_reason": "stop", "message": {"content": json.dumps({"cards": cards, "skipped_lines": skipped})}}]}
+
+    note = "## Osmosis\n\nWater moves across a membrane by osmosis today, while solutes move by diffusion down their own gradient.\n"
+    rep = p.run_v1(note, "cloze", transport=transport)
+    expect(calls == [p.schema_name(p.PROMPTS["cloze"]["version"]), p.schema_name(p.PROMPTS["cloze"]["repair_version"])], "calls " + str(calls))
+    expect(rep["stats"]["repair_calls"] == 1, "one repair")
+    expect(rep["skipped"].get("L001") == "heading", "skip reason kept")
+    texts = [c["text"] for c in rep["kept"]]
+    expect(texts and all("{{c1::" in t for t in texts), "c1 built in code")
+    expect(all("{{c2::" not in t for t in texts), "no c2 merge")
+    expect(len(rep["kept"]) == 2, "good card plus repaired card, got " + str(len(rep["kept"])))
+
+    def dup_transport(body):
+        card = {"id": "C1", "text_before": "Water moves across a membrane by ", "cloze": "osmosis", "text_after": " today.",
+                "answer_kind": "term", "source_lines": ["L002"],
+                "source_quote": "Water moves across a membrane by osmosis today"}
+        other = dict(card, id="C9")
+        return {"usage": {"prompt_tokens": 1, "completion_tokens": 1}, "choices": [{"finish_reason": "stop", "message": {"content": json.dumps({
+            "cards": [card, other], "skipped_lines": [{"line": "L001", "reason": "heading"}]})}}]}
+
+    dup = p.run_v1(note, "cloze", transport=dup_transport)
+    expect(len(dup["kept"]) == 1, "near-exact dedupe keeps one")
+    expect("{{c2::" not in dup["kept"][0]["text"], "dedupe does not merge cloze numbers")
+
+    os.environ["PROMPTS_V1"] = "1"
+    try:
+        p.generate_deck_v1("not a both request", "both")
+        raise SystemExit("FAIL: both should be rejected")
+    except p.PromptV1Error as e:
+        expect("unavailable" in str(e), "both message")
+    finally:
+        os.environ.pop("PROMPTS_V1", None)
+
+    # v1.1: one bad card never fails the chunk; over-long fields are cut or repaired on their own.
+    stats = {}
+    parsed = {"cards": [
+        {"id": "C1", "text_before": "Gas laws relate ", "cloze": "pressure", "text_after": " to volume.", "answer_kind": "weird",
+         "source_lines": ["L002"], "source_quote": "pressure"},
+        {"id": "C1", "text_before": "x" * 50 + ", and then a long clause that keeps going, " + "y " * 80, "cloze": "Boyle", "text_after": ".",
+         "answer_kind": "name", "source_lines": ["L002"], "source_quote": "Boyle"},
+        {"id": "C3", "text_before": "", "cloze": "", "text_after": "", "answer_kind": "term", "source_lines": [], "source_quote": ""},
+    ], "skipped_lines": [{"line": "bad", "reason": "nope"}]}
+    cards, skips, err = p.parse_response(parsed, "cloze", False, None, stats)
+    expect(err is None and len(cards) == 2, "per-card parse keeps good cards, got " + str((err, len(cards))))
+    expect(cards[0]["answer_kind"] == "other", "unknown answer_kind becomes other")
+    expect(cards[1]["id"] != "C1" and len(cards[1]["text_before"]) <= 180, "duplicate id renumbered and text_before cut")
+    expect(stats["dropped"]["schema_card"] == 1 and skips == {}, "one bad card and one bad skip entry dropped")
+    long_back = {"cards": [{"id": "B1", "front": "Which three parts make up the gas law apparatus here?", "back": "a" * 90,
+                            "answer_kind": "set", "source_lines": ["L002"], "source_quote": "abc", "reverse_of": None}],
+                 "skipped_lines": []}
+    cards, _, err = p.parse_response(long_back, "basic", False, None, {})
+    expect(err is None and len(cards) == 1, "over-long back goes to the validators, not a chunk failure")
+    expect(p.parse_response({"oops": 1}, "basic", False, None)[2] == "schema", "a non-cards object is still an error")
+    expect(p.trim_after("first part, second part, " + "z " * 120).endswith("."), "trim_after closes the sentence")
+
+    trunc = {"n": 0}
+
+    def trunc_transport(body):
+        trunc["n"] += 1
+        user = body["messages"][1]["content"]
+        if "L001 |" in user and "L003 |" in user:
+            return {"usage": {}, "choices": [{"finish_reason": "length", "message": {"content": "{\"cards\": ["}}]}
+        lid = "L001" if "L001 |" in user else "L003"
+        txt = "Boyle's law relates the pressure of a gas to its volume at constant temperature." if lid == "L001" else \
+              "Charles's law relates the volume of a gas to its temperature at constant pressure."
+        word = "Boyle's law" if lid == "L001" else "Charles's law"
+        card = {"id": "C1", "text_before": "", "cloze": word, "text_after": txt[len(word):], "answer_kind": "name",
+                "source_lines": [lid], "source_quote": txt}
+        return {"usage": {}, "choices": [{"finish_reason": "stop", "message": {"content": json.dumps({"cards": [card], "skipped_lines": []})}}]}
+
+    gas = ("Boyle's law relates the pressure of a gas to its volume at constant temperature.\n"
+           "Gas laws were measured with simple apparatus in early laboratories across Europe.\n"
+           "Charles's law relates the volume of a gas to its temperature at constant pressure.\n")
+    rep2 = p.run_v1(gas, "cloze", transport=trunc_transport)
+    expect(rep2["stats"]["chunk_splits"] >= 1, "a truncated chunk is split, not failed")
+    expect(rep2["stats"]["schema_fail"] == 0 and len(rep2["kept"]) >= 1, "split chunk still yields cards")
+
+    # v1.1 blank rules (generic patterns, no note-specific strings).
+    by2 = {"L001": ("L001", "", "Ideal gas: pressure and volume combined give the state of the gas in most organisms."),
+           "L002": ("L002", "", "Plants and fungi both have cell walls made of distinct polymers.")}
+    def cz(b, c, a, lid="L001", ak="term"):
+        return {"id": "C1", "type": "cloze", "text_before": b, "cloze": c, "text_after": a, "answer_kind": ak,
+                "source_lines": [lid], "source_quote": by2[lid][2]}
+    code = lambda card: (p.validate_card(card, by2, "", {}) or ("ok",))[0]
+    expect(code(cz("The state of an ideal gas is given by pressure and ", "volume combined", ".")) == "fragment", "connector fragment")
+    expect(code(cz("The state of an ideal gas applies in ", "most organisms", ".")) == "weak_target", "quantifier + category")
+    expect(code(cz("Plants and ", "fungi", " both have cell walls made of distinct polymers.", "L002")) == "list_item", "list item blank")
+    expect(code(cz("In an ideal gas the state of the gas is given by ", "pressure and volume", " combined.", ak="set")) == "ok", "whole set is fine")
+    expect(p.cue_grounded("What is demand called when the absolute value of PED is greater than 1?", ["L001"],
+                          {"L001": ("L001", "", "|PED| > 1 → elastic")}, ""), "symbols ground a written-out cue")
+    expect(not p.cue_grounded("Which Venetian admiral besieged the harbour fortress in winter?", ["L001"],
+                              {"L001": ("L001", "", "|PED| > 1 → elastic")}, ""), "an unrelated cue is not grounded")
+    expect(p.line_budget("short line here") == 1 and p.line_budget(" ".join(["w"] * 60)) == 7, "line budget")
+    expect(p._dropped_list_commas("red green and blue light", "It emits red, green, and blue light."), "list with commas dropped")
+    expect(not p._dropped_list_commas("salt and pepper", "Add salt and pepper."), "plain pair is not a dropped list")
+    expect(p._orphan("She founded the abbey in 910.") and not p._orphan("The abbey that she founded was rebuilt."), "initial pronoun orphan")
+    expect(p.cue_grounded("In the short run, what is the output level?", ["L001"],
+                          {"L001": ("L001", "", "- In SR, output lvl is fixed.")}, ""), "initials and prefixes ground a cue")
+    expect(p._blank_problem("Some ", "few", " sellers remain.", "") == ("weak_target", "blank is a determiner, vague adjective, or empty verb"), "bare quantifier blank")
+    sec = p.second_card_lines([("L001", "", "- enzyme kinase X phosphorylates Y -> faster signal relay downstream")],
+                              [{"type": "cloze", "cloze": "faster signal relay", "source_lines": ["L001"]}])
+    expect(sec == [("L001", "faster signal relay", "enzyme kinase X phosphorylates Y")], "arrow line with one card gets a second-card slot")
+    expect(p.unrestate_cloze("The abbey was founded in 910.", "910", ".") == ("The abbey was founded in ", "."), "restated sentence rebuilt")
+    expect(p.unrestate_cloze("The abbey was founded in ", "910", ".") is None, "normal cloze untouched")
+    by = {"L001": ("L001", "", "Plants take part in growth signalling and dormancy."),
+          "L002": ("L002", "", "Abscisic acid release from seeds triggers dormancy.")}
+    expect(p._effect_shared("Abscisic acid release from seeds triggers ", "dormancy", ["L002"], by), "effect stated on a neighbour line")
+    expect(p._blank_problem("Major roles include the Calvin cycle and fixation of ", "carbon and nitrogen", ".", "", "") is not None,
+           "later item after a list marker")
+    expect(p._blank_problem("The fort withstood two sieges, in ", "1201-1203", " and 1210-1212.", "") is not None, "parallel number ranges")
+    expect(p._blank_problem("Enzymes here include alpha oxidase, a very long rotenone-insensitive reductase name here, ",
+                            "beta hydroxylase", " and gamma ligase.", "") is not None, "list item after a long neighbour item")
+    by = {"L001": ("L001", "", "Stage A drought: rainfall below 60% of normal for 3 months")}
+    rt = p.retarget_to_term({"type": "cloze", "text_before": "Stage A drought is rainfall below 60% of normal for ", "cloze": "3 months",
+                             "text_after": ".", "source_lines": ["L001"], "source_quote": "rainfall below 60% of normal for 3 months"}, by)
+    expect(rt and rt["cloze"] == "Stage A drought" and rt["text_before"] == "" and "Stage A drought" in rt["source_quote"], "shared blank re-aimed at the defined term")
+    expect(p.is_heading("Updated Terminology (AHA 2024)") and not p.is_heading("Blood pressure rises (stage 2)."), "title label with a tag is a heading")
+    # Owner's preview bug: the blank tacked on after a rephrased sentence, with no space.
+    src = "1%-6% of all ED patients will present with severe hypertension, but less than half of those will have target organ damage[1]"
+    owner = {"cards": [{"id": "C1", "text_before": "A certain percent of all emergency department patients will present with severe hypertension.",
+                        "cloze": "1%-6%", "text_after": ".", "answer_kind": "number", "source_lines": ["L006"], "source_quote": src}],
+             "skipped_lines": []}
+    oc, _, _ = p.parse_response(owner, "cloze", False, None, {})
+    otext = oc[0]["text_before"] + "{{" + oc[0]["cloze"] + "}}" + oc[0]["text_after"]
+    expect(otext == "{{1%-6%}} of all ED patients will present with severe hypertension, but less than half of those will have target organ damage.",
+           "appended blank moved back to its source position: " + otext)
+    by = {"L006": ("L006", "", src)}
+    stuck = {"type": "cloze", "id": "C2", "text_before": "Some patients present with severe hypertension.", "cloze": "1%-6%", "text_after": ".",
+             "answer_kind": "number", "source_lines": ["L006"], "source_quote": src}
+    expect(p.validate_card(stuck, by, "", {})[0] == "format", "appended blank that cannot be moved is rejected")
+    expect(not p._appended_blank("Most ships are registered in the U.S.") and p._appended_blank("The war ended in a stalemate."), "abbreviation end is not a sentence end")
+    expect(p.space_sentences("severe hypertension.Less than half") == "severe hypertension. Less than half"
+           and p.space_sentences("in the U.S.A and 2.5 mg") == "in the U.S.A and 2.5 mg", "single space after final punctuation")
+    # A prose clause cannot pass as a formula; real formulas and thresholds still can.
+    expect(not p._is_formula("SBP ≥180 or DBP ≥110-120 mmHg with new or worsening target-organ damage", "formula"), "13-word clause is not a formula")
+    expect(p._is_formula("≥180/110-120", "formula") and p._is_formula("% change in quantity demanded / % change in price", "formula")
+           and p._is_formula("MR = MC", "formula"), "real formulas keep the exemption")
+    longf = {"type": "cloze", "id": "C3", "text_before": "Hypertensive emergency is defined as ",
+             "cloze": "SBP ≥180 or DBP ≥110-120 mmHg with new or worsening target-organ damage", "text_after": ".", "answer_kind": "formula",
+             "source_lines": ["L010"], "source_quote": "SBP ≥180 or DBP ≥110-120 mmHg with new or worsening target-organ damage"}
+    expect(p.validate_card(longf, {"L010": ("L010", "", "Hypertensive emergency: SBP ≥180 or DBP ≥110-120 mmHg with new or worsening target-organ damage")}, "", {}) is not None,
+           "a definition labelled formula is sent to repair")
+
+    # The exported Source field drops the internal "L###: " tag on both note types and both pipelines.
+    import ankigen, tempfile, zipfile, sqlite3
+    expect(ankigen.export_source("L005: Blood pressure is generally ≥180/110-120") == "Blood pressure is generally ≥180/110-120", "single line tag stripped")
+    expect(ankigen.export_source("L004 L005: Definition: acute damage") == "Definition: acute damage", "multi-line tag stripped, inner colon kept")
+    expect(ankigen.export_source("Definition: acute damage") == "Definition: acute damage", "legacy source without a tag is unchanged")
+    expect(ankigen.export_source("L5: short id is not ours") == "L5: short id is not ours", "only the L### id form is stripped")
+    v1_cl = p._to_note({"type": "cloze", "text_before": "Of all ED patients ", "cloze": "1%-6%", "text_after": " present with severe hypertension.",
+                        "source_lines": ["L006"], "source_quote": "1%-6% of all ED patients will present with severe hypertension"}, "cloze")
+    v1_qa = p._to_note({"type": "qa", "front": "What defines hypertensive emergency?", "back": "End-organ damage",
+                        "source_lines": ["L005"], "source_quote": "presence of end-organ damage defines disease"}, "basic")
+    expect(v1_cl["source"].startswith("L006: "), "internal v1 source keeps its line id for dedupe")
+    legacy = {"type": "cloze", "text": "{{c1::Aquaporins}} are water channels.", "source": "aquaporins = water channels"}
+    with tempfile.TemporaryDirectory() as td:
+        out = os.path.join(td, "t.apkg")
+        ankigen.build([v1_cl, v1_qa, legacy], "T", out)
+        with zipfile.ZipFile(out) as z: z.extract("collection.anki2", td)
+        rows = [r[0].split("\x1f") for r in sqlite3.connect(os.path.join(td, "collection.anki2")).execute("select flds from notes")]
+    srcs = sorted(r[-1] for r in rows)
+    expect(srcs == sorted(["1%-6% of all ED patients will present with severe hypertension", "presence of end-organ damage defines disease",
+                           "aquaporins = water channels"]), "apkg Source fields have no line tags: %r" % srcs)
+
+    print("prompts v1 tests passed")
+
+
+if __name__ == "__main__":
+    main()

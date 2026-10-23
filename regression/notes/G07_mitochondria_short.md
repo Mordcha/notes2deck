@@ -1,0 +1,1 @@
+Mitochondria are the powerhouse of the cell. They produce ATP through oxidative phosphorylation, which occurs on the inner mitochondrial membrane. The Krebs cycle takes place in the mitochondrial matrix and generates NADH and FADH2. These electron carriers feed the electron transport chain, which pumps protons to create a gradient used by ATP synthase.

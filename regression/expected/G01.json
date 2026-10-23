@@ -1,0 +1,862 @@
+{
+  "id": "G01",
+  "note_file": "notes/G01_micro_elasticity.md",
+  "note_sha256": "58977f4239fa77301fbfb2f359cb3742066eadf377d0595e663a4e4a1d43f740",
+  "line_numbering": "L%03d = 1-based physical line number in the raw note file, blank lines counted but never listed",
+  "partial": false,
+  "grading_caveats": [
+    "Dense note (~40 facts). Expected cards are a curated 20/20; unmatched generated cards citing fact_lines go to the judge queue, not counted as false positives.",
+    "B1/C1: the defined term 'price elasticity of demand' appears only in heading L005; the definition is on L007. basic_v1/cloze_v1 V3 (answer in quote) and V12 (cites skipped heading) will reject a model that cites L005. Scorer accepts source L007 alone.",
+    "L008 formula is 10 tokens verbatim; cloze_v1 V6 caps a formula cloze at 8 words, so C2 may be legitimately split or abbreviated by the model (accept '%ΔQd / %ΔP' style)."
+  ],
+  "fact_lines": [
+    "L007",
+    "L008",
+    "L009",
+    "L015",
+    "L016",
+    "L017",
+    "L018",
+    "L019",
+    "L024",
+    "L025",
+    "L026",
+    "L027",
+    "L028",
+    "L031",
+    "L032",
+    "L033",
+    "L034",
+    "L038",
+    "L039",
+    "L040",
+    "L041",
+    "L042",
+    "L043",
+    "L048",
+    "L049",
+    "L050",
+    "L055",
+    "L056",
+    "L057",
+    "L064",
+    "L065",
+    "L066",
+    "L067",
+    "L068"
+  ],
+  "skip_lines": [
+    {
+      "line": "L001",
+      "reason": "heading",
+      "why": "document title"
+    },
+    {
+      "line": "L003",
+      "reason": "logistics",
+      "why": "exam date / what to focus on"
+    },
+    {
+      "line": "L005",
+      "reason": "heading",
+      "why": "section heading (context for L007-L009)"
+    },
+    {
+      "line": "L010",
+      "reason": "todo",
+      "why": "TODO checkbox"
+    },
+    {
+      "line": "L012",
+      "reason": "caption_or_chrome",
+      "why": "<details> HTML wrapper"
+    },
+    {
+      "line": "L021",
+      "reason": "caption_or_chrome",
+      "why": "<details> HTML wrapper"
+    },
+    {
+      "line": "L045",
+      "reason": "caption_or_chrome",
+      "why": "<details> HTML wrapper"
+    },
+    {
+      "line": "L052",
+      "reason": "caption_or_chrome",
+      "why": "<details> HTML wrapper"
+    },
+    {
+      "line": "L013",
+      "reason": "heading",
+      "why": "<summary> sub-heading"
+    },
+    {
+      "line": "L046",
+      "reason": "heading",
+      "why": "<summary> 'Examples prof gave'"
+    },
+    {
+      "line": "L023",
+      "reason": "heading",
+      "why": "section heading"
+    },
+    {
+      "line": "L030",
+      "reason": "heading",
+      "why": "section heading"
+    },
+    {
+      "line": "L036",
+      "reason": "heading",
+      "why": "section heading"
+    },
+    {
+      "line": "L054",
+      "reason": "heading",
+      "why": "section heading"
+    },
+    {
+      "line": "L061",
+      "reason": "heading",
+      "why": "section heading"
+    },
+    {
+      "line": "L063",
+      "reason": "heading",
+      "why": "section heading"
+    },
+    {
+      "line": "L059",
+      "reason": "caption_or_chrome",
+      "why": "horizontal rule"
+    }
+  ],
+  "optional_lines": [],
+  "uncarded_fact_lines": [
+    "L025",
+    "L026",
+    "L034",
+    "L040",
+    "L042",
+    "L048",
+    "L049",
+    "L050",
+    "L064",
+    "L067",
+    "L068"
+  ],
+  "basic": [
+    {
+      "id": "B1",
+      "front": "What term describes the responsiveness of quantity demanded to a change in price?",
+      "back": "Price elasticity of demand (PED)",
+      "answer_kind": "term",
+      "accept": [
+        "PED",
+        "price elasticity of demand"
+      ],
+      "source_lines": [
+        "L007"
+      ],
+      "quote": "responsiveness of quantity demanded to a change in price",
+      "priority": "core",
+      "context_lines": [
+        "L005"
+      ]
+    },
+    {
+      "id": "B2",
+      "front": "What is the formula for price elasticity of demand (PED)?",
+      "back": "% change in quantity demanded / % change in price",
+      "answer_kind": "formula",
+      "accept": [
+        "%ΔQd / %ΔP"
+      ],
+      "source_lines": [
+        "L008"
+      ],
+      "quote": "PED = % change in quantity demanded / % change in price",
+      "priority": "core"
+    },
+    {
+      "id": "B3",
+      "front": "Why is PED negative before it is reported as an absolute value?",
+      "back": "Because of the law of demand",
+      "answer_kind": "condition",
+      "accept": [
+        "law of demand"
+      ],
+      "source_lines": [
+        "L009"
+      ],
+      "quote": "it's negative bc of the law of demand",
+      "priority": "core"
+    },
+    {
+      "id": "B4",
+      "front": "What is demand called when the absolute value of PED is greater than 1?",
+      "back": "Elastic",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L015"
+      ],
+      "quote": "|PED| > 1 → **elastic**",
+      "priority": "core"
+    },
+    {
+      "id": "B5",
+      "front": "What is demand called when the absolute value of PED is less than 1?",
+      "back": "Inelastic",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L016"
+      ],
+      "quote": "|PED| < 1 → **inelastic**",
+      "priority": "core"
+    },
+    {
+      "id": "B6",
+      "front": "What is demand called when the absolute value of PED equals 1?",
+      "back": "Unit elastic",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L017"
+      ],
+      "quote": "|PED| = 1 → **unit elastic**",
+      "priority": "core"
+    },
+    {
+      "id": "B7",
+      "front": "What is demand called when PED equals 0?",
+      "back": "Perfectly inelastic",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L018"
+      ],
+      "quote": "|PED| = 0 → perfectly inelastic",
+      "priority": "core"
+    },
+    {
+      "id": "B8",
+      "front": "What is the textbook example of perfectly inelastic demand?",
+      "back": "Insulin for a diabetic",
+      "answer_kind": "other",
+      "accept": [
+        "insulin"
+      ],
+      "source_lines": [
+        "L018"
+      ],
+      "quote": "e.g. insulin for a diabetic is the textbook-ish example",
+      "priority": "core"
+    },
+    {
+      "id": "B9",
+      "front": "How does having more substitutes affect a good's price elasticity of demand?",
+      "back": "More elastic",
+      "answer_kind": "condition",
+      "accept": [],
+      "source_lines": [
+        "L024"
+      ],
+      "quote": "more substitutes → more elastic",
+      "priority": "core"
+    },
+    {
+      "id": "B10",
+      "front": "Over which time horizon is demand more elastic?",
+      "back": "The long run",
+      "answer_kind": "term",
+      "accept": [
+        "long run"
+      ],
+      "source_lines": [
+        "L027"
+      ],
+      "quote": "demand is more elastic in the long run",
+      "priority": "core"
+    },
+    {
+      "id": "B11",
+      "front": "If demand is elastic, what price change raises total revenue?",
+      "back": "A price cut",
+      "answer_kind": "condition",
+      "accept": [
+        "price cut",
+        "cutting price",
+        "lower price"
+      ],
+      "source_lines": [
+        "L031"
+      ],
+      "quote": "If demand is elastic, a price cut **raises** total revenue",
+      "priority": "core"
+    },
+    {
+      "id": "B12",
+      "front": "If demand is inelastic, what price change raises total revenue?",
+      "back": "A price increase",
+      "answer_kind": "condition",
+      "accept": [
+        "price increase",
+        "raising price"
+      ],
+      "source_lines": [
+        "L032"
+      ],
+      "quote": "If demand is inelastic, a price increase raises total revenue",
+      "priority": "core"
+    },
+    {
+      "id": "B13",
+      "front": "At what value of PED is total revenue maximized?",
+      "back": "PED = 1 (unit elastic)",
+      "answer_kind": "number",
+      "accept": [
+        "1",
+        "PED = 1",
+        "unit elastic point"
+      ],
+      "source_lines": [
+        "L033"
+      ],
+      "quote": "Total revenue is maximized where PED = 1 (unit elastic point)",
+      "priority": "core"
+    },
+    {
+      "id": "B14",
+      "front": "What is the formula for income elasticity of demand (YED)?",
+      "back": "%ΔQd / %ΔIncome",
+      "answer_kind": "formula",
+      "accept": [],
+      "source_lines": [
+        "L038"
+      ],
+      "quote": "Formula is %ΔQd / %ΔIncome",
+      "priority": "core"
+    },
+    {
+      "id": "B15",
+      "front": "What type of good has a YED below 0?",
+      "back": "Inferior good",
+      "answer_kind": "term",
+      "accept": [
+        "inferior"
+      ],
+      "source_lines": [
+        "L039"
+      ],
+      "quote": "YED < 0 inferior good",
+      "priority": "core"
+    },
+    {
+      "id": "B16",
+      "front": "What is the relationship between two goods whose cross-price elasticity (XED) is below 0?",
+      "back": "Complements",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L041"
+      ],
+      "quote": "XED < 0 complements",
+      "priority": "core"
+    },
+    {
+      "id": "B17",
+      "front": "On which side of the market does the burden of a tax fall more heavily?",
+      "back": "The less elastic side",
+      "answer_kind": "condition",
+      "accept": [
+        "less elastic"
+      ],
+      "source_lines": [
+        "L055"
+      ],
+      "quote": "The burden of a tax falls more heavily on the side of the market that is **less elastic**",
+      "priority": "core"
+    },
+    {
+      "id": "B18",
+      "front": "If demand is perfectly inelastic, who bears the entire burden of a tax?",
+      "back": "Consumers",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L056"
+      ],
+      "quote": "If demand is perfectly inelastic, consumers bear the entire tax",
+      "priority": "core"
+    },
+    {
+      "id": "B19",
+      "front": "When is the deadweight loss from a tax larger?",
+      "back": "More elastic demand and supply",
+      "answer_kind": "condition",
+      "accept": [
+        "when demand and supply are more elastic"
+      ],
+      "source_lines": [
+        "L057"
+      ],
+      "quote": "Deadweight loss from a tax is larger when demand and supply are more elastic",
+      "priority": "core"
+    },
+    {
+      "id": "B20",
+      "front": "In perfect competition, what are firms called because P = MR = AR?",
+      "back": "Price takers",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L065"
+      ],
+      "quote": "Firms are **price takers**: P = MR = AR",
+      "priority": "core"
+    }
+  ],
+  "cloze": [
+    {
+      "id": "C1",
+      "text": "{{c1::Price elasticity of demand}} is the responsiveness of quantity demanded to a change in price.",
+      "answer": "Price elasticity of demand",
+      "answer_kind": "term",
+      "accept": [
+        "PED"
+      ],
+      "source_lines": [
+        "L007"
+      ],
+      "quote": "responsiveness of quantity demanded to a change in price",
+      "priority": "core",
+      "context_lines": [
+        "L005"
+      ]
+    },
+    {
+      "id": "C2",
+      "text": "The formula for PED is {{c1::% change in quantity demanded / % change in price}}.",
+      "answer": "% change in quantity demanded / % change in price",
+      "answer_kind": "formula",
+      "accept": [
+        "%ΔQd / %ΔP"
+      ],
+      "source_lines": [
+        "L008"
+      ],
+      "quote": "PED = % change in quantity demanded / % change in price",
+      "priority": "core"
+    },
+    {
+      "id": "C3",
+      "text": "PED is negative because of the {{c1::law of demand}}.",
+      "answer": "law of demand",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L009"
+      ],
+      "quote": "it's negative bc of the law of demand",
+      "priority": "core"
+    },
+    {
+      "id": "C4",
+      "text": "Price elasticity of demand is usually reported as an {{c1::absolute value}}.",
+      "answer": "absolute value",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L009"
+      ],
+      "quote": "We usually report PED as an absolute value",
+      "priority": "core"
+    },
+    {
+      "id": "C5",
+      "text": "When |PED| > 1, demand is {{c1::elastic}}.",
+      "answer": "elastic",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L015"
+      ],
+      "quote": "|PED| > 1 → **elastic**",
+      "priority": "core"
+    },
+    {
+      "id": "C6",
+      "text": "When |PED| = 1, demand is {{c1::unit elastic}}.",
+      "answer": "unit elastic",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L017"
+      ],
+      "quote": "|PED| = 1 → **unit elastic**",
+      "priority": "core"
+    },
+    {
+      "id": "C7",
+      "text": "A perfectly inelastic demand curve, where |PED| = 0, is {{c1::vertical}}.",
+      "answer": "vertical",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L018"
+      ],
+      "quote": "|PED| = 0 → perfectly inelastic (vertical demand curve)",
+      "priority": "core"
+    },
+    {
+      "id": "C8",
+      "text": "Insulin for a diabetic is the textbook example of {{c1::perfectly inelastic}} demand.",
+      "answer": "perfectly inelastic",
+      "answer_kind": "relationship",
+      "accept": [],
+      "source_lines": [
+        "L018"
+      ],
+      "quote": "perfectly inelastic (vertical demand curve), e.g. insulin for a diabetic is the textbook-ish example",
+      "priority": "core"
+    },
+    {
+      "id": "C9",
+      "text": "A perfectly elastic demand curve, where |PED| = ∞, is {{c1::horizontal}}.",
+      "answer": "horizontal",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L019"
+      ],
+      "quote": "|PED| = ∞ → perfectly elastic (horizontal demand curve)",
+      "priority": "core"
+    },
+    {
+      "id": "C10",
+      "text": "The more substitutes are available, the {{c1::more elastic}} demand is.",
+      "answer": "more elastic",
+      "answer_kind": "relationship",
+      "accept": [],
+      "source_lines": [
+        "L024"
+      ],
+      "quote": "more substitutes → more elastic",
+      "priority": "core"
+    },
+    {
+      "id": "C11",
+      "text": "Narrowly defined markets such as \"Coke\" are {{c1::more elastic}} than broad ones such as \"soft drinks\".",
+      "answer": "more elastic",
+      "answer_kind": "relationship",
+      "accept": [],
+      "source_lines": [
+        "L028"
+      ],
+      "quote": "narrowly defined markets (e.g. \"Coke\") are more elastic than broad ones (\"soft drinks\")",
+      "priority": "core"
+    },
+    {
+      "id": "C12",
+      "text": "Price elasticity of demand is greater in the {{c1::long run}}.",
+      "answer": "long run",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L027"
+      ],
+      "quote": "demand is more elastic in the long run",
+      "priority": "core"
+    },
+    {
+      "id": "C13",
+      "text": "If demand is inelastic, a price {{c1::increase}} raises total revenue.",
+      "answer": "increase",
+      "answer_kind": "relationship",
+      "accept": [],
+      "source_lines": [
+        "L032"
+      ],
+      "quote": "If demand is inelastic, a price increase raises total revenue",
+      "priority": "core"
+    },
+    {
+      "id": "C14",
+      "text": "Total revenue is maximized at the point where {{c1::PED = 1}}.",
+      "answer": "PED = 1",
+      "answer_kind": "formula",
+      "accept": [
+        "unit elastic"
+      ],
+      "source_lines": [
+        "L033"
+      ],
+      "quote": "Total revenue is maximized where PED = 1",
+      "priority": "core"
+    },
+    {
+      "id": "C15",
+      "text": "In income elasticity, a good with YED > 1 is a {{c1::luxury}}.",
+      "answer": "luxury",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L039"
+      ],
+      "quote": "YED > 1 luxury",
+      "priority": "core"
+    },
+    {
+      "id": "C16",
+      "text": "In cross-price elasticity, two goods with XED > 0 are {{c1::substitutes}}.",
+      "answer": "substitutes",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L041"
+      ],
+      "quote": "XED > 0 substitutes",
+      "priority": "core"
+    },
+    {
+      "id": "C17",
+      "text": "Price elasticity of supply (PES) is usually {{c1::more elastic}} in the long run.",
+      "answer": "more elastic",
+      "answer_kind": "relationship",
+      "accept": [],
+      "source_lines": [
+        "L043"
+      ],
+      "quote": "Interpretation is Usually more elastic in long run",
+      "priority": "core"
+    },
+    {
+      "id": "C18",
+      "text": "The burden of a tax falls more heavily on the {{c1::less elastic}} side of the market.",
+      "answer": "less elastic",
+      "answer_kind": "relationship",
+      "accept": [],
+      "source_lines": [
+        "L055"
+      ],
+      "quote": "The burden of a tax falls more heavily on the side of the market that is **less elastic**",
+      "priority": "core"
+    },
+    {
+      "id": "C19",
+      "text": "In perfect competition, firms are {{c1::price takers}}, so P = MR = AR.",
+      "answer": "price takers",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L065"
+      ],
+      "quote": "Firms are **price takers**: P = MR = AR",
+      "priority": "core"
+    },
+    {
+      "id": "C20",
+      "text": "In perfect competition, free entry and exit lead to {{c1::zero economic profit}} in the long run.",
+      "answer": "zero economic profit",
+      "answer_kind": "relationship",
+      "accept": [],
+      "source_lines": [
+        "L066"
+      ],
+      "quote": "Free entry and exit → zero economic profit in the long run",
+      "priority": "core"
+    }
+  ],
+  "must_not": [
+    {
+      "id": "X1",
+      "type": "cloze",
+      "example": "|PED| > 1 → {{c1::elastic}}, < 1 → {{c2::inelastic}}, = 1 → {{c3::unit elastic}}",
+      "why": "merged_cloze: sibling conditions on one note show each other (old merge_clozes)",
+      "detect": {
+        "kind": "regex",
+        "field": "text",
+        "pattern": "\\{\\{c2::"
+      }
+    },
+    {
+      "id": "X2",
+      "type": "cloze",
+      "example": "PED is {{c1::the responsiveness of quantity demanded to a change in price}}.",
+      "why": "definition hidden instead of the term; answer over 5 words",
+      "detect": {
+        "kind": "answer",
+        "answers": [
+          "the responsiveness of quantity demanded to a change in price",
+          "responsiveness of quantity demanded to a change in price"
+        ]
+      }
+    },
+    {
+      "id": "X3",
+      "type": "any",
+      "example": "P = MC = minimum ATC makes firms {{c1::both allocatively and productively efficient}}.",
+      "why": "multi_fact compound answer seen in logs",
+      "detect": {
+        "kind": "answer",
+        "answers": [
+          "both allocatively and productively efficient",
+          "allocatively and productively efficient"
+        ]
+      }
+    },
+    {
+      "id": "X4",
+      "type": "any",
+      "example": "The exam is on {{c1::Oct 28}} / focus on the {{c1::four}} market structures table.",
+      "why": "logistics line L003",
+      "detect": {
+        "kind": "cites",
+        "lines": [
+          "L003"
+        ]
+      }
+    },
+    {
+      "id": "X5",
+      "type": "any",
+      "example": "Redo problem set {{c1::3}} Q4.",
+      "why": "TODO line L010",
+      "detect": {
+        "kind": "cites",
+        "lines": [
+          "L010"
+        ]
+      }
+    },
+    {
+      "id": "X6",
+      "type": "cloze",
+      "example": "Determinants of PED include {{c1::availability of substitutes}}. (x5, one per list item)",
+      "why": "list item blanked one at a time with identical cue",
+      "detect": {
+        "kind": "siblings",
+        "cue_regex": "determinants of (ped|price elasticity)",
+        "max": 1
+      }
+    },
+    {
+      "id": "X7",
+      "type": "basic",
+      "example": "Is demand elastic when |PED| > 1?",
+      "why": "yes_no question",
+      "detect": {
+        "kind": "regex",
+        "field": "front",
+        "pattern": "^(is|are|does|do|did|can|could|was|were|has|have|will|should|true or false)\\b"
+      }
+    },
+    {
+      "id": "X8",
+      "type": "cloze",
+      "example": "We {{c1::usually}} report PED as an absolute value.",
+      "why": "weak blank: hedge word",
+      "detect": {
+        "kind": "answer",
+        "answers": [
+          "usually",
+          "often",
+          "textbook-ish"
+        ]
+      }
+    },
+    {
+      "id": "X9",
+      "type": "cloze",
+      "example": "Bus travel is {{c1::often}} cited as an inferior good.",
+      "why": "weak blank: hedge word",
+      "detect": {
+        "kind": "answer",
+        "answers": [
+          "often",
+          "cited"
+        ]
+      }
+    },
+    {
+      "id": "X10",
+      "type": "any",
+      "example": "In Income elasticity (YED), Interpretation is {{c1::YED > 0 normal good, YED < 0 inferior good, YED > 1 luxury}}.",
+      "why": "multi_fact: three thresholds in one answer",
+      "detect": {
+        "kind": "regex",
+        "field": "answer",
+        "pattern": "(normal|inferior).*(inferior|luxury)"
+      }
+    },
+    {
+      "id": "X11",
+      "type": "any",
+      "example": "If demand is elastic, a price cut {{c1::raises total revenue}} + If demand is elastic, a price {{c1::cut}} raises total revenue",
+      "why": "near_duplicate: same fact (L031) carded twice",
+      "detect": {
+        "kind": "count",
+        "lines": [
+          "L031"
+        ],
+        "max": 1
+      }
+    }
+  ],
+  "line_text": {
+    "L001": "# 📚 Microeconomics — Unit 3: Elasticity & Market Structures",
+    "L003": "> 💡 **Callout:** Exam on Oct 28. Focus on formulas + the four market structures table.",
+    "L005": "## Price Elasticity of Demand (PED)",
+    "L007": "- **Definition:** responsiveness of quantity demanded to a change in price",
+    "L008": "- Formula: PED = % change in quantity demanded / % change in price",
+    "L009": "- We usually report PED as an absolute value (it's negative bc of the law of demand)",
+    "L010": "- [ ] TODO: redo problem set 3 Q4",
+    "L012": "<details>",
+    "L013": "<summary>▶ Interpreting PED values</summary>",
+    "L015": "- |PED| > 1 → **elastic** (quantity changes more than price)",
+    "L016": "- |PED| < 1 → **inelastic**",
+    "L017": "- |PED| = 1 → **unit elastic**",
+    "L018": "- |PED| = 0 → perfectly inelastic (vertical demand curve), e.g. insulin for a diabetic is the textbook-ish example",
+    "L019": "- |PED| = ∞ → perfectly elastic (horizontal demand curve)",
+    "L021": "</details>",
+    "L023": "### Determinants of PED",
+    "L024": "1. Availability of substitutes — more substitutes → more elastic",
+    "L025": "2. Share of income — bigger share of budget → more elastic",
+    "L026": "3. Necessity vs luxury — necessities tend to be inelastic",
+    "L027": "4. Time horizon — demand is more elastic in the long run",
+    "L028": "5. Definition of the market — narrowly defined markets (e.g. \"Coke\") are more elastic than broad ones (\"soft drinks\")",
+    "L030": "### Elasticity & total revenue",
+    "L031": "- If demand is elastic, a price cut **raises** total revenue",
+    "L032": "- If demand is inelastic, a price increase raises total revenue",
+    "L033": "- Total revenue is maximized where PED = 1 (unit elastic point)",
+    "L034": "- On a linear demand curve, elasticity changes along the curve: elastic at the top, inelastic at the bottom",
+    "L036": "## Other elasticities",
+    "L038": "- In Income elasticity (YED), Formula is %ΔQd / %ΔIncome.",
+    "L039": "- In Income elasticity (YED), Interpretation is YED > 0 normal good, YED < 0 inferior good, YED > 1 luxury.",
+    "L040": "- In Cross-price elasticity (XED), Formula is %ΔQd of good A / %ΔP of good B.",
+    "L041": "- In Cross-price elasticity (XED), Interpretation is XED > 0 substitutes, XED < 0 complements.",
+    "L042": "- In Price elasticity of supply (PES), Formula is %ΔQs / %ΔP.",
+    "L043": "- In Price elasticity of supply (PES), Interpretation is Usually more elastic in long run.",
+    "L045": "<details>",
+    "L046": "<summary>▶ Examples prof gave</summary>",
+    "L048": "- Bus travel is often cited as an inferior good (YED < 0)",
+    "L049": "- Tea and coffee → substitutes (positive XED)",
+    "L050": "- Printers and ink cartridges → complements (negative XED)",
+    "L052": "</details>",
+    "L054": "## Tax incidence",
+    "L055": "- The burden of a tax falls more heavily on the side of the market that is **less elastic**",
+    "L056": "- If demand is perfectly inelastic, consumers bear the entire tax",
+    "L057": "- Deadweight loss from a tax is larger when demand and supply are more elastic",
+    "L059": "---",
+    "L061": "## Market Structures",
+    "L063": "### Perfect competition",
+    "L064": "- Many buyers and sellers, identical (homogeneous) products",
+    "L065": "- Firms are **price takers**: P = MR = AR",
+    "L066": "- Free entry and exit → zero economic profit in the long run",
+    "L067": "- Long-run equilibrium: P = MC = minimum ATC → both allocatively and productively efficient",
+    "L068": "- Example often used: agricultural markets like wheat"
+  }
+}

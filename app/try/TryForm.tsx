@@ -60,7 +60,7 @@ export function shownPdfPages(counted: string, basis: string | null, pages: numb
   return pages;
 }
 
-export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRemaining = 0 }: { maxChars?: number; tier?: Tier; pagesRemaining?: number }) {
+export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRemaining = 0, promptsV1 = false }: { maxChars?: number; tier?: Tier; pagesRemaining?: number; promptsV1?: boolean }) {
   const [text, setText] = useState("");
   const [focus, setFocus] = useState("");
   const [type, setType] = useState("cloze");
@@ -102,15 +102,19 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
         setRes({ cards: j.cards, finalCards: j.summary.final_cards, notes: j.summary.note_count, coverage: j.summary.coverage_pct, url: toBlobUrl(j.apkg_base64), filename: j.filename });
         void ackJob(t.job);
       } else {
-        const n = t.chunks.length; const all: Card[][] = new Array(n); let done = 0; let cov = 0;
+        const n = t.chunks.length; const all: Card[][] = new Array(n); let done = 0; let cov = 0; let factN = 0; let factHit = 0; let sawFacts = false;
         setProgress([0, n]); setStatus(`Long document: processing ${n} sections…`);
         let next = 0;
         const worker = async () => {
           while (next < n) {
             const i = next++;
-            const j = await generate<{ cards: Card[]; summary: { coverage_pct: number }; pagesLeft?: number }>({ text: t.chunks[i].text, card_type: type, focus: body.focus, mode: "cards", ticket: t.chunks[i].ticket });
+            const j = await generate<{ cards: Card[]; summary: { coverage_pct: number; fact_lines?: number; fact_lines_covered?: number }; pagesLeft?: number }>({ text: t.chunks[i].text, card_type: type, focus: body.focus, mode: "cards", ticket: t.chunks[i].ticket });
             notePages(j.pagesLeft);
-            all[i] = j.cards; cov += (j.summary.coverage_pct || 0) * t.chunks[i].text.length; setProgress([++done, n]);
+            all[i] = j.cards;
+            if (typeof j.summary.fact_lines === "number" && typeof j.summary.fact_lines_covered === "number") {
+              sawFacts = true; factN += j.summary.fact_lines; factHit += j.summary.fact_lines_covered;
+            } else cov += (j.summary.coverage_pct || 0) * t.chunks[i].text.length;
+            setProgress([++done, n]);
           }
         };
         await Promise.all([worker(), worker(), worker()]);
@@ -119,7 +123,8 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
         const a = await generate<{ apkg_base64: string; filename: string; final_cards: number; note_count?: number; duplicates_removed: number; pagesLeft?: number }>({ mode: "assemble", job: t.job, cards: merged, ticket: t.assembleTicket });
         notePages(a.pagesLeft);
         const totalLen = t.chunks.reduce((s, c) => s + c.text.length, 0);
-        setRes({ cards: merged.slice(0, 60), finalCards: a.final_cards, notes: a.note_count, coverage: Math.round((cov / totalLen) * 10) / 10, url: toBlobUrl(a.apkg_base64), filename: a.filename, duplicates: a.duplicates_removed });
+        const coverage = sawFacts ? (factN ? Math.round((1000 * factHit) / factN) / 10 : 0) : Math.round((cov / totalLen) * 10) / 10;
+        setRes({ cards: merged.slice(0, 60), finalCards: a.final_cards, notes: a.note_count, coverage, url: toBlobUrl(a.apkg_base64), filename: a.filename, duplicates: a.duplicates_removed });
         void ackJob(t.job);
       }
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); setStatus(""); }
@@ -182,7 +187,7 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
     <div className="row">
       <span className={counted.length > MAX * 0.95 ? "warn" : "muted"}>{counted.length.toLocaleString()} / {MAX.toLocaleString()}{tier === "docs" && counted.length > 0 && ` · ${pages} page${pages > 1 ? "s" : ""}`}</span>
       <button className="link" disabled={busy} onClick={() => { setPdfPages(null); setPdfProof(null); setPdfBasis(null); setText(EXAMPLE); }}>Use example notes</button>
-      <select aria-label="Card type" value={type} disabled={busy} onChange={(e) => setType(e.target.value)}><option value="cloze">Cloze cards</option><option value="qa">Basic cards</option>{tier !== "free" && <option value="both">Cloze and Basic (beta)</option>}</select>
+      <select aria-label="Card type" value={type} disabled={busy} onChange={(e) => setType(e.target.value)}><option value="cloze">Cloze cards</option><option value="qa">Basic cards</option>{tier !== "free" && !promptsV1 && <option value="both">Cloze and Basic (beta)</option>}</select>
       <button className="btn" disabled={busy || counted.length < 40} onClick={go}>{busy ? <><span className="spinner" aria-hidden /> Working…</> : "Make my deck"}</button>
     </div>
     {SITE_KEY && tier === "free" && <div ref={tsBox} className="turnstile" />}
@@ -191,11 +196,11 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
       {progress && <span className="small"> {progress[0]} / {progress[1]} sections</span>}</div>}
     {err && <p className="error" role="alert">{err}</p>}
     {res && <div className="result">
-      <p><b>{res.finalCards} cards</b>{res.notes != null && res.notes !== res.finalCards && <> from {res.notes} notes</>}{res.coverage != null && <> · {res.coverage}% of your lines covered</>}{res.duplicates ? <> · {res.duplicates} duplicates removed</> : null} · <a className="btn sm" href={res.url} download={res.filename}>Download .apkg</a></p>
+      <p><b>{res.finalCards} cards</b>{res.notes != null && res.notes !== res.finalCards && <> from {res.notes} notes</>}{res.coverage != null && <> · {res.coverage}% of {promptsV1 ? "fact lines" : "your lines"} covered</>}{res.duplicates ? <> · {res.duplicates} duplicates removed</> : null} · <a className="btn sm" href={res.url} download={res.filename}>Download .apkg</a></p>
       {res.cards.length < res.finalCards && <p className="small">Showing a preview of {res.cards.length} cards. The download has all of them.</p>}
       {res.finalCards === 0 && <p className="warn">No cards could be made from this text. Try notes with concrete facts (definitions, names, numbers).</p>}
       <div className="cards">{res.cards.map((c, i) => <div className="card" key={i}>
-        <div className="q">{c.type === "cloze" ? cloze(c.text || "") : <><b>Q:</b> {c.front}<br /><b>A:</b> {c.back}</>}</div>
+        <div className="q">{c.type === "cloze" ? cloze(c.text || "") : <><div>{c.front}</div><div>{c.back}</div></>}</div>
         <div className="src">Source: “{c.source}”</div></div>)}</div>
     </div>}
   </div></>;

@@ -1,0 +1,15 @@
+REPAIR MODE
+You will receive cards that failed automatic checks, each with "reject_code", "reject_detail" and the exact source lines it cited.
+For each card, return either a corrected card that fixes the listed problem and still follows every rule above,
+or nothing (omit it) if the cited lines cannot support a valid card. Keep the same "id" for a corrected card.
+How to fix each code:
+- cue_not_grounded: reword the Front using the words of the cited lines and their headings.
+- answer_leak: remove the answer and its word roots from the visible text, or choose a different target.
+- length: shorten to the limits (sentence or Front up to 20 words; Back 1 to 5 words). Keep only the clause that gives the fact its meaning.
+- multi_item: a list is not one answer. Split it into separate cards with ids "<id>a", "<id>b", ... (at most 5), each asking for one item through a property that only that item has in the source; if the source states how many items there are, one card may ask for the count. Lists of 2-3 short items that belong together may stay one "set" answer of at most 60 characters.
+- list_item: if the list has exactly 2 short items, hide both together as one "set" answer (for example "{{c1::wind and solar}}"); otherwise hide a different, specific target that is not a list item.
+- shared_answer: the same answer also fits a nearby line, so hide something only this sentence has: the named cause, agent, structure, or number, not the shared effect.
+- weak_target, fragment, ambiguous_cue: choose a different, specific target from the same cited lines (a key term, name, number, or the effect in a relationship) so the card has exactly one correct answer.
+- format, orphan, yes_no: rewrite to plain, self-contained English that follows the rules.
+Do not add cards about other facts and do not cite other lines.
+Return {"cards":[...], "skipped_lines":[]}.

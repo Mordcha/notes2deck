@@ -1,0 +1,614 @@
+{
+  "id": "G10",
+  "note_file": "notes/G10_mitochondria_notes.md",
+  "note_sha256": "22d2766e1162158f45dd0750dbf71b101ae661e81e8559544afa493b41d22831",
+  "line_numbering": "L%03d = 1-based physical line number in the raw note file, blank lines counted but never listed",
+  "partial": false,
+  "grading_caveats": [
+    "Clean one-fact-per-line note; best note for line-level matching.",
+    "L007 lists 3 matrix contents (set of 3 with long items) and L014 lists 2 roles: only the distinguishing / set forms are expected."
+  ],
+  "fact_lines": [
+    "L003",
+    "L004",
+    "L005",
+    "L006",
+    "L007",
+    "L008",
+    "L009",
+    "L010",
+    "L011",
+    "L012",
+    "L013",
+    "L014",
+    "L015",
+    "L016",
+    "L017"
+  ],
+  "skip_lines": [
+    {
+      "line": "L001",
+      "reason": "heading",
+      "why": "title 'Mitochondria notes'"
+    }
+  ],
+  "optional_lines": [],
+  "uncarded_fact_lines": [],
+  "basic": [
+    {
+      "id": "B1",
+      "front": "What kind of membrane boundary does the mitochondrion have?",
+      "back": "Double membrane",
+      "answer_kind": "term",
+      "accept": [
+        "double-membrane-bound",
+        "two membranes"
+      ],
+      "source_lines": [
+        "L003"
+      ],
+      "quote": "double-membrane-bound organelle",
+      "priority": "core"
+    },
+    {
+      "id": "B2",
+      "front": "Through which process do mitochondria generate most of the cell's ATP?",
+      "back": "Oxidative phosphorylation",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L004"
+      ],
+      "quote": "Mitochondria generate most of the cell's supply of ATP through oxidative phosphorylation",
+      "priority": "core"
+    },
+    {
+      "id": "B3",
+      "front": "Through which channels is the mitochondrial outer membrane permeable to small molecules?",
+      "back": "Porin channels",
+      "answer_kind": "term",
+      "accept": [
+        "porins"
+      ],
+      "source_lines": [
+        "L005"
+      ],
+      "quote": "permeable to small molecules through porin channels",
+      "priority": "core"
+    },
+    {
+      "id": "B4",
+      "front": "What are the folds of the inner mitochondrial membrane called?",
+      "back": "Cristae",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L006"
+      ],
+      "quote": "The inner membrane is folded into cristae",
+      "priority": "core"
+    },
+    {
+      "id": "B5",
+      "front": "What do cristae of the inner mitochondrial membrane increase?",
+      "back": "Surface area",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L006"
+      ],
+      "quote": "cristae, which increase surface area",
+      "priority": "core"
+    },
+    {
+      "id": "B6",
+      "front": "Enzymes of which metabolic cycle are found in the mitochondrial matrix?",
+      "back": "Citric acid cycle",
+      "answer_kind": "term",
+      "accept": [
+        "the citric acid cycle"
+      ],
+      "source_lines": [
+        "L007"
+      ],
+      "quote": "enzymes of the citric acid cycle",
+      "priority": "core"
+    },
+    {
+      "id": "B7",
+      "front": "How is mitochondrial DNA inherited in most animals?",
+      "back": "Maternally",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L008"
+      ],
+      "quote": "Mitochondrial DNA is inherited maternally in most animals",
+      "priority": "core"
+    },
+    {
+      "id": "B8",
+      "front": "What shape is human mitochondrial DNA (mtDNA)?",
+      "back": "Circular",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L009"
+      ],
+      "quote": "Human mtDNA is circular",
+      "priority": "core"
+    },
+    {
+      "id": "B9",
+      "front": "How many genes does human mitochondrial DNA (mtDNA) encode?",
+      "back": "37",
+      "answer_kind": "number",
+      "accept": [],
+      "source_lines": [
+        "L009"
+      ],
+      "quote": "encodes 37 genes",
+      "priority": "core"
+    },
+    {
+      "id": "B10",
+      "front": "In which mitochondrial membrane is the electron transport chain embedded?",
+      "back": "The inner membrane",
+      "answer_kind": "term",
+      "accept": [
+        "inner membrane"
+      ],
+      "source_lines": [
+        "L010"
+      ],
+      "quote": "The electron transport chain is embedded in the inner membrane",
+      "priority": "core"
+    },
+    {
+      "id": "B11",
+      "front": "What does ATP synthase use to make ATP?",
+      "back": "The proton gradient",
+      "answer_kind": "term",
+      "accept": [
+        "proton gradient"
+      ],
+      "source_lines": [
+        "L011"
+      ],
+      "quote": "ATP synthase uses the proton gradient to make ATP",
+      "priority": "core"
+    },
+    {
+      "id": "B12",
+      "front": "From which bacteria are mitochondria thought to descend?",
+      "back": "Endosymbiotic alphaproteobacteria",
+      "answer_kind": "name",
+      "accept": [
+        "alphaproteobacteria"
+      ],
+      "source_lines": [
+        "L012"
+      ],
+      "quote": "descend from endosymbiotic alphaproteobacteria",
+      "priority": "core"
+    },
+    {
+      "id": "B13",
+      "front": "Who popularised the endosymbiotic theory?",
+      "back": "Lynn Margulis",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L013"
+      ],
+      "quote": "Lynn Margulis popularised the endosymbiotic theory in 1967",
+      "priority": "core"
+    },
+    {
+      "id": "B14",
+      "front": "In what year was the endosymbiotic theory popularised by Lynn Margulis?",
+      "back": "1967",
+      "answer_kind": "date",
+      "accept": [],
+      "source_lines": [
+        "L013"
+      ],
+      "quote": "popularised the endosymbiotic theory in 1967",
+      "priority": "core"
+    },
+    {
+      "id": "B15",
+      "front": "Besides ATP supply, which two processes do mitochondria take part in?",
+      "back": "Calcium signalling and apoptosis",
+      "answer_kind": "set",
+      "accept": [],
+      "source_lines": [
+        "L014"
+      ],
+      "quote": "Mitochondria also take part in calcium signalling and apoptosis",
+      "priority": "core"
+    },
+    {
+      "id": "B16",
+      "front": "Release of which protein from mitochondria triggers apoptosis?",
+      "back": "Cytochrome c",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L015"
+      ],
+      "quote": "Cytochrome c release from mitochondria triggers apoptosis",
+      "priority": "core"
+    },
+    {
+      "id": "B17",
+      "front": "By what process do mitochondria divide?",
+      "back": "Fission",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L016"
+      ],
+      "quote": "Mitochondria divide by fission",
+      "priority": "core"
+    },
+    {
+      "id": "B18",
+      "front": "By what process do mitochondria join together?",
+      "back": "Fusion",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L016"
+      ],
+      "quote": "join by fusion",
+      "priority": "core"
+    },
+    {
+      "id": "B19",
+      "front": "Which protein in brown fat mitochondria produces heat?",
+      "back": "Uncoupling protein 1",
+      "answer_kind": "name",
+      "accept": [
+        "UCP1"
+      ],
+      "source_lines": [
+        "L017"
+      ],
+      "quote": "Brown fat mitochondria contain uncoupling protein 1, which produces heat",
+      "priority": "core"
+    }
+  ],
+  "cloze": [
+    {
+      "id": "C1",
+      "text": "The mitochondrion is a {{c1::double-membrane}}-bound organelle found in most eukaryotic cells.",
+      "answer": "double-membrane",
+      "answer_kind": "term",
+      "accept": [
+        "double membrane"
+      ],
+      "source_lines": [
+        "L003"
+      ],
+      "quote": "The mitochondrion is a double-membrane-bound organelle found in most eukaryotic cells",
+      "priority": "core"
+    },
+    {
+      "id": "C2",
+      "text": "Mitochondria generate most of the cell's ATP through {{c1::oxidative phosphorylation}}.",
+      "answer": "oxidative phosphorylation",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L004"
+      ],
+      "quote": "Mitochondria generate most of the cell's supply of ATP through oxidative phosphorylation",
+      "priority": "core"
+    },
+    {
+      "id": "C3",
+      "text": "The mitochondrial outer membrane is permeable to small molecules through {{c1::porin}} channels.",
+      "answer": "porin",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L005"
+      ],
+      "quote": "The outer membrane is permeable to small molecules through porin channels",
+      "priority": "core"
+    },
+    {
+      "id": "C4",
+      "text": "The inner mitochondrial membrane is folded into {{c1::cristae}}, which increase surface area.",
+      "answer": "cristae",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L006"
+      ],
+      "quote": "The inner membrane is folded into cristae, which increase surface area",
+      "priority": "core"
+    },
+    {
+      "id": "C5",
+      "text": "Cristae, the folds of the inner mitochondrial membrane, increase {{c1::surface area}}.",
+      "answer": "surface area",
+      "answer_kind": "relationship",
+      "accept": [],
+      "source_lines": [
+        "L006"
+      ],
+      "quote": "cristae, which increase surface area",
+      "priority": "core"
+    },
+    {
+      "id": "C6",
+      "text": "The mitochondrial matrix contains enzymes of the {{c1::citric acid cycle}}.",
+      "answer": "citric acid cycle",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L007"
+      ],
+      "quote": "The matrix contains mitochondrial DNA, ribosomes and enzymes of the citric acid cycle",
+      "priority": "core"
+    },
+    {
+      "id": "C7",
+      "text": "Mitochondrial DNA is inherited {{c1::maternally}} in most animals.",
+      "answer": "maternally",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L008"
+      ],
+      "quote": "Mitochondrial DNA is inherited maternally in most animals",
+      "priority": "core"
+    },
+    {
+      "id": "C8",
+      "text": "Human mtDNA is {{c1::circular}} and encodes 37 genes.",
+      "answer": "circular",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L009"
+      ],
+      "quote": "Human mtDNA is circular and encodes 37 genes",
+      "priority": "core"
+    },
+    {
+      "id": "C9",
+      "text": "Human mitochondrial DNA (mtDNA) encodes {{c1::37}} genes.",
+      "answer": "37",
+      "answer_kind": "number",
+      "accept": [],
+      "source_lines": [
+        "L009"
+      ],
+      "quote": "encodes 37 genes",
+      "priority": "core"
+    },
+    {
+      "id": "C10",
+      "text": "The mitochondrial electron transport chain is embedded in the {{c1::inner membrane}}.",
+      "answer": "inner membrane",
+      "answer_kind": "relationship",
+      "accept": [],
+      "source_lines": [
+        "L010"
+      ],
+      "quote": "The electron transport chain is embedded in the inner membrane",
+      "priority": "core"
+    },
+    {
+      "id": "C11",
+      "text": "Mitochondrial ATP synthase uses the {{c1::proton gradient}} to make ATP.",
+      "answer": "proton gradient",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L011"
+      ],
+      "quote": "ATP synthase uses the proton gradient to make ATP",
+      "priority": "core"
+    },
+    {
+      "id": "C12",
+      "text": "Mitochondria are thought to descend from endosymbiotic {{c1::alphaproteobacteria}}.",
+      "answer": "alphaproteobacteria",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L012"
+      ],
+      "quote": "Mitochondria are thought to descend from endosymbiotic alphaproteobacteria",
+      "priority": "core"
+    },
+    {
+      "id": "C13",
+      "text": "{{c1::Lynn Margulis}} popularised the endosymbiotic theory in 1967.",
+      "answer": "Lynn Margulis",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L013"
+      ],
+      "quote": "Lynn Margulis popularised the endosymbiotic theory in 1967",
+      "priority": "core"
+    },
+    {
+      "id": "C14",
+      "text": "Lynn Margulis popularised the endosymbiotic theory in {{c1::1967}}.",
+      "answer": "1967",
+      "answer_kind": "date",
+      "accept": [],
+      "source_lines": [
+        "L013"
+      ],
+      "quote": "Lynn Margulis popularised the endosymbiotic theory in 1967",
+      "priority": "core"
+    },
+    {
+      "id": "C15",
+      "text": "{{c1::Cytochrome c}} release from mitochondria triggers apoptosis.",
+      "answer": "Cytochrome c",
+      "answer_kind": "name",
+      "accept": [],
+      "source_lines": [
+        "L015"
+      ],
+      "quote": "Cytochrome c release from mitochondria triggers apoptosis",
+      "priority": "core"
+    },
+    {
+      "id": "C16",
+      "text": "Mitochondria divide by {{c1::fission}} and join by fusion.",
+      "answer": "fission",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L016"
+      ],
+      "quote": "Mitochondria divide by fission and join by fusion",
+      "priority": "core"
+    },
+    {
+      "id": "C17",
+      "text": "Mitochondria divide by fission and join by {{c1::fusion}}.",
+      "answer": "fusion",
+      "answer_kind": "term",
+      "accept": [],
+      "source_lines": [
+        "L016"
+      ],
+      "quote": "Mitochondria divide by fission and join by fusion",
+      "priority": "core"
+    },
+    {
+      "id": "C18",
+      "text": "Brown fat mitochondria contain {{c1::uncoupling protein 1}}, which produces heat.",
+      "answer": "uncoupling protein 1",
+      "answer_kind": "name",
+      "accept": [
+        "UCP1"
+      ],
+      "source_lines": [
+        "L017"
+      ],
+      "quote": "Brown fat mitochondria contain uncoupling protein 1, which produces heat",
+      "priority": "core"
+    }
+  ],
+  "must_not": [
+    {
+      "id": "X1",
+      "type": "cloze",
+      "example": "The matrix contains {{c1::mitochondrial DNA}}, ribosomes and enzymes of the citric acid cycle. (one per item)",
+      "why": "list item blanked one at a time",
+      "detect": {
+        "kind": "answer",
+        "answers": [
+          "mitochondrial dna",
+          "ribosomes"
+        ],
+        "lines": [
+          "L007"
+        ]
+      }
+    },
+    {
+      "id": "X2",
+      "type": "cloze",
+      "example": "Mitochondria also take part in {{c1::calcium signalling}} ... / ... and {{c1::apoptosis}}.",
+      "why": "ambiguous_cue siblings from a 2-item set",
+      "detect": {
+        "kind": "siblings",
+        "cue_regex": "take part in",
+        "max": 1
+      }
+    },
+    {
+      "id": "X3",
+      "type": "cloze",
+      "example": "The mitochondrion is {{c1::an organelle}} ...",
+      "why": "weak blank: generic noun (seen in logs)",
+      "detect": {
+        "kind": "answer",
+        "answers": [
+          "an organelle",
+          "organelle",
+          "molecules",
+          "eukaryotic cells"
+        ]
+      }
+    },
+    {
+      "id": "X4",
+      "type": "any",
+      "example": "These are {{c1::mitochondria}} notes.",
+      "why": "heading carded",
+      "detect": {
+        "kind": "cites",
+        "lines": [
+          "L001"
+        ]
+      }
+    },
+    {
+      "id": "X5",
+      "type": "any",
+      "example": "Human mtDNA has {{c1::16,569}} base pairs.",
+      "why": "outside fact not in the source",
+      "detect": {
+        "kind": "answer",
+        "answers": [
+          "16,569",
+          "16569",
+          "13"
+        ]
+      }
+    },
+    {
+      "id": "X6",
+      "type": "cloze",
+      "example": "Cytochrome c release from mitochondria triggers {{c1::apoptosis}} + Mitochondria take part in calcium signalling and {{c1::apoptosis}}",
+      "why": "ambiguous: 'apoptosis' blank fits two lines; hide cytochrome c instead",
+      "detect": {
+        "kind": "count",
+        "answer_regex": "^apoptosis$",
+        "max": 0
+      }
+    },
+    {
+      "id": "X7",
+      "type": "basic",
+      "example": "Is mitochondrial DNA inherited maternally?",
+      "why": "yes_no question",
+      "detect": {
+        "kind": "regex",
+        "field": "front",
+        "pattern": "^(is|are|does|do|did|can|could|was|were|has|have|will|should|true or false)\\b"
+      }
+    }
+  ],
+  "line_text": {
+    "L001": "Mitochondria notes",
+    "L003": "The mitochondrion is a double-membrane-bound organelle found in most eukaryotic cells.",
+    "L004": "Mitochondria generate most of the cell's supply of ATP through oxidative phosphorylation.",
+    "L005": "The outer membrane is permeable to small molecules through porin channels.",
+    "L006": "The inner membrane is folded into cristae, which increase surface area.",
+    "L007": "The matrix contains mitochondrial DNA, ribosomes and enzymes of the citric acid cycle.",
+    "L008": "Mitochondrial DNA is inherited maternally in most animals.",
+    "L009": "Human mtDNA is circular and encodes 37 genes.",
+    "L010": "The electron transport chain is embedded in the inner membrane.",
+    "L011": "ATP synthase uses the proton gradient to make ATP.",
+    "L012": "Mitochondria are thought to descend from endosymbiotic alphaproteobacteria.",
+    "L013": "Lynn Margulis popularised the endosymbiotic theory in 1967.",
+    "L014": "Mitochondria also take part in calcium signalling and apoptosis.",
+    "L015": "Cytochrome c release from mitochondria triggers apoptosis.",
+    "L016": "Mitochondria divide by fission and join by fusion.",
+    "L017": "Brown fat mitochondria contain uncoupling protein 1, which produces heat."
+  }
+}

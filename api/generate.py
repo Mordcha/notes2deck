@@ -14,10 +14,14 @@ import ankigen  # noqa: E402
 from _shared.common import verify, sha, send, read_json, log, release_token  # noqa: E402
 
 FIELDS = ("type", "text", "front", "back", "source", "answer")
+SUMMARY_KEYS = ("final_cards", "note_count", "coverage_pct", "card_type", "model", "source_units",
+                "fact_lines", "fact_lines_covered", "prompt_version", "prompt_sha")
 def card_view(c):
     # Preview and assemble input: known fields only, markup stripped, length-capped. Anki HTML is escaped in build().
     n = ankigen.accept_card(c) or {}
-    return {k: n[k] for k in FIELDS if n.get(k)}
+    out = {k: n[k] for k in FIELDS if n.get(k)}
+    if n.get("tags"): out["tags"] = n["tags"]
+    return out
 
 def apkg_b64(cards, deck_name):
     fd, path = tempfile.mkstemp(suffix=".apkg"); os.close(fd)
@@ -62,7 +66,7 @@ class handler(BaseHTTPRequestHandler):
         log("generated", mode=mode, cards=s.get("final_cards"), chars=len(text), est_cost_usd=s.get("est_cost_usd"),
             model=s.get("model"), secs=round(time.time() - t0, 1), job=p.get("job"))
         out = {"cards": [card_view(c) for c in rep["kept"]],
-               "summary": {k: s.get(k) for k in ("final_cards", "note_count", "coverage_pct", "card_type", "model", "source_units")}}
+               "summary": {k: s.get(k) for k in SUMMARY_KEYS if s.get(k) is not None}}
         # Signed at charge time so the page can replace "N pages left" without a reload.
         left = p.get("pagesLeft")
         if type(left) is int and left >= 0: out["pagesLeft"] = left
@@ -89,8 +93,12 @@ class handler(BaseHTTPRequestHandler):
             if c["type"] == "qa" and not (c.get("front") and c.get("back")): continue
             c["_unit"] = ankigen.norm(c["source"])   # cross-chunk dedupe key: same cited line
             clean.append(c)
-        kept, removed = ankigen.dedupe(clean)
-        kept = ankigen.merge_clozes(kept)
+        if ankigen.v1_enabled():
+            import prompts_v1
+            kept, removed = prompts_v1.dedupe_views(clean)
+        else:
+            kept, removed = ankigen.dedupe(clean)
+            kept = ankigen.merge_clozes(kept)
         log("assembled", job=p.get("job"), cards_in=len(clean), kept=len(kept), duplicates=len(removed))
         out = {"apkg_base64": apkg_b64(kept, p.get("deck", "Notes2Deck")), "filename": "notes2deck.apkg",
                "final_cards": ankigen.study_count(kept), "note_count": len(kept), "duplicates_removed": len(removed)}
