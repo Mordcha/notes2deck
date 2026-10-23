@@ -105,7 +105,7 @@ async function issueTicket(req: Request) {
   const ticketFor = (text: string, ttlSec?: number) => signTicket({ sha: sha(text), maxChars: lim.maxChars, cardTypes: [card_type], focus, ...balance, ...(job ? { job } : {}), ...(ttlSec ? { ttlSec } : {}) });
   if (chunks.length === 1) {
     const ticket = ticketFor(t);
-    // Free notes are one chunk (1,500 chars, chunks are 5,000). Hold that ticket's charges so a pre-card failure can be returned.
+    // Free notes are one chunk (1,500 chars, chunks are 3,500). Hold that ticket's charges so a pre-card failure can be returned.
     if (tier === "free") await holdAttempt(ticket, who, ip, at);
     return NextResponse.json({ mode: "deck", tier, ...balance, ...(job ? { job } : {}), ticket });
   }

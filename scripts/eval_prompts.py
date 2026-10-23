@@ -12,6 +12,7 @@ Options:
   --stability N        also run v1 N more times on G01, G03, G10 (both types; the main run is run 1) and report Jaccard
   --notes G01,G03      limit the notes
 Environment: EVAL_MAX_USD (default 5) stops launching new work once the estimated spend passes it.
+  EVAL_SERVER_CHUNK=N  split each note like lib/chunk.ts (N chars) and run one engine job per chunk, as production does.
 """
 import argparse, json, os, sys, traceback
 from concurrent.futures import ProcessPoolExecutor, as_completed
@@ -73,7 +74,9 @@ def _fact_coverage(text, cards):
 
 def _cost(usage):
     pi, po = ankigen.PRICES.get(ankigen.MODEL, (0, 0))
-    return (usage.get("in", 0) * pi + usage.get("out", 0) * po) / 1e6
+    pc = prompts_v1.CACHED_PRICE.get(ankigen.MODEL, pi)
+    cached = usage.get("cached", 0)
+    return ((usage.get("in", 0) - cached) * pi + cached * pc + usage.get("out", 0) * po) / 1e6
 
 
 def _run_baseline(text, card_type):
@@ -100,9 +103,60 @@ def _run_baseline(text, card_type):
             "lines": {}, "skipped": {}, "stats": {}}
 
 
+def chunk_text(text, mx):
+    """Python port of lib/chunk.ts chunkText (what /api/ticket sends to /api/generate, one call per chunk)."""
+    import re
+    if len(text) <= mx: return [text]
+    pieces = []
+    for para in re.split(r"\n\s*\n", text):
+        if len(para) <= mx: pieces.append(para); continue
+        for line in para.split("\n"):
+            if len(line) <= mx: pieces.append(line); continue
+            cur = ""
+            for s in re.split(r"(?<=[.!?])\s+", line):
+                if cur and len(cur) + len(s) + 1 > mx: pieces.append(cur); cur = ""
+                cur = cur + " " + s if cur else s[:mx]
+            if cur: pieces.append(cur)
+    out, cur = [], ""
+    for p in pieces:
+        if cur and len(cur) + len(p) + 2 > mx: out.append(cur); cur = ""
+        cur = cur + "\n\n" + p if cur else p
+    if cur.strip(): out.append(cur)
+    return [c.strip() for c in out if c.strip()]
+
+
+def _run_v1_server_chunked(text, card_type, mx):
+    """Production path: split like /api/ticket, run each server chunk as its own engine job, then map each
+    chunk's local line ids back to the whole note's ids (by line text, in order) so scoring sees one note."""
+    full = prompts_v1.prepare_lines(text)
+    gi, kept, skipped, stats_all = 0, [], {}, []
+    for part in chunk_text(text, mx):
+        rep = prompts_v1.run_v1(part, card_type)
+        idmap = {}
+        for lid, _ind, t in rep["lines"]:
+            j = gi
+            while j < len(full) and full[j][2] != t and t not in full[j][2]: j += 1
+            if j < len(full): idmap[lid] = full[j][0]; gi = j + 1 if full[j][2] == t else j
+        for c in rep["kept"]:
+            c["source_lines"] = [idmap.get(x, x) for x in c.get("source_lines") or []]
+            if c.get("source"):
+                ids, _, q = c["source"].partition(": ")
+                c["source"] = " ".join(idmap.get(x, x) for x in ids.split()) + ": " + q
+            kept.append(c)
+        skipped.update({idmap.get(k, k): v for k, v in (rep.get("skipped") or {}).items()})
+        stats_all.append(rep["stats"])
+    stats = dict(stats_all[0])
+    for st in stats_all[1:]:
+        for k, v in st.items():
+            if isinstance(v, (int, float)) and not isinstance(v, bool) and isinstance(stats.get(k), (int, float)): stats[k] += v
+    stats["server_chunks"] = len(stats_all)
+    return {"kept": kept, "lines": full, "stats": stats, "skipped": skipped}
+
+
 def _run_v1(text, card_type):
     os.environ["PROMPTS_V1"] = "1"
-    rep = prompts_v1.run_v1(text, card_type)
+    mx = int(os.environ.get("EVAL_SERVER_CHUNK") or 0)
+    rep = _run_v1_server_chunked(text, card_type, mx) if mx else prompts_v1.run_v1(text, card_type)
     fact_n, fact_hit, fact_pct = prompts_v1.coverage_of(rep["lines"], rep["kept"])
     return {"kept": rep["kept"], "lines": {lid: t for lid, _i, t in rep["lines"]}, "skipped": rep.get("skipped") or {},
             "stats": rep["stats"], "fact_lines": fact_n, "fact_hit": fact_hit, "fact_pct": fact_pct}

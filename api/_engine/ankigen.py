@@ -11,7 +11,7 @@ from _shared.prose import clean_document, junk_line  # noqa: E402
 MODEL = "grok-4.20-0309-non-reasoning"
 PRICES = {"grok-4.20-0309-non-reasoning": (1.25, 2.50), "grok-4.20-0309-reasoning": (1.25, 2.50),
           "grok-4.3": (1.25, 2.50), "grok-build-0.1": (1.00, 2.00), "stub": (0, 0)}  # USD/1M tokens, docs.x.ai 2026-10-14
-USAGE = {"in": 0, "out": 0, "reasoning": 0, "calls": 0}
+USAGE = {"in": 0, "out": 0, "reasoning": 0, "calls": 0, "cached": 0}
 
 TYPE_RULES = {
  "cloze": 'Make ONLY cloze cards: {"type":"cloze","text":"... {{c1::answer}} ...","answer":"answer","source":"<exact source sentence>"}',
