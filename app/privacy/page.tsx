@@ -32,6 +32,7 @@ export default function Privacy() {
       <li><b>Resend</b> sends sign-in emails.</li>
       <li><b>Upstash</b> stores account records, rate limits, and similar operational data.</li>
       <li><b>Vercel</b> hosts the site.</li>
+      <li><b>Cloudflare R2</b> holds an uploaded PDF for the moment it takes to read it. The file is deleted as soon as its text is extracted, and any file left behind by a failed upload is removed automatically within a day.</li>
     </ul>
     <p>If a bot check is turned on, Cloudflare Turnstile receives the check result, not your notes.</p>
 
