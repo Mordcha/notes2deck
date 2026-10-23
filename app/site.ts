@@ -11,7 +11,7 @@ export const FAQ: [string, string][] = [
   ["How much does it cost?", "Paste tier: $1 for a day pass or $3/month. Full docs tier: $9/month for about 300 pages, with public Notion pages and extra page packs."],
   ["Is there a free trial?", "Yes. The free demo on the Try page converts up to about 1,500 characters, with a small hourly limit."],
   ["What can I put in?", "Paste text on every plan. Full docs also accepts a PDF with selectable text, a .txt or .md file, or a link to a Notion page published to the web. Scanned PDFs and private Notion workspaces aren't supported yet."],
-  ["What card styles are there?", "Cloze (fill-in-the-blank) and Basic. Paid plans can also ask for both in one deck. Every card keeps the source line it came from."],
+  ["What card styles are there?", "Cloze (fill-in-the-blank) and Basic. Every card keeps the source line it came from."],
   ["How do I import the deck into Anki?", "Download the .apkg and double-click it, or in Anki use File > Import. The same file works in Anki desktop, AnkiDroid, and AnkiMobile."],
   ["How long can my document be?", "Up to 1,500 characters free, 20,000 characters per deck on Paste, and 60,000 characters per deck on Full docs (long documents are processed in sections and merged into one deck)."],
   ["Do you keep my notes or use them for training?", "No. Notes are processed only to make your deck. They are not used to train models, and they are not kept beyond what's needed to generate that deck."],
