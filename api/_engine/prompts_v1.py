@@ -56,11 +56,8 @@ class PromptV1Error(RuntimeError):
 
 
 def enabled():
-    """Explicit PROMPTS_V1 wins. Otherwise preview is on and production is off."""
-    raw = os.environ.get("PROMPTS_V1")
-    if raw is not None and raw.strip() != "":
-        return raw.strip().lower() in ("1", "true", "yes", "on")
-    return os.environ.get("VERCEL_ENV") == "preview"
+    """Explicit PROMPTS_V1 wins. Otherwise on for Vercel preview and production, off locally."""
+    return ankigen.v1_enabled()
 
 
 def _read(name):

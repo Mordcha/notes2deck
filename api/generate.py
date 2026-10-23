@@ -93,9 +93,7 @@ class handler(BaseHTTPRequestHandler):
             if c["type"] == "qa" and not (c.get("front") and c.get("back")): continue
             c["_unit"] = ankigen.norm(c["source"])   # cross-chunk dedupe key: same cited line
             clean.append(c)
-        raw_flag = os.environ.get("PROMPTS_V1")
-        use_v1 = raw_flag.strip().lower() in ("1", "true", "yes", "on") if raw_flag is not None and raw_flag.strip() else os.environ.get("VERCEL_ENV") == "preview"
-        if use_v1:
+        if ankigen.v1_enabled():
             import prompts_v1
             kept, removed = prompts_v1.dedupe_views(clean)
         else:

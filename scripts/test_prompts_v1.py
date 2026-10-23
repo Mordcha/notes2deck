@@ -62,6 +62,12 @@ def main():
         os.environ["PROMPTS_V1"] = "yes"
         os.environ["VERCEL_ENV"] = "production"
         expect(p.enabled() is True, "explicit yes beats production")
+        os.environ.pop("PROMPTS_V1", None)
+        expect(p.enabled() is True, "production default is on")
+        import ankigen as ag
+        expect(ag.v1_enabled() is True, "engine and generate.py share the same default")
+        os.environ["PROMPTS_V1"] = "0"
+        expect(p.enabled() is False, "explicit 0 beats production")
     finally:
         for k, v in saved.items():
             if v is None:

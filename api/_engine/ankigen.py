@@ -690,19 +690,23 @@ def build(cards, deck_name, out):
         else: d.add_note(_anki_note(QA, [esc(c.get("front", "")), esc(c.get("back", "")), src], c))
     genanki.Package(d).write_to_file(out)
 
+def v1_enabled():
+    """PROMPTS_V1 selects the locked basic_v1 / cloze_v1 pipeline. An explicit value wins
+    (1/true/yes/on, anything else is off). Unset: on for Vercel preview and production, off locally.
+    Keep in step with lib/flags.ts."""
+    raw = os.environ.get("PROMPTS_V1")
+    if raw is not None and raw.strip() != "":
+        return raw.strip().lower() in ("1", "true", "yes", "on")
+    return os.environ.get("VERCEL_ENV") in ("preview", "production")
+
 def generate_deck(text, card_type="cloze", out_path=None, deck_name="Notes2Deck", model=MODEL, stub=None, focus=""):
     """Importable entry point for a web backend. Returns (apkg_path, report_dict).
     report_dict["summary"] has counts, coverage, tokens and estimated cost; the rest lists kept/dropped/duplicate cards."""
     import tempfile
     if card_type == "basic": card_type = "qa"
     # Import the locked pipeline only when the flag is on, so a prompt-file problem
-    # cannot take down the current path while that path is still the default.
-    raw_flag = os.environ.get("PROMPTS_V1")
-    if raw_flag is not None and raw_flag.strip() != "":
-        use_v1 = raw_flag.strip().lower() in ("1", "true", "yes", "on")
-    else:
-        use_v1 = os.environ.get("VERCEL_ENV") == "preview"
-    if use_v1:
+    # cannot take down the legacy path when it is selected.
+    if v1_enabled():
         import prompts_v1
         if card_type == "both":
             raise prompts_v1.PromptV1Error("Cloze and Basic together is unavailable")
