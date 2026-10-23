@@ -4,10 +4,11 @@ import { chunkText } from "../lib/chunk";
 import { blocksToText, notionPageId, notionImportError, safeNotionRedirect } from "../lib/notion";
 import { sameOrigin } from "../lib/origin";
 import { clientIp } from "../lib/ip";
-import { DOCS_PAGES_PER_MONTH, TIERS, CHARS_PER_PAGE, planLine, pagesFor } from "../lib/plans";
-import { acceptedPdfPages, signPdfProof } from "../lib/pdf-proof";
-import { shownPdfPages } from "../app/try/TryForm";
-import { getEnt, updateEnt, pagesLeft, consumePages } from "../lib/entitlements";
+import { DOCS_PAGES_PER_MONTH, TIERS, CHARS_PER_PAGE, planLine, pagesFor, PLANS, planByPrice, priceId, dollarsOf, PASTE_CHARS_PER_MONTH, DAY_PASS_DECKS, LEGACY_UPLOAD_BYTES } from "../lib/plans";
+import { getEnt, updateEnt, pagesLeft, consumePages, grantDayPass, tierOf, Ent } from "../lib/entitlements";
+import { chargePaste, refundPaste, pasteCharsUsed } from "../lib/paste-caps";
+import { r2Config, sigv4Url, uploadUrls, presign } from "../lib/r2";
+import { estimateCostUsd } from "../lib/limits";
 import { openDocsJob, markJobAssembled, refundStaleJobs, sweepStaleJobs, ASSEMBLE_WINDOW_MS } from "../lib/jobs";
 import { visibleHealth, engineBase } from "../lib/health";
 import { plainNotes, plainFocus } from "../lib/text";
@@ -82,111 +83,93 @@ assert.equal(clientIp(new Headers({ "x-real-ip": "1.2.3.4", "x-forwarded-for": "
 assert.equal(clientIp(new Headers({ "x-forwarded-for": "5.6.7.8, 10.0.0.1" })), "5.6.7.8");
 assert.equal(clientIp(new Headers({ "x-forwarded-for": "<script>" })), "unknown");
 
-// Plan caps used to reject oversized uploads. Prices and character allowances are unchanged.
+// Plan limits (approved Oct 22, 2026): Full docs $12/mo for 300 pages, 150,000 chars / 50 pages / 50 MB per upload;
+// Paste 10 decks a day and 300,000 chars a month; day pass $2 for 5 decks.
 assert.equal(TIERS.free.maxUploadBytes, 0);
 assert.equal(TIERS.paste.maxPdfPages, 0);
-assert.equal(TIERS.docs.maxUploadBytes, 3_000_000);
-assert.equal(TIERS.docs.maxPdfPages, 300);
-assert.equal(Math.ceil(TIERS.docs.maxChars / CHARS_PER_PAGE), 20);
+assert.equal(TIERS.paste.perDay, 10);
+assert.ok(TIERS.paste.perHour <= TIERS.paste.perDay);
+assert.equal(TIERS.docs.maxUploadBytes, 50_000_000);
+assert.equal(LEGACY_UPLOAD_BYTES, 3_000_000);
+assert.equal(TIERS.docs.maxPdfPages, 50);
+assert.equal(TIERS.docs.maxChars, 150_000);
+assert.equal(Math.ceil(TIERS.docs.maxChars / CHARS_PER_PAGE), 50);
+assert.equal(DOCS_PAGES_PER_MONTH, 300);
+assert.equal(PASTE_CHARS_PER_MONTH, 300_000);
+assert.equal(DAY_PASS_DECKS, 5);
+assert.equal(PLANS.docs_month.amount, 1200);
+assert.equal(PLANS.paste_day.amount, 200);
+assert.equal(PLANS.paste_month.amount, 300);
+assert.equal(dollarsOf("docs_month"), "$12");
+assert.equal(dollarsOf("paste_day"), "$2");
 assert.equal(planLine("free"), `Free demo: paste up to ${TIERS.free.maxChars.toLocaleString()} characters of notes.`);
-assert.equal(planLine("paste"), `Paste plan: up to ${TIERS.paste.maxChars.toLocaleString()} characters of notes.`);
-assert.equal(planLine("docs", 280), `Full docs: up to ${TIERS.docs.maxChars.toLocaleString()} characters per deck (about 20 pages). ${(280).toLocaleString()} pages left this period, including page packs.`);
-assert.equal(planLine("docs", 0).includes("Full docs"), true);
+assert.equal(planLine("paste"), `Paste plan: up to 20,000 characters per deck and 10 decks a day (day pass: 5 decks; monthly: 300,000 characters a month).`);
+assert.equal(planLine("docs", 280), `Full docs: up to ${TIERS.docs.maxChars.toLocaleString()} characters per deck (about 50 pages). ${(280).toLocaleString()} pages left this period, including page packs.`);
 assert.equal(planLine("docs", 12).includes("Your plan: paste"), false);
-// A PDF is billed its real page count, and never more than that. Pasted text stays on the character estimate.
-assert.equal(pagesFor(9783, 3), 3);
-assert.equal(pagesFor(9783), 4);
-assert.equal(pagesFor(8878, 3), 3);
-assert.equal(pagesFor(1000, 3), 1);
+// Every deck is billed by characters, 3,000 per page. There is no PDF page-count argument any more.
+assert.equal(pagesFor(0), 0);
+assert.equal(pagesFor(-5), 0);
+assert.equal(pagesFor(1), 1);
 assert.equal(pagesFor(1000), 1);
-assert.equal(pagesFor(0, 3), 0);
 assert.equal(pagesFor(3000), 1);
-// A client pdfPages counts only when extract signed that count for this text and account.
+assert.equal(pagesFor(3001), 2);
+assert.equal(pagesFor(9783), 4);
+assert.equal(pagesFor(60_000), 20);
+assert.equal(pagesFor(150_000), 50);
+assert.equal(pagesFor.length, 1);
+// New price env names: an old $9 / $1 price ID alone must not sell under the new copy, but still maps old subscriptions.
 {
-  const email = "docs@example.com";
-  const text = "Mitochondria make ATP. ".repeat(500).slice(0, 9783);
-  assert.equal(text.length, 9783);
-  const proof = signPdfProof(3, text, email);
-  assert.equal(acceptedPdfPages(3, proof, text, email), 3);
-  assert.equal(pagesFor(text.length, acceptedPdfPages(3, proof, text, email)), 3);
-  assert.equal(acceptedPdfPages(1, proof, text, email), undefined);
-  assert.equal(pagesFor(text.length, acceptedPdfPages(1, proof, text, email)), 4);
-  assert.notEqual(pagesFor(text.length, 1), 4);
-  const flip = proof.slice(0, -1) + (proof.endsWith("a") ? "b" : "a");
-  assert.equal(acceptedPdfPages(3, flip, text, email), undefined);
-  assert.equal(acceptedPdfPages(1, undefined, text, email), undefined);
-  assert.equal(pagesFor(text.length, acceptedPdfPages(1, "", text, email)), 4);
-  assert.equal(acceptedPdfPages(3, proof, text + "x", email), undefined);
-  assert.equal(acceptedPdfPages(3, proof, text, "other@example.com"), undefined);
-  assert.equal(acceptedPdfPages(3, signPdfProof(3, text, email, -30), text, email), undefined);
-  assert.equal(acceptedPdfPages(301, signPdfProof(301, text, email), text, email), undefined);
-  const py = execFileSync("python3", ["-c", `
-import sys
-sys.path.insert(0, "api")
-from _shared.common import pdf_proof
-print(pdf_proof(3, sys.stdin.read(), "docs@example.com"))
-`], { input: text, encoding: "utf8" }).trim();
-  assert.equal(acceptedPdfPages(3, py, text, email), 3);
-  assert.equal(pagesFor(text.length, acceptedPdfPages(3, py, text, email)), 3);
-  assert.equal(pagesFor(text.length, acceptedPdfPages(1, py, text, email)), 4);
-  const slices = execFileSync("python3", ["-c", `
-import json, sys
-sys.path.insert(0, "api")
-from _shared.common import js_slice
-samples = ["a😀b", "hello", ""]
-ns = [0, 1, 2, 3, 4, 100]
-print(json.dumps([[js_slice(s, n) for n in ns] for s in samples]))
-`], { encoding: "utf8" }).trim();
-  const samples = ["a😀b", "hello", ""];
-  const ns = [0, 1, 2, 3, 4, 100];
-  assert.deepEqual(JSON.parse(slices), samples.map((s) => ns.map((n) => s.slice(0, n))));
-  const wiki = execFileSync("python3", ["-c", `
-import json, sys
-sys.path.insert(0, "api")
-import extract
-from _shared.common import js_slice, pdf_proof
-text, pages = extract.pdf_text(open("scripts/fixtures/wiki-mitochondrion.pdf", "rb").read(), 300)
-kept = js_slice(text, 60000).strip()
-email = "docs@example.com"
-print(json.dumps({"pages": pages, "text": kept, "proof": pdf_proof(pages, kept, email), "email": email}))
-`], { encoding: "utf8" });
-  const doc = JSON.parse(wiki) as { pages: number; text: string; proof: string; email: string };
-  const notes = plainNotes(doc.text).trim();
-  assert.equal(notes, doc.text.slice(0, TIERS.docs.maxChars).trim());
-  const genuine = acceptedPdfPages(doc.pages, doc.proof, notes, doc.email);
-  assert.equal(genuine, doc.pages);
-  assert.equal(pagesFor(notes.length, genuine), Math.min(doc.pages, Math.ceil(notes.length / CHARS_PER_PAGE)));
-  assert.equal(acceptedPdfPages(1, doc.proof, notes, doc.email), undefined);
-  assert.equal(pagesFor(notes.length, undefined), Math.ceil(notes.length / CHARS_PER_PAGE));
-  assert.notEqual(pagesFor(notes.length, 1), pagesFor(notes.length, undefined));
-  assert.equal(acceptedPdfPages(doc.pages, doc.proof, notes + " edited", doc.email), undefined);
+  const keep = { ...process.env };
+  try {
+    for (const k of ["STRIPE_PRICE_DOCS_MONTH", "STRIPE_PRICE_DOCS_MONTH_12", "STRIPE_PRICE_PASTE_DAY", "STRIPE_PRICE_PASTE_DAY_2"]) delete process.env[k];
+    assert.equal(PLANS.docs_month.env, "STRIPE_PRICE_DOCS_MONTH_12");
+    assert.equal(PLANS.paste_day.env, "STRIPE_PRICE_PASTE_DAY_2");
+    process.env.STRIPE_PRICE_DOCS_MONTH = "price_old9";
+    process.env.STRIPE_PRICE_PASTE_DAY = "price_old1";
+    assert.equal(priceId("docs_month"), "");
+    assert.equal(priceId("paste_day"), "");
+    assert.equal(planByPrice("price_old9"), "docs_month");
+    assert.equal(planByPrice("price_old1"), "paste_day");
+    process.env.STRIPE_PRICE_DOCS_MONTH_12 = "price_new12";
+    process.env.STRIPE_PRICE_PASTE_DAY_2 = "price_new2";
+    assert.equal(priceId("docs_month"), "price_new12");
+    assert.equal(planByPrice("price_new12"), "docs_month");
+    assert.equal(planByPrice("price_new2"), "paste_day");
+    assert.equal(planByPrice(""), undefined);
+    assert.equal(planByPrice("price_unknown"), undefined);
+  } finally { for (const k of Object.keys(process.env)) if (!(k in keep)) delete process.env[k]; Object.assign(process.env, keep); }
 }
-// The on-screen counter uses the PDF page count only while the billed text still matches the signed extract.
+// Spend reserve: measured $0.0057-0.0061 per 1k chars on cost-fixes; reserve must sit above that with margin.
+assert.equal(estimateCostUsd(0), 0.012);
+assert.ok(Math.abs(estimateCostUsd(1500) - 0.0135) < 1e-9);
+assert.ok(Math.abs(estimateCostUsd(150_000) - 1.35) < 1e-9);
+assert.ok(estimateCostUsd(20_000) >= 1.4 * 0.0061 * 20);
+// SigV4 presign matches the AWS documentation example (GET examplebucket/test.txt, 2013-05-24).
+assert.equal(sigv4Url({ method: "GET", host: "examplebucket.s3.amazonaws.com", path: "/test.txt", region: "us-east-1",
+  accessKeyId: "AKIAIOSFODNN7EXAMPLE", secretAccessKey: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY", expiresSec: 86400, now: new Date("2013-05-24T00:00:00Z") }),
+  "https://examplebucket.s3.amazonaws.com/test.txt?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAIOSFODNN7EXAMPLE%2F20130524%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20130524T000000Z&X-Amz-Expires=86400&X-Amz-SignedHeaders=host&X-Amz-Signature=aeeed9bbccd4d02ee5c0109b86d86835f995330da4c265957d157751f604d404");
+// R2 is optional: any missing var means the legacy base64 path.
 {
-  const email = "docs@example.com";
-  const text = "Mitochondria make ATP. ".repeat(500).slice(0, 9783);
-  const proof = signPdfProof(3, text, email);
-  const show = (notes: string) => shownPdfPages(notes, text, 3, proof);
-  const billed = (notes: string) => pagesFor(notes.length, acceptedPdfPages(show(notes), proof, notes, email));
-  assert.equal(show(text), 3);
-  assert.equal(billed(text), 3);
-  assert.equal(pagesFor(text.length, show(text)), billed(text));
-  const edited = text.slice(0, -1) + "x";
-  assert.equal(show(edited), undefined);
-  assert.equal(billed(edited), 4);
-  assert.equal(pagesFor(edited.length, show(edited)), pagesFor(edited.length));
-  assert.equal(show(text), 3);
-  assert.equal(billed(text), 3);
-  const raw = ("See A&nbsp;<strong>B</strong>. " + "word ".repeat(500)).slice(0, 9783);
-  const rewritten = plainNotes(raw).trim();
-  assert.notEqual(rewritten, raw.trim());
-  const rawProof = signPdfProof(3, raw.trim(), email);
-  assert.equal(shownPdfPages(rewritten, raw.trim(), 3, rawProof), undefined);
-  assert.equal(acceptedPdfPages(3, rawProof, rewritten, email), undefined);
-  assert.equal(pagesFor(rewritten.length, shownPdfPages(rewritten, raw.trim(), 3, rawProof)), pagesFor(rewritten.length));
-  assert.equal(shownPdfPages(raw.trim(), raw.trim(), 3, rawProof), 3);
-  assert.equal(shownPdfPages(text, text, 3, ""), undefined);
-  assert.equal(shownPdfPages(text, null, 3, proof), undefined);
+  const full = { R2_ACCOUNT_ID: "0123456789abcdef0123456789abcdef", R2_ACCESS_KEY_ID: "AKTEST", R2_SECRET_ACCESS_KEY: "secretTEST", R2_BUCKET: "notes2deck-uploads" };
+  assert.ok(r2Config(full));
+  for (const k of Object.keys(full)) assert.equal(r2Config({ ...full, [k]: "" }), null, k);
+  assert.equal(r2Config({ ...full, R2_ACCOUNT_ID: "not-an-id" }), null);
+  assert.equal(r2Config({}), null);
+  const c = r2Config(full)!;
+  const u = uploadUrls(c, 12345);
+  assert.match(u.key, /^u\/[0-9a-f-]{36}\.pdf$/);
+  assert.ok(u.putUrl.startsWith(`https://0123456789abcdef0123456789abcdef.r2.cloudflarestorage.com/notes2deck-uploads/${u.key}?`));
+  assert.match(u.putUrl, /X-Amz-SignedHeaders=content-length%3Bcontent-type%3Bhost/);
+  assert.match(u.putUrl, /X-Amz-Expires=900/);
+  assert.match(u.getUrl, /X-Amz-SignedHeaders=host&/);
+  assert.match(u.delUrl, /X-Amz-Expires=1500/);
+  assert.match(u.putUrl, /%2Fauto%2Fs3%2Faws4_request/);
+  assert.ok(!u.putUrl.includes("secretTEST"));
+  // The signed size is part of the signature: a different length is a different URL.
+  const at = new Date("2026-10-22T12:00:00Z");
+  const a = presign(c, "PUT", "u/x.pdf", { now: at, headers: { "content-type": "application/pdf", "content-length": "100" } });
+  const b = presign(c, "PUT", "u/x.pdf", { now: at, headers: { "content-type": "application/pdf", "content-length": "101" } });
+  assert.notEqual(a, b);
 }
 
 // A rejected Stripe customer is resource_missing plus "No such customer". A missing price uses the same code and must not clear billing.
@@ -563,21 +546,32 @@ print("focus ok")
 import io, sys, time
 sys.path.insert(0, "api")
 import extract
-extract.tighten_pdf_limits()
-import pypdf.filters as filters
-assert filters.ZLIB_MAX_OUTPUT_LENGTH <= extract.MAX_PDF_OUTPUT
 try:
     extract.bounded(lambda: time.sleep(2), 1)
     raise SystemExit("alarm did not fire")
 except TimeoutError:
     pass
-from pypdf import PdfWriter
-buf = io.BytesIO(); w = PdfWriter(); w.add_blank_page(72, 72); w.add_blank_page(72, 72); w.write(buf)
+import pypdfium2 as pdfium
+def blank(n):
+    d = pdfium.PdfDocument.new()
+    for _ in range(n): d.new_page(72, 72)
+    buf = io.BytesIO(); d.save(buf); d.close(); return buf.getvalue()
 try:
-    extract.pdf_text(buf.getvalue(), 1)
+    extract.pdf_text(blank(2), 1)
     raise SystemExit("page cap missed")
 except ValueError as e:
-    assert str(e).startswith("pages:"), e
+    assert str(e) == "pages:2", e
+assert extract.pdf_text(blank(50), 50)[1] == 50
+try:
+    extract.pdf_text(blank(51), 50)
+    raise SystemExit("50-page cap missed")
+except ValueError as e:
+    assert str(e) == "pages:51", e
+try:
+    extract.pdf_text(b"%PDF-1.4 not really a pdf", 50)
+    raise SystemExit("garbage accepted")
+except ValueError as e:
+    assert str(e) == "unreadable", e
 wiki = open("scripts/fixtures/wiki-mitochondrion.pdf", "rb").read()
 text, pages = extract.pdf_text(wiki, 300)
 assert pages == 3 and "Mitochondrion" in text and len(text) > 1000, (pages, len(text))
@@ -722,6 +716,129 @@ print("coverage ok", rep["coverage_pct"], rep["units"])
   process.env.AUTH_URL = "https://auth.example";
   assert.equal(baseUrl(), "https://auth.example");
   for (const k of keys) { if (prev[k] === undefined) delete process.env[k]; else process.env[k] = prev[k]; }
+}
+{
+  // Paste caps. Day pass: 5 decks per run of passes; buying again while active adds 5 and keeps the counter.
+  const now = Date.UTC(2026, 9, 22, 18, 0, 0);
+  const email = `pass-${Date.now()}@example.com`;
+  let e: Ent = grantDayPass({}, now);
+  assert.equal(e.dayPassUntil, now + 86400_000);
+  assert.equal(e.dayPassStart, now);
+  assert.equal(e.dayPassDecks, 5);
+  for (let i = 0; i < 5; i++) assert.equal((await chargePaste(email, e, 1000, now)).ok, true, `deck ${i + 1}`);
+  const sixth = await chargePaste(email, e, 1000, now);
+  assert.equal(sixth.ok, false);
+  if (!sixth.ok) { assert.equal(sixth.status, 402); assert.match(sixth.error, /used all 5 decks on your day pass/); assert.match(sixth.error, /\$2 for 5 more decks/); }
+  // A refused deck leaves no character charge behind.
+  assert.equal(await pasteCharsUsed(email, e, now), 5000);
+  e = grantDayPass(e, now + 3600_000);
+  assert.equal(e.dayPassStart, now);
+  assert.equal(e.dayPassDecks, 10);
+  assert.equal(e.dayPassUntil, now + 2 * 86400_000);
+  assert.equal((await chargePaste(email, e, 1000, now + 3600_000)).ok, true);
+  // After the run lapses, a new purchase starts a fresh 5-deck counter.
+  const later = now + 3 * 86400_000;
+  const fresh = grantDayPass(e, later);
+  assert.equal(fresh.dayPassStart, later);
+  assert.equal(fresh.dayPassDecks, 5);
+  assert.equal(tierOf(fresh), tierOf({ ...fresh, dayPassUntil: Date.now() + 86400_000 }));
+  // Passes bought before deck counting: keyed by dayPassUntil, 5 decks.
+  const legacy: Ent = { dayPassUntil: now + 86400_000 };
+  const lemail = `legacy-${Date.now()}@example.com`;
+  for (let i = 0; i < 5; i++) assert.equal((await chargePaste(lemail, legacy, 100, now)).ok, true);
+  assert.equal((await chargePaste(lemail, legacy, 100, now)).ok, false);
+  assert.equal(grantDayPass(legacy, now).dayPassStart, now + 86400_000);
+}
+{
+  // Paste monthly: 300,000 characters per billing period, over-limit decks rolled back, refunds give it back.
+  const now = Date.now();
+  const email = `month-${now}@example.com`;
+  const e: Ent = { sub: { id: "sub_x", plan: "paste_month", status: "active", periodStart: now - 86400_000, periodEnd: now + 20 * 86400_000 } };
+  assert.equal(tierOf(e), "paste");
+  for (let i = 0; i < 15; i++) assert.equal((await chargePaste(email, e, 20_000, now)).ok, true, `deck ${i + 1}`);
+  assert.equal(await pasteCharsUsed(email, e, now), 300_000);
+  const over = await chargePaste(email, e, 40, now);
+  assert.equal(over.ok, false);
+  if (!over.ok) { assert.equal(over.status, 402); assert.match(over.error, /used your 300,000 Paste characters/); assert.match(over.error, /\$12\/mo/); }
+  assert.equal(await pasteCharsUsed(email, e, now), 300_000);
+  // Partial: 19,000 left, a 20,000-char deck is refused with the remaining count.
+  const email2 = `month2-${now}@example.com`;
+  for (let i = 0; i < 14; i++) await chargePaste(email2, e, 20_000, now);
+  const r = await chargePaste(email2, e, 1000, now);
+  assert.equal(r.ok, true);
+  const big = await chargePaste(email2, e, 20_000, now);
+  assert.equal(big.ok, false);
+  if (!big.ok) assert.match(big.error, /19,000 of your 300,000 monthly Paste characters left/);
+  if (r.ok) await refundPaste(r.charge);
+  assert.equal(await pasteCharsUsed(email2, e, now), 280_000);
+  // A monthly subscriber is not limited by day-pass decks.
+  const email3 = `month3-${now}@example.com`;
+  for (let i = 0; i < 12; i++) assert.equal((await chargePaste(email3, e, 100, now)).ok, true);
+  // A new billing period is a new counter.
+  const next: Ent = { sub: { ...e.sub!, periodStart: now + 20 * 86400_000, periodEnd: now + 50 * 86400_000 } };
+  assert.equal(await pasteCharsUsed(email, next, now), 0);
+}
+{
+  // Extract: pypdfium2 limits, and the R2 path downloads, checks sha, extracts and deletes the object.
+  const out = execFileSync("python3", ["-c", `
+import base64, hashlib, hmac, io, json, os, sys, threading, time, urllib.request, uuid
+from http.server import BaseHTTPRequestHandler, HTTPServer
+os.environ["MAINTENANCE"] = "0"
+sys.path.insert(0, "api")
+import extract
+from _shared import common
+wiki = open("scripts/fixtures/wiki-mitochondrion.pdf", "rb").read()
+try:
+    extract.pdf_text(wiki, 50, 1000)
+    raise SystemExit("char cap missed")
+except ValueError as e:
+    assert str(e).startswith("chars:"), e
+assert extract.pdf_text(wiki, 50, 150000)[1] == 3
+deleted, served = [], {"/b/u/ok.pdf": wiki, "/b/u/big.pdf": b"%PDF" + b"x" * 2000}
+class R2(BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def do_GET(self):
+        b = served.get(self.path.split("?")[0])
+        if b is None: self.send_response(404); self.end_headers(); return
+        self.send_response(200); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
+    def do_DELETE(self):
+        deleted.append(self.path.split("?")[0]); self.send_response(204); self.end_headers()
+r2 = HTTPServer(("127.0.0.1", 0), R2); threading.Thread(target=r2.serve_forever, daemon=True).start()
+api = HTTPServer(("127.0.0.1", 0), extract.handler); threading.Thread(target=api.serve_forever, daemon=True).start()
+def ticket(**p):
+    p = {"kind": "extract", "jti": str(uuid.uuid4()), "exp": int(time.time()) + 600, "maxPages": 50, "maxChars": 150000, **p}
+    body = base64.urlsafe_b64encode(json.dumps(p).encode()).decode().rstrip("=")
+    return body + "." + hmac.new(common.SECRET.encode(), body.encode(), hashlib.sha256).hexdigest()
+def call(body):
+    req = urllib.request.Request("http://127.0.0.1:%d/" % api.server_port, data=json.dumps(body).encode(), method="POST", headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req) as r: return r.status, json.load(r)
+    except urllib.error.HTTPError as e: return e.code, json.load(e)
+base = "http://127.0.0.1:%d/b/u/" % r2.server_port
+sha = hashlib.sha256(wiki).hexdigest()
+code, j = call({"ticket": ticket(src="r2", sha=sha, maxBytes=50000000, getUrl=base + "ok.pdf", delUrl=base + "ok.pdf")})
+assert code == 200 and j["pdf_pages"] == 3 and "Mitochondrion" in j["text"], (code, j.get("error"))
+assert "pdf_proof" not in j
+assert deleted == ["/b/u/ok.pdf"], deleted
+code, j = call({"ticket": ticket(src="r2", sha=sha, maxBytes=1000, getUrl=base + "big.pdf", delUrl=base + "big.pdf")})
+assert code == 413 and "Split longer documents" in j["error"], (code, j)
+assert deleted[-1] == "/b/u/big.pdf"
+code, j = call({"ticket": ticket(src="r2", sha="0" * 64, maxBytes=50000000, getUrl=base + "ok.pdf", delUrl=base + "ok.pdf")})
+assert code == 403 and len(deleted) == 3, (code, j, deleted)
+code, j = call({"ticket": ticket(src="r2", sha=sha, maxChars=1000, maxBytes=50000000, getUrl=base + "ok.pdf", delUrl=base + "ok.pdf")})
+assert code == 413 and "characters per upload" in j["error"] and "Split longer documents" in j["error"], (code, j)
+code, j = call({"ticket": ticket(src="r2", sha=sha, maxBytes=50000000, getUrl=base + "gone.pdf", delUrl=base + "gone.pdf")})
+assert code == 400, (code, j)
+# Legacy base64 path, same limits.
+code, j = call({"ticket": ticket(sha=sha), "data_base64": base64.b64encode(wiki).decode()})
+assert code == 200 and j["pdf_pages"] == 3, (code, j.get("error"))
+code, j = call({"ticket": ticket(sha=sha, maxPages=2), "data_base64": base64.b64encode(wiki).decode()})
+assert code == 413 and "3 pages" in j["error"] and "up to 2 pages per upload" in j["error"], (code, j)
+code, j = call({"ticket": ticket(sha="1" * 64), "data_base64": base64.b64encode(wiki).decode()})
+assert code == 403, (code, j)
+print("extract ok")
+`], { encoding: "utf8" });
+  assert.match(out, /extract ok/);
 }
 execFileSync("python3", ["scripts/test_prompts_v1.py"], { stdio: "inherit" });
 console.log("unit tests passed");

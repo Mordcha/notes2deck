@@ -25,9 +25,10 @@ export async function refundCharge(id: string, windowSec: number, atMs: number) 
   await store.incrby(key, -1);
 }
 
-// Global daily xAI spend cap. We RESERVE a conservative estimate before each generation
-// (measured: ~$0.004 per 1,000 chars with grok-4.20 non-reasoning; we reserve 1.5x), so the cap holds even if the
-// engine never reports back. Day = UTC.
+// Global daily xAI spend cap. We RESERVE a conservative estimate before each generation, so the cap holds even
+// if the engine never reports back. Day = UTC. Measured on cost-fixes (eval it14/it15, PROMPTS_V1 with prompt
+// caching, grok-4.20 non-reasoning): $0.0057-0.0061 per 1,000 chars, including repair and cover calls. We reserve
+// $0.009 per 1,000 chars (about 1.5x) with a $0.012 floor for short notes, where the fixed prompt dominates.
 function dollars(raw: string | undefined, fallback: string) {
   const n = Number(raw && raw.trim() ? raw : fallback);
   return Number.isFinite(n) && n > 0 ? n : Number(fallback);
@@ -35,7 +36,9 @@ function dollars(raw: string | undefined, fallback: string) {
 export const DAILY_CAP_USD = dollars(process.env.XAI_DAILY_SPEND_CAP_USD, "5");
 // Free and logged-out generations only. Paying plans share the global cap above.
 export const FREE_DAILY_CAP_USD = dollars(process.env.XAI_FREE_DAILY_SPEND_CAP_USD, "1");
-export const estimateCostUsd = (chars: number) => Math.max(0.005, (chars / 1000) * 0.006);
+export const COST_PER_1K_CHARS_USD = 0.009;
+export const MIN_COST_USD = 0.012;
+export const estimateCostUsd = (chars: number) => Math.max(MIN_COST_USD, (chars / 1000) * COST_PER_1K_CHARS_USD);
 export type SpendResult = "ok" | "free" | "global";
 export async function reserveSpend(usd: number, free = false): Promise<SpendResult> {
   const day = new Date().toISOString().slice(0, 10);

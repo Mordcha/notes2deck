@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { plainNotes, plainFocus } from "@/lib/text";
-import { pagesFor, planLine } from "@/lib/plans";
+import { pagesFor, planLine, TIERS, LEGACY_UPLOAD_BYTES } from "@/lib/plans";
 
 type Card = { type: "cloze" | "qa"; text?: string; front?: string; back?: string; source: string };
 type Result = { cards: Card[]; finalCards: number; notes?: number; coverage: number | null; url: string; filename: string; duplicates?: number };
@@ -52,14 +52,6 @@ async function sha256Hex(buf: ArrayBuffer) {
 }
 function b64(buf: ArrayBuffer) { let s = ""; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); }
 
-// The counter and the ticket request share this. PDF pages apply only while the billed text
-// is still the signed extract. plainNotes rewriting that extract, or any edit, drops them.
-// Restoring that exact text brings the page count back. basis is the trimmed extract extract signed.
-export function shownPdfPages(counted: string, basis: string | null, pages: number | null, proof: string | null): number | undefined {
-  if (basis == null || pages == null || pages < 1 || !proof || counted !== basis) return undefined;
-  return pages;
-}
-
 export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRemaining = 0, promptsV1 = false }: { maxChars?: number; tier?: Tier; pagesRemaining?: number; promptsV1?: boolean }) {
   const [text, setText] = useState("");
   const [focus, setFocus] = useState("");
@@ -70,9 +62,6 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
   const [err, setErr] = useState("");
   const [res, setRes] = useState<Result | null>(null);
   const [notionUrl, setNotionUrl] = useState("");
-  const [pdfPages, setPdfPages] = useState<number | null>(null);
-  const [pdfProof, setPdfProof] = useState<string | null>(null);
-  const [pdfBasis, setPdfBasis] = useState<string | null>(null);
   const [left, setLeft] = useState(pagesRemaining);
   const notePages = (n: unknown) => { if (typeof n === "number" && Number.isInteger(n) && n >= 0) setLeft(n); };
   const tsBox = useRef<HTMLDivElement>(null); const tsId = useRef<string>(""); const tsToken = useRef<string>("");
@@ -89,10 +78,9 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
     setBusy(true); setErr(""); setRes(null); setProgress(null); setStatus("Checking your plan…");
     try {
       const notes = plainNotes(text).trim();
-      const billPages = shownPdfPages(notes, pdfBasis, pdfPages, pdfProof);
       const body = { text: notes, card_type: type, focus: plainFocus(focus) };
       type T = { mode: "deck"; ticket: string; job?: string } | { mode: "chunked"; job: string; chunks: { text: string; ticket: string }[]; assembleTicket: string };
-      const t = await post<T & { pagesLeft?: number }>("/api/ticket", { kind: "gen", ...body, ...(billPages && pdfProof ? { pdfPages: billPages, pdfProof } : {}), turnstile: tsToken.current }, 1);
+      const t = await post<T & { pagesLeft?: number }>("/api/ticket", { kind: "gen", ...body, turnstile: tsToken.current }, 1);
       notePages(t.pagesLeft);
       if (SITE_KEY && window.turnstile) { window.turnstile.reset(tsId.current); tsToken.current = ""; }
       if (t.mode === "deck") {
@@ -134,19 +122,31 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
     setErr("");
     if (/\.(txt|md|markdown)$/i.test(f.name) || f.type.startsWith("text/")) {
       if (f.size > 1_000_000) return setErr("Text file too large (max 1 MB).");
-      const s = await f.text(); setPdfPages(null); setPdfProof(null); setPdfBasis(null); setText(s.slice(0, MAX)); if (s.length > MAX) setErr(`File trimmed to your plan's ${MAX.toLocaleString()} characters.`); return;
+      const s = await f.text(); setText(s.slice(0, MAX)); if (s.length > MAX) setErr(`File trimmed to your plan's ${MAX.toLocaleString()} characters.`); return;
     }
     if (!/\.pdf$/i.test(f.name)) return setErr("Upload a .pdf, .txt or .md file.");
-    if (f.size > 3_000_000) return setErr("PDF too large (max 3 MB).");
-    setBusy(true); setStatus("Reading your PDF…");
+    const maxMb = TIERS.docs.maxUploadBytes / 1_000_000; const pages = TIERS.docs.maxPdfPages;
+    const split = `Split longer documents into parts of up to ${pages} pages and upload each part.`;
+    if (f.size > TIERS.docs.maxUploadBytes) return setErr(`That PDF is over ${maxMb} MB. ${split}`);
+    setBusy(true); setStatus("Uploading your PDF…");
     try {
       const buf = await f.arrayBuffer();
-      const tk = await post<{ ticket: string }>("/api/ticket", { kind: "extract", sha256: await sha256Hex(buf), bytes: f.size }, 1);
-      const j = await post<{ text: string; pdf_pages: number; pdf_proof?: string }>("/api/extract", { filename: f.name, data_base64: b64(buf), ticket: tk.ticket }, 1);
-      const kept = j.text.slice(0, MAX);
-      const pages = j.pdf_pages > 0 ? j.pdf_pages : null;
-      const proof = j.pdf_proof || null;
-      setText(kept); setPdfPages(pages); setPdfProof(proof); setPdfBasis(pages && proof ? kept.trim() : null);
+      const tk = await post<{ ticket: string; upload: "r2" | "base64"; putUrl?: string }>("/api/ticket", { kind: "extract", sha256: await sha256Hex(buf), bytes: f.size }, 1);
+      let body: Record<string, string>;
+      if (tk.upload === "r2" && tk.putUrl) {
+        // Exact size and type are signed into the URL. The extract function deletes the object after reading it.
+        let up: Response;
+        try { up = await fetch(tk.putUrl, { method: "PUT", headers: { "Content-Type": "application/pdf" }, body: new Blob([buf], { type: "application/pdf" }) }); }
+        catch { throw new Error("Upload failed. Check your connection and try again."); }
+        if (!up.ok) throw new Error("Upload failed. Please try again.");
+        body = { ticket: tk.ticket };
+      } else {
+        if (f.size > LEGACY_UPLOAD_BYTES) throw new Error(`Large uploads aren't available right now. PDFs up to ${LEGACY_UPLOAD_BYTES / 1_000_000} MB work. ${split}`);
+        body = { filename: f.name, data_base64: b64(buf), ticket: tk.ticket };
+      }
+      setStatus("Reading your PDF…");
+      const j = await post<{ text: string; pdf_pages: number }>("/api/extract", body, 1);
+      setText(j.text.slice(0, MAX));
       if (j.text.length > MAX) setErr(`Extracted ${j.text.length.toLocaleString()} characters from ${j.pdf_pages} PDF pages; trimmed to ${MAX.toLocaleString()} per deck.`);
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); setStatus(""); }
   }
@@ -159,7 +159,7 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
 
   async function importNotion() {
     setErr(""); setBusy(true); setStatus("Importing from Notion…");
-    try { const j = await post<{ title: string; text: string }>("/api/import/notion", { url: notionUrl }, 1); setPdfPages(null); setPdfProof(null); setPdfBasis(null); setText(j.text.slice(0, MAX)); if (j.text.length > MAX) setErr(`Page trimmed to ${MAX.toLocaleString()} characters.`); }
+    try { const j = await post<{ title: string; text: string }>("/api/import/notion", { url: notionUrl }, 1); setText(j.text.slice(0, MAX)); if (j.text.length > MAX) setErr(`Page trimmed to ${MAX.toLocaleString()} characters.`); }
     catch (e) {
       const m = (e as Error).message;
       setErr(/isn.t public|Publish to web|public Notion link/.test(m) ? m : `${m} Notion import is in beta. Copy the page text and paste it into the box instead.`);
@@ -168,7 +168,7 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
   }
 
   const counted = plainNotes(text).trim();
-  const pages = pagesFor(counted.length, shownPdfPages(counted, pdfBasis, pdfPages, pdfProof));
+  const pages = pagesFor(counted.length);
   return <>
     <p className="muted" aria-live="polite">{planLine(tier, left)} You get a preview and a downloadable .apkg.</p>
     <div className="try">
@@ -178,7 +178,7 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
       <input className="input sm" aria-label="Public Notion page link (Beta)" placeholder="Public Notion page link (Share > Publish to web)" value={notionUrl} onChange={(e) => setNotionUrl(e.target.value)} />
       <button className="btn ghost sm" disabled={busy || !notionUrl} onClick={importNotion}>Import</button>
     </div>}
-    <textarea aria-label="Your notes" value={text} maxLength={100000} onChange={(e) => setText(e.target.value)} placeholder="Paste your notes here…" rows={12} disabled={busy} />
+    <textarea aria-label="Your notes" value={text} maxLength={Math.max(MAX, 100_000) + 10_000} onChange={(e) => setText(e.target.value)} placeholder="Paste your notes here…" rows={12} disabled={busy} />
     <label className="focus">
       <span className="small">Anything to focus on? Optional.</span>
       <textarea aria-label="Anything to focus on?" value={focus} maxLength={300} rows={2} disabled={busy} placeholder="e.g. focus on drug doses, keep cards short" onChange={(e) => setFocus(e.target.value)} />
@@ -186,7 +186,7 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
     </label>
     <div className="row">
       <span className={counted.length > MAX * 0.95 ? "warn" : "muted"}>{counted.length.toLocaleString()} / {MAX.toLocaleString()}{tier === "docs" && counted.length > 0 && ` · ${pages} page${pages > 1 ? "s" : ""}`}</span>
-      <button className="link" disabled={busy} onClick={() => { setPdfPages(null); setPdfProof(null); setPdfBasis(null); setText(EXAMPLE); }}>Use example notes</button>
+      <button className="link" disabled={busy} onClick={() => { setText(EXAMPLE); }}>Use example notes</button>
       <select aria-label="Card type" value={type} disabled={busy} onChange={(e) => setType(e.target.value)}><option value="cloze">Cloze cards</option><option value="qa">Basic cards</option>{tier !== "free" && !promptsV1 && <option value="both">Cloze and Basic (beta)</option>}</select>
       <button className="btn" disabled={busy || counted.length < 40} onClick={go}>{busy ? <><span className="spinner" aria-hidden /> Working…</> : "Make my deck"}</button>
     </div>

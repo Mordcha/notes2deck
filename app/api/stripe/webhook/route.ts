@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { stripe } from "@/lib/stripe";
 import { PLANS, PlanKey, planByPrice } from "@/lib/plans";
-import { updateEnt, emailForCustomer } from "@/lib/entitlements";
+import { updateEnt, emailForCustomer, grantDayPass } from "@/lib/entitlements";
 import { store } from "@/lib/store";
 import { claimGrant } from "@/lib/grants";
 import { log } from "@/lib/log";
@@ -21,7 +21,7 @@ export async function POST(req: Request) {
     const email = (cs.metadata?.email || cs.client_reference_id || "").toLowerCase();
     const plan = cs.metadata?.plan as PlanKey | undefined;
     if (email && plan && cs.mode === "payment" && cs.payment_status === "paid" && cs.id && await claimGrant(cs.id)) {
-      if (plan === "paste_day") await updateEnt(email, (e) => ({ ...e, dayPassUntil: Math.max(Date.now(), e.dayPassUntil || 0) + 86400_000 }));
+      if (plan === "paste_day") await updateEnt(email, (e) => grantDayPass(e));
       else if (PLANS[plan]?.pages) await updateEnt(email, (e) => ({ ...e, packPages: (e.packPages || 0) + PLANS[plan].pages! }));
     }
   } else if (ev.type.startsWith("customer.subscription.")) {

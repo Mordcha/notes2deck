@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { auth, signOut } from "@/auth";
 import { getEnt, tierOf, pagesLeft } from "@/lib/entitlements";
 import { refundStaleJobs } from "@/lib/jobs";
+import { pasteCharsUsed, passDecksLeft, pastePeriod } from "@/lib/paste-caps";
+import { PASTE_CHARS_PER_MONTH } from "@/lib/plans";
 import { ContactLink, LegalLinks } from "../legal";
 export const metadata = { title: "Account", description: "See your Notes2Deck plan, pages left, and manage billing.", alternates: { canonical: "/account" }, robots: { index: false } };
 function when(ms: number) {
@@ -21,7 +23,8 @@ export default async function Account({ searchParams }: { searchParams: Promise<
     <p>Signed in as <b>{s.user.email}</b></p>
     <p>Plan: <b>{tier === "docs" ? "Full docs" : tier === "paste" ? "Paste" : "Free demo"}</b>
       {e.sub && <> · subscription {e.sub.status}, renews {when(e.sub.periodEnd)}</>}</p>
-    {e.dayPassUntil && e.dayPassUntil > Date.now() && <p>Day pass active until <b>{when(e.dayPassUntil)}</b>.</p>}
+    {e.dayPassUntil && e.dayPassUntil > Date.now() && <p>Day pass active until <b>{when(e.dayPassUntil)}</b>{!pastePeriod(e).monthly && <>, <b>{await passDecksLeft(s.user.email, e)}</b> decks left</>}.</p>}
+    {tier === "paste" && <p>Paste characters used this month: <b>{(await pasteCharsUsed(s.user.email, e)).toLocaleString()}</b> of {PASTE_CHARS_PER_MONTH.toLocaleString()}.</p>}
     {tier === "docs" && <p>Pages left this period (incl. packs): <b>{await pagesLeft(s.user.email, e)}</b></p>}
     <div className="row" style={{ justifyContent: "flex-start" }}>
       <a className="btn" href="/try">Make a deck</a>
