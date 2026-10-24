@@ -60,6 +60,8 @@ async function issueTicket(req: Request) {
     if (!/^[0-9a-f]{64}$/.test(String(body.sha256)) || !(Number.isInteger(Number(body.bytes)) && Number(body.bytes) > 0)) return err("Bad request", 400);
     const bytes = Number(body.bytes);
     // R2 when configured (50 MB); otherwise the old base64 body, which Vercel caps near 4.5 MB.
+    // This server check follows the R2_* env vars only. The advertised/browser limit follows NEXT_PUBLIC_R2_UPLOADS
+    // (lib/plans.ts UPLOAD_LIMIT_BYTES); set that flag to 1 together with the R2_* vars, or the copy and server disagree.
     const r2 = r2Config();
     const maxBytes = r2 ? TIERS.docs.maxUploadBytes : LEGACY_UPLOAD_BYTES;
     if (bytes > maxBytes) return err(`That file is over ${maxBytes / 1_000_000} MB, the upload limit. Split longer documents into parts of up to ${TIERS.docs.maxPdfPages} pages and upload each part.`, 413);

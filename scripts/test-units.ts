@@ -4,7 +4,7 @@ import { chunkText } from "../lib/chunk";
 import { blocksToText, notionPageId, notionImportError, safeNotionRedirect } from "../lib/notion";
 import { sameOrigin } from "../lib/origin";
 import { clientIp } from "../lib/ip";
-import { DOCS_PAGES_PER_MONTH, TIERS, CHARS_PER_PAGE, planLine, pagesFor, PLANS, planByPrice, priceId, dollarsOf, PASTE_CHARS_PER_MONTH, DAY_PASS_DECKS, LEGACY_UPLOAD_BYTES } from "../lib/plans";
+import { DOCS_PAGES_PER_MONTH, TIERS, CHARS_PER_PAGE, planLine, pagesFor, PLANS, planByPrice, priceId, dollarsOf, PASTE_CHARS_PER_MONTH, DAY_PASS_DECKS, LEGACY_UPLOAD_BYTES, UPLOAD_LIMIT_BYTES, UPLOAD_LIMIT_MB, R2_UPLOADS } from "../lib/plans";
 import { getEnt, updateEnt, pagesLeft, consumePages, grantDayPass, tierOf, Ent } from "../lib/entitlements";
 import { chargePaste, refundPaste, pasteCharsUsed } from "../lib/paste-caps";
 import { r2Config, sigv4Url, uploadUrls, presign } from "../lib/r2";
@@ -144,6 +144,17 @@ assert.equal(estimateCostUsd(0), 0.012);
 assert.ok(Math.abs(estimateCostUsd(1500) - 0.0135) < 1e-9);
 assert.ok(Math.abs(estimateCostUsd(150_000) - 1.35) < 1e-9);
 assert.ok(estimateCostUsd(20_000) >= 1.4 * 0.0061 * 20);
+// Advertised upload size follows NEXT_PUBLIC_R2_UPLOADS: 3 MB without it, 50 MB with it. Copy must never promise more.
+assert.equal(R2_UPLOADS, process.env.NEXT_PUBLIC_R2_UPLOADS === "1");
+assert.equal(UPLOAD_LIMIT_BYTES, R2_UPLOADS ? 50_000_000 : 3_000_000);
+{
+  const copy = JSON.stringify([PRICING, FAQ, GUIDES]);
+  assert.ok(copy.includes(`${UPLOAD_LIMIT_MB} MB`));
+  if (!R2_UPLOADS) assert.ok(!copy.includes("50 MB"), "copy promises 50 MB without R2");
+  const on = execFileSync("npx", ["tsx", "-e", 'import("./lib/plans").then((m: any) => console.log((m.default ?? m).UPLOAD_LIMIT_BYTES))'],
+    { encoding: "utf8", env: { ...process.env, NEXT_PUBLIC_R2_UPLOADS: "1" } }).trim();
+  assert.equal(on, "50000000");
+}
 // SigV4 presign matches the AWS documentation example (GET examplebucket/test.txt, 2013-05-24).
 assert.equal(sigv4Url({ method: "GET", host: "examplebucket.s3.amazonaws.com", path: "/test.txt", region: "us-east-1",
   accessKeyId: "AKIAIOSFODNN7EXAMPLE", secretAccessKey: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY", expiresSec: 86400, now: new Date("2013-05-24T00:00:00Z") }),

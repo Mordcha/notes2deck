@@ -1,3 +1,5 @@
+import { UPLOAD_LIMIT_MB } from "@/lib/plans";
+
 export type GuideIconName = "atom" | "cards" | "notion" | "lecture";
 export type GuideExample =
   | { kind: "basic"; front: string; back: string; source: string }
@@ -102,7 +104,7 @@ export const GUIDES: Guide[] = [
     intro: "Messy lecture notes are enough. Notes2Deck expands shorthand on the card (w/ becomes with, bc becomes because) and keeps your original line in the Source field, so you can see what the card was made from.",
     steps: [
       { title: "Bring the notes in", text: "Paste them, or on Full docs upload a PDF, .txt, or .md file. The PDF has to contain selectable text. A scan, which is a picture of a page, is not read." },
-      { title: "Stay inside the plan limit", text: "The free demo is about 1,500 characters. Paste allows 20,000 characters per deck and 10 decks a day. Full docs allows 150,000 characters per deck, 50 pages, and draws from a monthly allowance of 300 pages (3,000 characters each). PDFs can be up to 50 MB and 50 pages; split longer documents into parts." },
+      { title: "Stay inside the plan limit", text: `The free demo is about 1,500 characters. Paste allows 20,000 characters per deck and 10 decks a day. Full docs allows 150,000 characters per deck, 50 pages, and draws from a monthly allowance of 300 pages (3,000 characters each). PDFs can be up to ${UPLOAD_LIMIT_MB} MB and 50 pages; split longer documents into parts.` },
       { title: "Generate, then read the coverage line", text: "Choose Cloze or Basic and make the deck. The result line reports how many of your lines got at least one card. A heading, a date, or “see slide 12” often stays uncovered. That gap is expected." },
       { title: "Import the .apkg", text: "On Anki desktop, double-click the file or use File → Import. AnkiDroid and AnkiMobile open an .apkg as well. The note type in the deck is Notes2Deck Cloze or Notes2Deck Basic." },
       { title: "Suspend a card you do not want", text: "In Anki’s browser, select the card and suspend it (the @ shortcut on desktop). Fix the source line in your notes if the fact was wrong, then generate again. An unchanged card is the same note on a later import, because its identity is the card text." },
