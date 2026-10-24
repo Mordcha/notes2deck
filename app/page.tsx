@@ -3,6 +3,7 @@ import { PLANS } from "@/lib/plans";
 import { ContactLink, LegalLinks } from "./legal";
 import { GUIDES } from "./guides/content";
 import { GuideCard } from "./guides/ui";
+import Icon from "@/components/Icon";
 
 const SAMPLES: ({ kind: "cloze"; text: string; source: string } | { kind: "basic"; front: string; back: string; source: string })[] = [
   { kind: "cloze", text: "Small nonpolar molecules ({{O2}}, {{CO2}}, {{N2}}) cross the plasma membrane easily.", source: "selectively permeable: small nonpolar molecules (O2, CO2, N2) cross easily" },
@@ -43,9 +44,9 @@ export default function Home() {
 
       <section id="how"><h2>How it works</h2>
         <ol className="steps">
-          <li><b>Paste</b><span>Lecture notes, textbook summaries, messy bullets with shorthand. Tables work too.</span></li>
-          <li><b>One note</b><span>One sentence becomes one note. A Cloze list keeps a blank for each item. Every card keeps the source line it came from, and anything not in your notes is dropped.</span></li>
-          <li><b>Import into Anki</b><span>Download the .apkg, double-click, study. A coverage report shows which lines got cards.</span></li>
+          <li><Icon name="paste" /><b>Paste</b><span>Lecture notes, textbook summaries, messy bullets with shorthand. Tables work too.</span></li>
+          <li><Icon name="note" /><b>One note</b><span>One sentence becomes one note. A Cloze list keeps a blank for each item. Every card keeps the source line it came from, and anything not in your notes is dropped.</span></li>
+          <li><Icon name="download" /><b>Import into Anki</b><span>Download the .apkg, double-click, study. A coverage report shows which lines got cards.</span></li>
         </ol>
       </section>
 
@@ -60,7 +61,7 @@ export default function Home() {
 
       <section id="pricing"><h2>Pricing</h2>
         <div className="pricing">{PRICING.map((p) => (
-          <div className="plan" key={p.name}><h3>{p.name}</h3><div className="price">{p.price} <small>{p.period}</small></div><div className="muted">{p.alt}</div>
+          <div className="plan" key={p.name}><h3><Icon name={p.name === "Paste" ? "lines" : "docs"} />{p.name}</h3><div className="price">{p.price} <small>{p.period}</small></div><div className="muted">{p.alt}</div>
             <ul>{p.features.map((f) => <li key={f}>{f}</li>)}</ul>
             <div className="row" style={{ justifyContent: "flex-start" }}>{p.buy.map((b) => <form key={b.plan} action="/api/checkout" method="post"><input type="hidden" name="plan" value={b.plan} /><button className="btn" type="submit">{b.label}</button></form>)}</div>
             <LegalLinks />
@@ -74,7 +75,7 @@ export default function Home() {
       </section>
 
       <section id="contact"><h2>Contact</h2>
-        <p>Questions about billing, your deck, or the site: email <ContactLink />.</p>
+        <p className="contact-line"><Icon name="mail" /><span>Questions about billing, your deck, or the site: email <ContactLink />.</span></p>
       </section>
 
       <section id="faq"><h2>FAQ</h2>
