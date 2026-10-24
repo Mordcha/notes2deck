@@ -1,9 +1,11 @@
 import { store } from "./store";
-import { DOCS_PAGES_PER_MONTH, Tier } from "./plans";
+import { DOCS_PAGES_PER_MONTH, DAY_PASS_DECKS, Tier } from "./plans";
 
 export type Ent = {
   customerId?: string;
   dayPassUntil?: number;                                   // ms epoch
+  dayPassStart?: number;                                   // ms epoch the current run of passes began (deck counter key)
+  dayPassDecks?: number;                                   // decks granted to the current run of passes (5 per purchase)
   sub?: { id: string; plan: "paste_month" | "docs_month"; status: string; periodEnd: number; periodStart: number };
   packPages?: number;                                      // purchased extra pages (never expire)
 };
@@ -13,7 +15,21 @@ export async function updateEnt(email: string, f: (e: Ent) => Ent) { const e = f
 export const setCustomerEmail = (customerId: string, email: string) => store.set(`cust:${customerId}`, email.toLowerCase());
 export const emailForCustomer = (customerId: string) => store.get<string>(`cust:${customerId}`);
 
-const activeSub = (e: Ent) => e.sub && ["active", "trialing"].includes(e.sub.status) && e.sub.periodEnd > Date.now() ? e.sub : undefined;
+export const activeSub = (e: Ent) => e.sub && ["active", "trialing"].includes(e.sub.status) && e.sub.periodEnd > Date.now() ? e.sub : undefined;
+// One $2 purchase adds 24 hours and 5 decks. Buying again while a pass is running extends the same run,
+// so unused decks carry over; buying after it lapsed starts a new run with a fresh counter.
+export function grantDayPass(e: Ent, now = Date.now()): Ent {
+  const active = (e.dayPassUntil || 0) > now;
+  return {
+    ...e,
+    dayPassUntil: Math.max(now, e.dayPassUntil || 0) + 86400_000,
+    dayPassStart: active ? passRunId(e) : now,
+    dayPassDecks: (active ? (e.dayPassDecks ?? DAY_PASS_DECKS) : 0) + DAY_PASS_DECKS,
+  };
+}
+// Passes bought before deck counting existed have no dayPassStart; their run is keyed by dayPassUntil.
+export const passRunId = (e: Ent) => e.dayPassStart ?? e.dayPassUntil ?? 0;
+
 export function tierOf(e: Ent): Tier {
   const s = activeSub(e);
   if (s?.plan === "docs_month") return "docs";

@@ -24,7 +24,8 @@ export default function Terms() {
     <h2>Plans and billing</h2>
     <p>Payments are processed by Stripe. We never see your full card number.</p>
     <ul>
-      <li><b>Day pass:</b> 24 hours of Paste access from the time of purchase.</li>
+      <li><b>Day pass:</b> 24 hours of Paste access from the time of purchase, with up to 5 decks. Buying another pass while one is active adds 24 hours and 5 decks.</li>
+      <li><b>Usage limits:</b> each plan has the limits listed in the pricing section before you pay: characters per deck, decks per day, Paste monthly characters (300,000), Full docs pages per month (300) and upload size (50 MB, 50 pages). Pages are counted by characters, 3,000 characters per page, for pasted text and uploaded files alike.</li>
       <li><b>Subscriptions:</b> billed monthly until you cancel. Cancel anytime from your account page with Manage billing. You keep access until the end of the period you've paid for.</li>
       <li><b>Page packs:</b> extra pages for Full docs. They don't expire while your account is open, and they're used after your monthly allowance.</li>
     </ul>

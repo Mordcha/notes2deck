@@ -12,7 +12,12 @@ import ankigen
 PREP_VERSION = "prep_v1"
 MODEL = ankigen.MODEL
 PARAMS = {"temperature": 0, "top_p": 1, "seed": 7, "max_tokens": 8000}
-CHUNK_CHARS = 3500
+# Engine chunk budget in characters of *numbered* text ("L001 | " adds about 7 chars per line).
+# 4500 lets one 3,500-char server chunk (lib/chunk.ts) fit in one engine chunk, so a server chunk
+# no longer splits into a full chunk plus a small remainder that pays the whole system prompt again.
+CHUNK_CHARS = 4500
+# Cached prompt tokens are billed at $0.20/M instead of $1.25/M (grok-4.20 non-reasoning).
+CACHED_PRICE = {"grok-4.20-0309-non-reasoning": 0.20, "grok-4.20-0309-reasoning": 0.20}
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROMPT_DIR = os.path.join(HERE, "prompts")
 
@@ -92,6 +97,8 @@ def load_prompts():
         got[gen], got[rep], got[cov] = _sha(system, user), _sha(rsys, ruser), _sha(csys, cuser)
         packs[kind] = {"system": system, "user": user, "repair_system": rsys, "repair_user": ruser,
                        "cover_system": csys, "cover_user": cuser,
+                       # Same text as repair_system / cover_system (hashes unchanged), sent as two messages.
+                       "repair_parts": (system, _read(rep + ".addon.txt")), "cover_parts": (system, _read(cov + ".addon.txt")),
                        "sha": got[gen], "repair_sha": got[rep], "cover_sha": got[cov],
                        "version": gen, "repair_version": rep, "cover_version": cov}
     for k, h in got.items():
@@ -303,11 +310,20 @@ def _message_text(msg):
     return ""
 
 
-def _http(body, step):
+def cache_key(version):
+    """Stable prompt-cache routing key. Every request that starts with the same system prompt
+    (generate, repair and cover of one note type and prompt version) shares it, across jobs, so xAI
+    routes them to a server that already holds that prefix. It carries no user data."""
+    return "notes2deck-" + re.sub(r"[^A-Za-z0-9._-]", "_", version)
+
+
+def _http(body, step, conv_id=None):
     key = os.environ.get("XAI_API_KEY") or ""
     if not key: raise PromptV1Error("XAI_API_KEY is required for prompts v1", step=step)
     data = json.dumps(body).encode("utf-8")
-    req = urllib.request.Request("https://api.x.ai/v1/chat/completions", data, {"Authorization": "Bearer " + key, "Content-Type": "application/json"})
+    headers = {"Authorization": "Bearer " + key, "Content-Type": "application/json"}
+    if conv_id: headers["x-grok-conv-id"] = conv_id
+    req = urllib.request.Request("https://api.x.ai/v1/chat/completions", data, headers)
     delays = (2, 4, 8)
     last = None
     for attempt in range(3):
@@ -337,9 +353,14 @@ def _http(body, step):
 
 
 def call_model(system, user, schema, schema_name, version, prompt_sha, step, chunk_index, transport=None):
+    """system is either one string or (base, addon). The base system prompt is sent as its own first
+    message so generate, repair and cover share an identical cached prefix (xAI caches whole messages
+    from the start of the array); the step addon follows as a second system message."""
+    parts = [system] if isinstance(system, str) else [p for p in system if p]
+    base_version = re.sub(r"_(repair|cover)_", "_", version)
     body = {
         "model": MODEL,
-        "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+        "messages": [{"role": "system", "content": p} for p in parts] + [{"role": "user", "content": user}],
         "response_format": {"type": "json_schema", "json_schema": {"name": schema_name, "strict": True, "schema": schema}},
         "temperature": PARAMS["temperature"], "top_p": PARAMS["top_p"], "seed": PARAMS["seed"],
         "max_tokens": PARAMS["max_tokens"], "max_completion_tokens": PARAMS["max_tokens"],
@@ -347,18 +368,21 @@ def call_model(system, user, schema, schema_name, version, prompt_sha, step, chu
     _log("prompt_v1_request", prompt_version=version, prompt_sha=prompt_sha, prep_version=PREP_VERSION, model=MODEL,
          temperature=PARAMS["temperature"], top_p=PARAMS["top_p"], seed=PARAMS["seed"], max_tokens=PARAMS["max_tokens"],
          step=step, chunk=chunk_index)
-    r = transport(body) if transport else _http(body, step)
+    r = transport(body) if transport else _http(body, step, cache_key(base_version))
     usage = r.get("usage") or {}
     rt = ((usage.get("completion_tokens_details") or {}).get("reasoning_tokens") or 0) or 0
+    cached = ((usage.get("prompt_tokens_details") or {}).get("cached_tokens") or 0) or 0
     ankigen.USAGE["in"] += usage.get("prompt_tokens") or 0
     ankigen.USAGE["out"] += (usage.get("completion_tokens") or 0) + rt
     ankigen.USAGE["reasoning"] += rt
+    ankigen.USAGE["cached"] = ankigen.USAGE.get("cached", 0) + cached
     ankigen.USAGE["calls"] += 1
     choice = (r.get("choices") or [{}])[0]
     finish = choice.get("finish_reason")
     fp = r.get("system_fingerprint") or ""
     _log("prompt_v1_response", prompt_version=version, prompt_sha=prompt_sha, model=MODEL, system_fingerprint=fp,
-         finish_reason=finish, tokens_in=usage.get("prompt_tokens") or 0, tokens_out=usage.get("completion_tokens") or 0, step=step, chunk=chunk_index)
+         finish_reason=finish, tokens_in=usage.get("prompt_tokens") or 0, tokens_cached=cached,
+         tokens_out=usage.get("completion_tokens") or 0, step=step, chunk=chunk_index)
     if finish == "length":
         return None, fp, "truncated"
     raw = re.sub(r"^```(?:json)?|```$", "", _message_text(choice.get("message")).strip()).strip()
@@ -1315,8 +1339,8 @@ HARD_SKIPS = {"heading", "todo", "logistics", "crossed_out", "caption_or_chrome"
 
 def _step_pack(pack, step):
     if step == "generate": return pack["system"], pack["version"], pack["sha"]
-    if step == "repair": return pack["repair_system"], pack["repair_version"], pack["repair_sha"]
-    return pack["cover_system"], pack["cover_version"], pack["cover_sha"]
+    if step == "repair": return pack.get("repair_parts") or pack["repair_system"], pack["repair_version"], pack["repair_sha"]
+    return pack.get("cover_parts") or pack["cover_system"], pack["cover_version"], pack["cover_sha"]
 
 
 def _call(pack, kind, step, user, chunk_index, transport, stats, allowed=None):
@@ -1625,7 +1649,9 @@ def generate_deck_v1(text, card_type="cloze", out_path=None, deck_name="Notes2De
     out_path = out_path or tempfile.mkstemp(suffix=".apkg", prefix="notes2deck_")[1]
     ankigen.build(rep["kept"], deck_name, out_path)
     pi, po = ankigen.PRICES.get(MODEL, (0, 0))
-    cost = (ankigen.USAGE["in"] * pi + ankigen.USAGE["out"] * po) / 1e6
+    pc = CACHED_PRICE.get(MODEL, pi)
+    cached = ankigen.USAGE.get("cached", 0)
+    cost = ((ankigen.USAGE["in"] - cached) * pi + cached * pc + ankigen.USAGE["out"] * po) / 1e6
     st = rep["stats"]
     fp = (st["fingerprints"] or [None])[-1]
     rule_pass = round(100 * st["pass_before_repair"] / st["cards_in"], 1) if st["cards_in"] else 100.0

@@ -20,9 +20,9 @@ export default function Home() {
     { "@context": "https://schema.org", "@type": "SoftwareApplication", name: NAME, url: SITE_URL, description: DESCRIPTION,
       applicationCategory: "EducationalApplication", operatingSystem: "Web",
       offers: [
-        { "@type": "Offer", name: "Paste day pass", price: (PLANS.paste_day.amount / 100).toFixed(2), priceCurrency: "USD" },
+        { "@type": "Offer", name: "Paste day pass (24 hours, 5 decks)", price: (PLANS.paste_day.amount / 100).toFixed(2), priceCurrency: "USD" },
         { "@type": "Offer", name: "Paste monthly", price: (PLANS.paste_month.amount / 100).toFixed(2), priceCurrency: "USD" },
-        { "@type": "Offer", name: "Full docs monthly (about 300 pages)", price: (PLANS.docs_month.amount / 100).toFixed(2), priceCurrency: "USD" },
+        { "@type": "Offer", name: "Full docs monthly (300 pages)", price: (PLANS.docs_month.amount / 100).toFixed(2), priceCurrency: "USD" },
         { "@type": "Offer", name: "Page pack, 100 pages", price: (PLANS.pack_100.amount / 100).toFixed(2), priceCurrency: "USD" },
         { "@type": "Offer", name: "Page pack, 500 pages", price: (PLANS.pack_500.amount / 100).toFixed(2), priceCurrency: "USD" },
       ] },

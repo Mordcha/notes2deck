@@ -62,22 +62,6 @@ def js_slice(s, n):
         units += need
     return "".join(out)
 
-def pdf_proof(pages, text, sub, ttl=7 * 86400):
-    """HMAC of the real PDF page count, bound to this account and this exact text.
-    /api/ticket accepts a client pdfPages only when it equals this signed count.
-    Key order kind, pages, sha, sub, exp must match lib/pdf-proof.ts."""
-    if not SECRET or not sub: return ""
-    try: pages = int(pages)
-    except (TypeError, ValueError): return ""
-    if pages < 1: return ""
-    raw = json.dumps(
-        {"kind": "pdf", "pages": pages, "sha": sha(text), "sub": sub, "exp": int(time.time()) + int(ttl)},
-        separators=(",", ":"),
-    ).encode()
-    body = base64.urlsafe_b64encode(raw).decode().rstrip("=")
-    sig = hmac.new(SECRET.encode(), body.encode(), hashlib.sha256).hexdigest()
-    return body + "." + sig
-
 def release_token(jti, ttl=600):
     """Signed proof that generation failed before any cards were returned.
     /api/ticket kind "release" verifies this (same HMAC, unpadded base64url) and refunds the free demo once.

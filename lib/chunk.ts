@@ -1,6 +1,8 @@
 // Split long documents into chunks for separate engine calls. Splits on blank lines, then single lines,
 // then sentences, so no source line is cut in half. Each chunk stays <= max chars.
-export const CHUNK_CHARS = 5000;
+// 3,500 raw chars fit in one engine chunk (api/_engine/prompts_v1.py CHUNK_CHARS = 4,500 numbered chars),
+// so each /api/generate call is exactly one engine chunk and pays the system prompt once.
+export const CHUNK_CHARS = 3500;
 export function chunkText(text: string, max = CHUNK_CHARS): string[] {
   if (text.length <= max) return [text];
   const pieces: string[] = [];
