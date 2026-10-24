@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { plainNotes, plainFocus } from "@/lib/text";
-import { pagesFor, planLine, TIERS, LEGACY_UPLOAD_BYTES } from "@/lib/plans";
+import { pagesFor, planLine, TIERS, LEGACY_UPLOAD_BYTES, UPLOAD_LIMIT_BYTES, UPLOAD_LIMIT_MB } from "@/lib/plans";
 
 type Card = { type: "cloze" | "qa"; text?: string; front?: string; back?: string; source: string };
 type Result = { cards: Card[]; finalCards: number; notes?: number; coverage: number | null; url: string; filename: string; duplicates?: number };
@@ -125,9 +125,9 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
       const s = await f.text(); setText(s.slice(0, MAX)); if (s.length > MAX) setErr(`File trimmed to your plan's ${MAX.toLocaleString()} characters.`); return;
     }
     if (!/\.pdf$/i.test(f.name)) return setErr("Upload a .pdf, .txt or .md file.");
-    const maxMb = TIERS.docs.maxUploadBytes / 1_000_000; const pages = TIERS.docs.maxPdfPages;
+    const maxMb = UPLOAD_LIMIT_MB; const pages = TIERS.docs.maxPdfPages;
     const split = `Split longer documents into parts of up to ${pages} pages and upload each part.`;
-    if (f.size > TIERS.docs.maxUploadBytes) return setErr(`That PDF is over ${maxMb} MB. ${split}`);
+    if (f.size > UPLOAD_LIMIT_BYTES) return setErr(`That PDF is over ${maxMb} MB. ${split}`);
     setBusy(true); setStatus("Uploading your PDF…");
     try {
       const buf = await f.arrayBuffer();

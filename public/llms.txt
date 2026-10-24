@@ -6,7 +6,7 @@ Key facts:
 - Output: a standard Anki .apkg file (works with Anki desktop, AnkiDroid, AnkiMobile). Card types: Cloze (default) and Basic.
 - Free demo: up to about 1,500 characters, no sign-up, small hourly limit.
 - Paste plan: $2 day pass (24 hours, 5 decks) or $3/month (300,000 characters a month); up to 20,000 characters per deck and 10 decks a day.
-- Full docs plan: $12/month for 300 pages (1 page = 3,000 characters, for pasted text and PDFs alike), up to 150,000 characters (50 pages) per deck, PDF uploads up to 50 MB and 50 pages, .txt/.md upload, import of public (published-to-web) Notion pages; extra page packs available.
+- Full docs plan: $12/month for 300 pages (1 page = 3,000 characters, for pasted text and PDFs alike), up to 150,000 characters (50 pages) per deck, PDF uploads up to 50 pages and 150,000 characters (the current file-size limit is on the pricing page), .txt/.md upload, import of public (published-to-web) Notion pages; extra page packs available.
 - Not affiliated with Anki or Notion.
 
 ## Pages

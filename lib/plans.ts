@@ -30,6 +30,14 @@ export const PASTE_CHARS_PER_MONTH = 300_000;
 export const DAY_PASS_DECKS = 5;
 // Uploads without object storage (R2 env missing) go through the old base64 body, which Vercel caps near 4.5 MB.
 export const LEGACY_UPLOAD_BYTES = 3_000_000;
+// Build-time public flag: set NEXT_PUBLIC_R2_UPLOADS=1 (and redeploy) only together with the R2_* server env vars
+// (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET). It decides the upload size the site
+// advertises and the browser checks. The server decides on its own from the R2_* vars (app/api/ticket/route.ts),
+// so with the flag off the copy shows the 3 MB fallback even if R2 happens to be configured.
+export const R2_UPLOADS = process.env.NEXT_PUBLIC_R2_UPLOADS === "1";
+// The one upload-size limit all copy and the /try check use.
+export const UPLOAD_LIMIT_BYTES = R2_UPLOADS ? TIERS.docs.maxUploadBytes : LEGACY_UPLOAD_BYTES;
+export const UPLOAD_LIMIT_MB = UPLOAD_LIMIT_BYTES / 1_000_000;
 
 // Every deck is billed by length: 3,000 characters is one page. PDF page counts are not used for billing.
 export function pagesFor(chars: number): number {
