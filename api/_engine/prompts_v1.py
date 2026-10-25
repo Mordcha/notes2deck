@@ -806,6 +806,8 @@ def validate_card(card, by_id, breadcrumb, skipped):
         front = card.get("front") or ""
         if YES_START.match(front.strip()) or norm_text(answer) in ("yes", "no", "true", "false"):
             return "yes_no", "yes/no question or answer"
+        if not _is_formula(answer, ak) and ankigen.missing_list_peers(front, answer, "", card.get("source_quote") or ""):
+            return "list_item", "other listed items are missing; one card per item, same sentence, others visible"
     if kind == "cloze" and _weak(answer):
         return "weak_target", "cloze is a filler, generic noun, unit, or hedge"
     if kind == "cloze" and not _is_formula(answer, ak):
@@ -1302,18 +1304,10 @@ def _blank_problem(before, answer, after, sentence, quote=""):
     prev = re.findall(r"[a-z]+", norm_text(before))[-1:] or [""]
     if (prev[0] in QUANT or toks[0] in QUANT) and toks[-1] in GENERIC_HEAD | {"cells", "cell", "molecules"}:
         return "weak_target", "blank is a vague scope (quantifier + category)"
-    if re.search(r"(?:\band|\bor|&)(?:\s+(?:the|a|an))?\s*$", before) or re.search(r",\s*[^,]{1,80},\s*$", before) \
-            or re.match(r"^\s*,\s*[^,]{1,80},\s+(?:and|or)\s", after):
-        return "list_item", "blank is one item of a list whose other items stay visible"
-    if re.search(r"(?i)\b(?:such as|including|includes?|e\.g\.)\s[^.;:]*\band\s+(?:\w+\s+){0,2}$", before):
-        return "list_item", "blank is one item of a list whose other items stay visible"
-    if re.search(r"(?i)(?:such as|including|includes?|e\.g\.,?|for example,?|for instance,?|like)(?:\s+(?:the|a|an))?\s*$", before) \
-            and (quote or "").count(",") + len(re.findall(r"\band\b", quote or "")) >= 2 and "," in (quote or ""):
-        return "list_item", "blank is one example out of a listed set"
-    # A number or range next to a parallel one ("in {{674-678}} and 717-718"): either fits the blank.
-    if numbers_in(answer) and (re.match(r"^\s*(?:,|\band\b|\bor\b|&)\s*(?:in\s+)?\d", after)
-                               or re.search(r"\d\s*(?:,|\band|\bor|&)\s*(?:in\s+)?$", before)):
-        return "list_item", "the blank is one of two parallel numbers; hide a different target"
+    # Other listed items left visible is the sibling-card shape, not a defect.
+    # Flag only an open blank whose source siblings were dropped from the sentence.
+    if ankigen.missing_list_peers(before, answer, after, quote):
+        return "list_item", "other listed items are missing; one sibling per item, same sentence, others visible"
     if quote and len(toks) <= 4:
         q = norm_text(with_shorthand(quote)); w = re.escape(" ".join(toks))
         m = re.search(r"(?:([a-z0-9][a-z0-9 -]{2,40}?)\s*(?:,|\band\b|\bor\b|&|\+)\s+" + w + r"(?![a-z0-9]))"
@@ -1325,7 +1319,7 @@ def _blank_problem(before, answer, after, sentence, quote=""):
             numeric = re.search(r"\d", " ".join(toks) + " " + " ".join(other_c)) or {"and", "or"} & set(toks)
             near = other_c[-1:] if m.group(1) else other_c[:1]
             if near and not numeric and not re.search(r"(?<![a-z0-9])" + re.escape(near[0]) + r"(?![a-z0-9])", vis):
-                return "list_item", "the source lists another item that also fits this blank"
+                return "list_item", "another listed item is missing from the sentence; one sibling per item, same sentence, others visible"
     m = IDIOM.search(sentence)
     if m:
         a0, a1 = len(before), len(before) + len(answer)
@@ -1367,12 +1361,22 @@ def _primary(card):
     return min(ids, key=lambda i: int(i[1:])) if ids else "L99999"
 
 
+def list_span_count(text):
+    """Items in one 'a, b, and c' series of short tokens. Clause commas do not count."""
+    best = 0
+    for m in re.finditer(r"(?:[A-Za-z0-9][\w+\-]{0,24}\s*,\s*){1,7}(?:and|or)\s+[A-Za-z0-9][\w+\-]{0,24}", text or "", re.I):
+        best = max(best, m.group(0).count(",") + 1)
+    return best
+
+
 def line_budget(text):
-    """Fixed card budget for one fact line: 1 for a very short line, 2 for a bullet, about one per 9 words for prose."""
+    """Fixed card budget for one fact line: 1 for a very short line, 2 for a bullet, about one per 9 words for prose.
+    A listed series may have one sibling card per item."""
     w = word_count(re.sub(r"<[^>]+>", " ", text or ""))
-    if w <= 6: return 1
-    if w <= 20: return 2
-    return min(12, (w + 8) // 9)
+    if w <= 6: base = 1
+    elif w <= 20: base = 2
+    else: base = min(12, (w + 8) // 9)
+    return min(12, max(base, list_span_count(text)))
 
 
 def _sort_key(card):
