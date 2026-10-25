@@ -16,11 +16,11 @@
     "cloze_cover": "cloze_cover_v1.6"
   },
   "prompts": {
-    "basic_v1.6": "bd037a7a0e6d68e813d8119d22875b8aee09b624d136e55e26844800ae6b0967",
-    "basic_repair_v1.6": "e5f41e3da7ca2bc4f03ae0cf1e441630951c789f7e5942c92c97120275effa97",
-    "basic_cover_v1.6": "021af3e549d200b1ca707c835115b7edbbf4fdc24301b9b339707b82a06b2d0e",
-    "cloze_v1.6": "96a37b56f9fcd48b0122aaf0253bef2346a96a36db29a52984064882f86d41cf",
-    "cloze_repair_v1.6": "fc727bbea37cd76a79e8f649b36c3e0ed1ef6c6f13cfb5962e52b453be6630c7",
-    "cloze_cover_v1.6": "5e5c3f8ce6bfc1feaf3514a5bba1760a29596b8674b34a06c8da6ed1dd392d96"
+    "basic_v1.6": "bd8079b0e68c5b4653d99262a3df953ccc61aa8a6eed25af786710106a53db7f",
+    "basic_repair_v1.6": "19dec81ad2a87a62dd0a702b035c747d32367c2a9dde027f99cbbf04566485e5",
+    "basic_cover_v1.6": "320b1c25e025d585eb0aae35ec4bcfc2b380261cc86c91177db203ea89f4b9df",
+    "cloze_v1.6": "474bef5e44ad696106e633fd92fb07f1ead1082a537f5e06851ffdc451382ca4",
+    "cloze_repair_v1.6": "b98b5db6d458932304e0b10dfa7643aab443c51f7ead9d6ea7b6f368eaf05616",
+    "cloze_cover_v1.6": "2a50f7cc48b3ef768bbdef3c1a787b5c754e901cbbe98873c00a07e7515f40cf"
   }
 }

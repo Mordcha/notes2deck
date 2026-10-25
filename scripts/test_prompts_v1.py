@@ -293,9 +293,17 @@ def main():
            "answer": "oxygen", "source": sent}
     expect(ag.multipart(good) is None, "legacy keeps a sibling cloze")
     expect(ag.multipart(bad) == "list_item", "legacy flags a list blank that hid the other items")
+    bans = ("Do not invent unique stems", "Do not put the answer as a named cue on the front")
     expect("SAME full sentence" in ag.PROMPT and "like ___" in ag.PROMPT, "generation prompt states list siblings")
+    expect(all(b in ag.PROMPT for b in bans), "generation prompt bans unique stems and named front cues")
     expect("SAME full source sentence" in ag.SPLIT_PROMPT and "Do not write a new sentence per item" in ag.SPLIT_PROMPT, "repair prompt rebuilds siblings")
+    expect(all(b in ag.SPLIT_PROMPT for b in bans), "repair prompt bans unique stems and named front cues")
     expect("{{c1::oxygen}}" in p.PROMPTS["cloze"]["system"] and "SAME full sentence" in p.PROMPTS["cloze"]["repair_system"], "locked cloze prompts")
+    for kind in ("cloze", "basic"):
+        pack = p.PROMPTS[kind]
+        expect(all(b in pack["system"] for b in bans), kind + " system bans unique stems and named front cues")
+        expect(all(b in pack["repair_parts"][1] for b in bans), kind + " repair addon bans unique stems and named front cues")
+        expect(all(b in pack["cover_parts"][1] for b in bans), kind + " cover addon bans unique stems and named front cues")
     expect(p._dropped_list_commas("red green and blue light", "It emits red, green, and blue light."), "list with commas dropped")
     expect(not p._dropped_list_commas("salt and pepper", "Add salt and pepper."), "plain pair is not a dropped list")
     expect(p._orphan("She founded the abbey in 910.") and not p._orphan("The abbey that she founded was rebuilt."), "initial pronoun orphan")
