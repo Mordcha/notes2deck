@@ -39,7 +39,7 @@ export const GUIDES: Guide[] = [
     tip: "A list of three molecules is three cards that share the same context, not one card whose back is “O2, CO2, N2”.",
     examples: [
       { kind: "basic", front: "Who proposed the fluid mosaic model, and in what year?", back: "Singer and Nicolson, 1972", source: "fluid mosaic model proposed by Singer and Nicolson in 1972" },
-      { kind: "cloze", text: "Small nonpolar molecules like {{c1::O2}} cross the plasma membrane easily.", source: "selectively permeable: small nonpolar molecules (O2, CO2, N2) cross easily" },
+      { kind: "cloze", text: "Small nonpolar molecules like {{c1::oxygen}}, CO2, and N2 cross the plasma membrane freely.", source: "Small nonpolar molecules like oxygen, CO2, and N2 cross the plasma membrane freely." },
     ],
     related: ["cloze-vs-basic-cards", "lecture-notes-to-anki"],
     faq: [

@@ -270,13 +270,32 @@ def main():
     code = lambda card: (p.validate_card(card, by2, "", {}) or ("ok",))[0]
     expect(code(cz("The state of an ideal gas is given by pressure and ", "volume combined", ".")) == "fragment", "connector fragment")
     expect(code(cz("The state of an ideal gas applies in ", "most organisms", ".")) == "weak_target", "quantifier + category")
-    expect(code(cz("Plants and ", "fungi", " both have cell walls made of distinct polymers.", "L002")) == "list_item", "list item blank")
+    expect(code(cz("Plants and ", "fungi", " both have cell walls made of distinct polymers.", "L002")) == "ok", "list sibling with the other item visible")
     expect(code(cz("In an ideal gas the state of the gas is given by ", "pressure and volume", " combined.", ak="set")) == "ok", "whole set is fine")
     expect(p.cue_grounded("What is demand called when the absolute value of PED is greater than 1?", ["L001"],
                           {"L001": ("L001", "", "|PED| > 1 → elastic")}, ""), "symbols ground a written-out cue")
     expect(not p.cue_grounded("Which Venetian admiral besieged the harbour fortress in winter?", ["L001"],
                               {"L001": ("L001", "", "|PED| > 1 → elastic")}, ""), "an unrelated cue is not grounded")
     expect(p.line_budget("short line here") == 1 and p.line_budget(" ".join(["w"] * 60)) == 7, "line budget")
+    sent = "Small nonpolar molecules like oxygen, CO2, and N2 cross the plasma membrane freely."
+    expect(p.line_budget(sent) >= 3, "one sibling slot per listed item")
+    sib = {"id": "C1", "type": "cloze", "text_before": "Small nonpolar molecules like ", "cloze": "oxygen",
+           "text_after": ", CO2, and N2 cross the plasma membrane freely.", "answer_kind": "term",
+           "source_lines": ["L001"], "source_quote": sent}
+    bylist = {"L001": ("L001", "", sent)}
+    expect(p.validate_card(sib, bylist, "", {}) is None, "visible list siblings are valid: " + str(p.validate_card(sib, bylist, "", {})))
+    bare = dict(sib, text_after=" cross the plasma membrane freely.")
+    expect((p.validate_card(bare, bylist, "", {}) or ("ok",))[0] == "list_item", "open 'like ___' blank is repaired into siblings")
+    import ankigen as ag
+    good = {"type": "cloze", "text": "Small nonpolar molecules like {{c1::oxygen}}, CO2, and N2 cross the plasma membrane freely.",
+            "answer": "oxygen", "source": sent}
+    bad = {"type": "cloze", "text": "Small nonpolar molecules like {{c1::oxygen}} cross the plasma membrane freely.",
+           "answer": "oxygen", "source": sent}
+    expect(ag.multipart(good) is None, "legacy keeps a sibling cloze")
+    expect(ag.multipart(bad) == "list_item", "legacy flags a list blank that hid the other items")
+    expect("SAME full sentence" in ag.PROMPT and "like ___" in ag.PROMPT, "generation prompt states list siblings")
+    expect("SAME full source sentence" in ag.SPLIT_PROMPT and "Do not write a new sentence per item" in ag.SPLIT_PROMPT, "repair prompt rebuilds siblings")
+    expect("{{c1::oxygen}}" in p.PROMPTS["cloze"]["system"] and "SAME full sentence" in p.PROMPTS["cloze"]["repair_system"], "locked cloze prompts")
     expect(p._dropped_list_commas("red green and blue light", "It emits red, green, and blue light."), "list with commas dropped")
     expect(not p._dropped_list_commas("salt and pepper", "Add salt and pepper."), "plain pair is not a dropped list")
     expect(p._orphan("She founded the abbey in 910.") and not p._orphan("The abbey that she founded was rebuilt."), "initial pronoun orphan")
@@ -291,11 +310,11 @@ def main():
     by = {"L001": ("L001", "", "Plants take part in growth signalling and dormancy."),
           "L002": ("L002", "", "Abscisic acid release from seeds triggers dormancy.")}
     expect(p._effect_shared("Abscisic acid release from seeds triggers ", "dormancy", ["L002"], by), "effect stated on a neighbour line")
-    expect(p._blank_problem("Major roles include the Calvin cycle and fixation of ", "carbon and nitrogen", ".", "", "") is not None,
-           "later item after a list marker")
-    expect(p._blank_problem("The fort withstood two sieges, in ", "1201-1203", " and 1210-1212.", "") is not None, "parallel number ranges")
+    expect(p._blank_problem("Major roles include the Calvin cycle and fixation of ", "carbon and nitrogen", ".", "", "") is None,
+           "a later list item with its neighbours in the sentence is a sibling")
+    expect(p._blank_problem("The fort withstood two sieges, in ", "1201-1203", " and 1210-1212.", "") is None, "parallel ranges stay visible siblings")
     expect(p._blank_problem("Enzymes here include alpha oxidase, a very long rotenone-insensitive reductase name here, ",
-                            "beta hydroxylase", " and gamma ligase.", "") is not None, "list item after a long neighbour item")
+                            "beta hydroxylase", " and gamma ligase.", "") is None, "one listed item blanked, others visible")
     by = {"L001": ("L001", "", "Stage A drought: rainfall below 60% of normal for 3 months")}
     rt = p.retarget_to_term({"type": "cloze", "text_before": "Stage A drought is rainfall below 60% of normal for ", "cloze": "3 months",
                              "text_after": ".", "source_lines": ["L001"], "source_quote": "rainfall below 60% of normal for 3 months"}, by)
