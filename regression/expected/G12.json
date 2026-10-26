@@ -8,7 +8,8 @@
   "grading_caveats": [
     "partial: true. fact_lines lists every fact line in the document; expected cards cover a representative 20/20 subset (see partial_scope).",
     "Line ids here are raw pdftotext lines. Production junk filter (prep_v1) drops popup/infobox/legend lines before numbering, so generated ids WILL shift: remap with line_text.",
-    "Enumerations without distinguishing properties (L025-L027 'involved in', L030-L032 'implicated in', L022-L024 compartments, L111-L112 enzymes) must not become per-item cards."
+    "Enumerations without distinguishing properties (L025-L027 'involved in', L030-L032 'implicated in', L022-L024 compartments, L111-L112 enzymes) must not become per-item cards.",
+    "Owner rule v4: the VDAC closed list (nucleotides, ions and metabolites) may be traditional cloze siblings — same full sentence, exactly one item deleted, the other items visible. X3 does not ban those answers. A cloze of one of them that drops a peer is still must_not."
   ],
   "fact_lines": [
     "L008",
@@ -1088,15 +1089,12 @@
     {
       "id": "X3",
       "type": "cloze",
-      "example": "The VDAC is the primary transporter of {{c1::nucleotides}}, ions and metabolites ... (x3)",
-      "why": "list item blanked one at a time (seen in logs)",
+      "example": "The VDAC transports {{c1::nucleotides}}. (ions and metabolites dropped). The full sentence with {{c1::nucleotides}}, ions and metabolites left visible is allowed (x3).",
+      "why": "owner rule v4: closed-list siblings (same sentence, one item cloze, other items visible) are allowed for nucleotides/ions/metabolites. Still forbid a cloze of one of those items when a peer was dropped.",
       "detect": {
-        "kind": "answer",
-        "answers": [
-          "nucleotides",
-          "ions",
-          "metabolites"
-        ]
+        "kind": "regex",
+        "field": "text",
+        "pattern": "^(?=[\\s\\S]*\\{\\{c\\d+::(?:nucleotides|ions|metabolites)\\}\\})(?!(?=[\\s\\S]*\\bnucleotides\\b)(?=[\\s\\S]*\\bions\\b)(?=[\\s\\S]*\\bmetabolites\\b))"
       }
     },
     {

@@ -162,7 +162,9 @@ None of the expected cards triggers its own note's `must_not` rules (machine-che
   Recall is therefore "recall of the curated core", and extra good cards land in the judge queue.
 - **G12** is `partial: true`. Expected cards cover the lead, genome, structure, outer membrane, and intermembrane space.
   L127–L174 is the same text as G11, so reuse G11's cards via `line_text`. Raw ids differ from production ids after the
-  junk filter. Remapping is mandatory.
+  junk filter. Remapping is mandatory. X3 follows owner rule v4: a traditional cloze sibling of the VDAC closed list
+  (nucleotides, ions, or metabolites, same sentence, the other items visible) is not a must_not hit. X3 still fires
+  when one of those items is cloze-deleted and a peer is missing from the card.
 - **G02** table lines (L030–L045) partly duplicate the prose and include vague cells ("Either", "Can be positive"). Most are optional.
 
 ## 7. Conflicts between the ideal cards and the v1 validators (for the owner)

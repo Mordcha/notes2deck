@@ -375,6 +375,39 @@ def main():
     expect(srcs == sorted(["1%-6% of all ED patients will present with severe hypertension", "presence of end-organ damage defines disease",
                            "aquaporins = water channels"]), "apkg Source fields have no line tags: %r" % srcs)
 
+    # it17: open lists and bare-number series have more than one right answer; closed-list siblings stay.
+    expect(p._series_blank_problem("Disruption can lead to disorders including neurological disorders and ", "cancer", ".")[0] == "open_list", "open list sibling")
+    expect(p._series_blank_problem("Constantinople withstood two Arab sieges, in ", "674–678", " and 717–718.")[0] == "number_pair", "bare number series")
+    expect(p._series_blank_problem("The air holds oxygen, ", "carbon dioxide", " and nitrogen.") is None, "closed-list sibling kept")
+    expect(p._series_blank_problem("Cells with high ATP demand, such as ", "muscle cells", ", contain more cristae.") is None, "single example is not a list")
+    expect(p._orphan("Of the enzymes in the matrix the major functions include the citric acid cycle.") is not None, "of-the-enzymes orphan")
+    by2 = {"L001": ("L001", "", "Mitochondria take part in calcium signalling and apoptosis."),
+           "L002": ("L002", "", "Cytochrome c release from mitochondria triggers apoptosis.")}
+    expect(p._effect_named_near("apoptosis", ["L001"], by2), "blank is the effect named on a neighbour line")
+
+    # G12 X3, owner rule v4: closed-list VDAC siblings pass the golden and the validator.
+    # A cloze that drops a peer still hits X3. Other must_not rules are unchanged.
+    g12, by12, sk12 = load("G12")
+    quote = "The VDAC is the primary transporter of nucleotides, ions and metabolites between the cytosol and the intermembrane space"
+    full = quote + "."
+    sibs = []
+    for ans in ("nucleotides", "ions", "metabolites"):
+        text = full.replace(ans, "{{c1::" + ans + "}}", 1)
+        sibs.append({"type": "cloze", "text": text, "answer": ans, "source_lines": ["L106", "L107"], "source_quote": quote})
+        b, c, a = cloze_of({"text": text})
+        hit = p.validate_card({"id": "Vx", "type": "cloze", "text_before": b, "cloze": c, "text_after": a,
+                               "answer_kind": "term", "source_lines": ["L106", "L107"], "source_quote": quote}, by12, "", sk12)
+        expect(hit is None, "closed-list sibling " + ans + " kept, got " + str(hit))
+    scored_sibs = sg.score_note(g12, sibs, "cloze", numbered_lines=g12["line_text"])
+    expect("X3" not in scored_sibs["must_not"], "VDAC closed-list siblings are not X3: " + str(scored_sibs["must_not"]))
+    dropped = {"type": "cloze", "text": "The VDAC transports {{c1::nucleotides}}.", "answer": "nucleotides",
+               "source_lines": ["L106"], "source_quote": g12["line_text"]["L106"]}
+    scored_drop = sg.score_note(g12, [dropped], "cloze", numbered_lines=g12["line_text"])
+    expect("X3" in scored_drop["must_not"], "dropped-peer VDAC cloze still X3")
+    x5 = next(r for r in g12["must_not"] if r["id"] == "X5")
+    expect(x5["detect"]["answers"] == ["monoamine oxidase", "kynurenine hydroxylase", "fatty acid-coa ligase",
+                                       "rotenone-insensitive nadh-cytochrome c-reductase"], "X5 answer ban unchanged")
+
     print("prompts v1 tests passed")
 
 
