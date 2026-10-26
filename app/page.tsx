@@ -5,7 +5,7 @@ import { GUIDES } from "./guides/content";
 import { GuideCard } from "./guides/ui";
 import Icon from "@/components/Icon";
 
-const SAMPLES: ({ kind: "cloze"; text: string; source: string } | { kind: "basic"; front: string; back: string; source: string })[] = [
+export const SAMPLES: ({ kind: "cloze"; text: string; source: string } | { kind: "basic"; front: string; back: string; source: string })[] = [
   { kind: "cloze", text: "The fluid mosaic model was proposed by {{Singer and Nicolson}} in 1972.", source: "Singer and Nicolson in 1972" },
   { kind: "cloze", text: "Aquaporins are water channels that were discovered by {{Peter Agre}}.", source: "discovered by Peter Agre" },
   { kind: "cloze", text: "The Na+/K+ pump moves {{3 Na+ out}} and 2 K+ in per ATP.", source: "Na+/K+ pump moves 3 Na+ out and 2 K+ in per ATP" },
