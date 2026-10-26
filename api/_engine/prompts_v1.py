@@ -500,6 +500,9 @@ def _orphan(visible):
         return "dangling reference"
     if re.match(r"(?i)^\s*(because of|due to|as a result of|in addition to|despite|unlike|besides|after|before|from)\s+(this|these|that|those|it|them)\b", visible or ""):
         return "refers back to an earlier sentence"
+    m1 = re.match(r"(?i)^\s*(?:of|among)\s+(?:the|these|those)\s+([a-z]+)\b", visible or "")
+    if m1 and m1.group(1).lower() in ANAPHORA:
+        return "starts with 'of the " + m1.group(1).lower() + "', which points back to an earlier sentence"
     text = visible or ""
     m0 = re.match(r"(?i)^\s*(he|she|his|her|its|their|they|it)\b", text)
     if m0 and not re.match(r"(?i)^\s*it\s+(?:is|was)\s+\w+\s+(?:that|to)\b", text):
@@ -692,6 +695,47 @@ def _effect_shared(before, answer, ids, by_id):
     return any(j not in ids and is_fact_bearing(by_id[j][2]) and pat.search(norm_text(by_id[j][2])) for j in near)
 
 
+OPEN_LIST = re.compile(r"(?i)\b(?:including|such as|e\.g\.,?|for example|for instance|among others)(?=\W)")
+NUM_ITEM = r"\d[\d,.]*(?:\s*(?:–|-|to)\s*\d[\d,.]*)?(?:\s*(?:BC|AD|BCE|CE|%))?"
+
+
+def _in_series(before, after):
+    """The blank sits in a coordinated series: a list joiner touches it on one side."""
+    return bool(re.search(r"(?i)(?:,|\band|\bor)(?:\s+(?:the|a|an))?\s*$", before)
+                or re.match(r"(?i)\s*(?:and|or)\b", after) or re.match(r"(?i)\s*,[^.;:]*\b(?:and|or)\b", after))
+
+
+def _series_blank_problem(before, answer, after):
+    """Sibling cloze is right for a closed list (one item hidden, the rest visible, one answer). Two cases still
+    have more than one right answer: an open list ('including', 'such as') and a series of bare numbers."""
+    before, after = before or "", after or ""
+    if not _in_series(before, after): return None
+    m = None
+    for m in OPEN_LIST.finditer(before): pass
+    if m and not re.search(r"[.;:]", before[m.end():]) and (
+            re.search(r"(?i)(?:,|\band\b|\bor\b)", before[m.end():])
+            or re.match(r"(?i)\s*(?:and|or)\b|\s*,[^.;:]*\b(?:and|or)\b", after)):
+        return ("open_list", "the blank is one item of an open list ('including', 'such as'), so other right answers fit; "
+                "hide the named subject or another single fact instead")
+    if re.fullmatch(NUM_ITEM, (answer or "").strip()) and (
+            re.search(r"(?i)(?:^|[\s,(])" + NUM_ITEM + r"\s*(?:,|and|or)\s*$", before[-30:])
+            or re.match(r"(?i)\s*(?:,|and|or)\s*" + NUM_ITEM, after)):
+        return "number_pair", "the blank is one of a series of bare numbers, so another one fits too; card what tells them apart"
+    return None
+
+
+def _effect_named_near(answer, ids, by_id):
+    """Reverse of _effect_shared: the hidden term is the effect of a causal verb on a neighbouring line."""
+    if not answer or _symbolish(answer) or numbers_in(answer): return False
+    cause = re.compile(r"(?i)\b(?:triggers?|triggered|causes?|caused|induces?|induced|leads? to|led to|results? in|resulted in)\s+"
+                       + re.escape(answer.strip()) + r"(?![A-Za-z0-9])")
+    order = sorted(by_id, key=lambda i: int(i[1:]))
+    pos = [order.index(i) for i in ids if i in by_id]
+    if not pos: return False
+    near = order[max(0, min(pos) - 2):max(pos) + 3]
+    return any(j not in ids and is_fact_bearing(by_id[j][2]) and cause.search(by_id[j][2]) for j in near)
+
+
 def _no_cite(t):
     """Drop wiki-style citation markers ("[14]"): page furniture, never part of a fact."""
     return re.sub(r"\s*\[\d+\]", "", t or "")
@@ -815,6 +859,10 @@ def validate_card(card, by_id, breadcrumb, skipped):
         if bp: return bp
         if _effect_shared(card.get("text_before") or "", answer, ids, by_id):
             return "shared_answer", "the hidden effect is also stated on a neighbouring line, so the blank fits both; hide the cause or agent"
+        sp = _series_blank_problem(card.get("text_before") or "", answer, card.get("text_after") or "")
+        if sp: return sp
+        if _effect_named_near(answer, ids, by_id):
+            return "shared_answer", "the hidden term is the effect named on a neighbouring line, so the blank fits both; hide the cause or agent there"
     why = _orphan(visible)
     if why: return "orphan", why
     blob = sentence + " " + answer
