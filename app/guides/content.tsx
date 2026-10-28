@@ -13,7 +13,14 @@ export type GuideIconName = "atom" | "cards" | "notion" | "lecture" | "pdf" | "s
 export type GuideExample =
   | { kind: "basic"; front: string; back: string; source: string }
   | { kind: "cloze"; text: string; source: string };
-export type GuideStep = { title: string; text: string };
+export type GuideFigure = { src: string; alt: string; width: number; height: number };
+export type GuideStep = { title: string; text: string; figure?: GuideFigure };
+
+const tryForm: GuideFigure = { src: "/guides/try-form-desktop.webp", alt: "Notes2Deck Try page form to paste notes and make a deck", width: 1280, height: 693 };
+const tryPreview: GuideFigure = { src: "/guides/try-preview-desktop.webp", alt: "Deck result with coverage line and Download .apkg button", width: 1280, height: 693 };
+const sampleCards: GuideFigure = { src: "/guides/sample-cards-desktop.webp", alt: "Sample Cloze and Basic cards from biology notes", width: 710, height: 460 };
+const notionPublish: GuideFigure = { src: "/guides/notion-publish-desktop.webp", alt: "Notion Share Publish tab with Publish to web panel", width: 545, height: 345 };
+const ankiImport: GuideFigure = { src: "/guides/anki-import-desktop.webp", alt: "How it works step 3: Import into Anki", width: 690, height: 190 };
 export type GuideBlock = { heading: string; text: string };
 export type Guide = {
   slug: string;
@@ -29,6 +36,7 @@ export type Guide = {
   tipsTitle?: string;
   tipItems?: string[];
   examples: GuideExample[];
+  exampleFigure?: GuideFigure;
   snippet?: "cardtype" | "notion" | "result";
   close?: string;
   actions?: { href: string; label: string }[];
@@ -50,11 +58,11 @@ export const GUIDES: Guide[] = [
     },
     steps: [
       { title: "Pick the part you want to study", text: "A full 300-page textbook is not one deck. Choose a chapter, a lecture, or one paper. Smaller decks are easier to review and easier to fix." },
-      { title: "Upload the PDF on Full docs", text: `On the Try page, choose Upload PDF / .txt / .md. Full docs takes PDFs up to ${uploadMb} and ${pdfPages} pages, and up to ${deckChars} characters per deck. Split longer files into parts.` },
+      { title: "Upload the PDF on Full docs", text: `On the Try page, choose Upload PDF / .txt / .md. Full docs takes PDFs up to ${uploadMb} and ${pdfPages} pages, and up to ${deckChars} characters per deck. Split longer files into parts.`, figure: tryForm },
       { title: "Add a focus if you want one", text: "The optional focus box takes a short hint, such as “drug mechanisms and doses only” or “skip the history section”." },
       { title: "Choose Cloze or Basic", text: "Cloze blanks a word or phrase in a sentence. Basic asks a short question. If you are not sure, read [Cloze vs Basic cards](/guides/cloze-vs-basic-cards)." },
-      { title: "Make the deck and read the coverage line", text: "It shows how many cards you got and what share of your lines got at least one card. Running headers, page numbers, and figure captions often stay uncovered. That gap is expected." },
-      { title: "Import the .apkg", text: "Double-click the file with Anki open, or use File → Import on desktop. AnkiDroid and AnkiMobile open .apkg files too." },
+      { title: "Make the deck and read the coverage line", text: "It shows how many cards you got and what share of your lines got at least one card. Running headers, page numbers, and figure captions often stay uncovered. That gap is expected.", figure: tryPreview },
+      { title: "Import the .apkg", text: "Double-click the file with Anki open, or use File → Import on desktop. AnkiDroid and AnkiMobile open .apkg files too.", figure: ankiImport },
     ],
     sections: [
       { heading: "What a PDF costs on Full docs", text: `Full docs is ${docsPrice} a month for ${DOCS_PAGES_PER_MONTH} pages. A page here means ${pageChars} characters of extracted text, not a PDF page. A slide deck with a few words per slide uses far fewer pages than its page count. A dense two-column article uses more. The counter on the Try page shows the page cost before you make the deck. If you run out mid-month, page packs add 100 pages for ${pack100} or 500 pages for ${pack500}, and they do not expire.` },
@@ -97,9 +105,9 @@ export const GUIDES: Guide[] = [
     },
     steps: [
       { title: "Export the slides as a PDF", text: "PowerPoint: File → Export (or Save As) → PDF. To include your speaker notes, choose the Notes Pages layout in the options. Google Slides: File → Download → PDF document. For speaker notes, use File → Print settings and preview, choose 1 slide with notes, then download as PDF. Keynote: File → Export To → PDF, and tick Include presenter notes if you want them. If your teacher only shares the slides as a PDF, skip this step. If they only share images or a scanned handout, the text cannot be read yet." },
-      { title: "Upload on Full docs", text: `On the Try page, choose Upload PDF / .txt / .md. Full docs takes PDFs up to ${uploadMb} and ${pdfPages} pages. A 120-slide course block is three uploads: split by lecture, which also gives you tidier decks.` },
+      { title: "Upload on Full docs", text: `On the Try page, choose Upload PDF / .txt / .md. Full docs takes PDFs up to ${uploadMb} and ${pdfPages} pages. A 120-slide course block is three uploads: split by lecture, which also gives you tidier decks.`, figure: tryForm },
       { title: "Tell it what matters", text: "Use the optional focus box for a short hint, such as “mechanisms and side effects” or “skip the learning objectives slide”. Then choose Cloze or Basic. Cloze works well for slide bullets. Basic works well for “what is” and “why” questions." },
-      { title: "Read the coverage line, then import", text: "The result line shows how many cards you got and what share of your lines got at least one card. Slide titles, “Questions?”, and dates usually stay uncovered, and that is fine. Download the .apkg and double-click it with Anki open, or use File → Import. AnkiDroid and AnkiMobile open it too." },
+      { title: "Read the coverage line, then import", text: "The result line shows how many cards you got and what share of your lines got at least one card. Slide titles, “Questions?”, and dates usually stay uncovered, and that is fine. Download the .apkg and double-click it with Anki open, or use File → Import. AnkiDroid and AnkiMobile open it too.", figure: tryPreview },
     ],
     tipsTitle: "Tips for slide decks",
     tipItems: [
@@ -140,10 +148,10 @@ export const GUIDES: Guide[] = [
     steps: [
       { title: "Get the PDF with selectable text", text: "The publisher PDF or the version from your library is best. Try to highlight a sentence; if it highlights, Notes2Deck can read it. Scanned copies are not read yet." },
       { title: "Trim the parts you will not study", text: "References, author disclosures, and supplementary tables add characters without useful cards. Save only the pages you need with your PDF app's print or export option." },
-      { title: "Upload on Full docs", text: `On the Try page, choose Upload PDF / .txt / .md. PDFs can be up to ${uploadMb} and ${pdfPages} pages, and a deck can hold up to ${deckChars} characters.` },
+      { title: "Upload on Full docs", text: `On the Try page, choose Upload PDF / .txt / .md. PDFs can be up to ${uploadMb} and ${pdfPages} pages, and a deck can hold up to ${deckChars} characters.`, figure: tryForm },
       { title: "Set a focus", text: "The optional focus box takes a short hint, such as “primary outcome, hazard ratios, adverse events” or “methods and inclusion criteria only”." },
       { title: "Choose Cloze or Basic", text: "Cloze is quick for numbers and names in a sentence. Basic is good for “what did the trial compare” style questions." },
-      { title: "Check the coverage line, then import", text: "It shows how many cards you got and what share of lines got at least one card. Headers, figure labels, and affiliations usually stay uncovered. Double-click the .apkg with Anki open, or use File → Import." },
+      { title: "Check the coverage line, then import", text: "It shows how many cards you got and what share of lines got at least one card. Headers, figure labels, and affiliations usually stay uncovered. Double-click the .apkg with Anki open, or use File → Import.", figure: tryPreview },
     ],
     sections: [
       { heading: "What a paper costs on Full docs", text: `Full docs is ${docsPrice} a month for ${DOCS_PAGES_PER_MONTH} pages, where a page is ${pageChars} characters of extracted text. A typical 8 to 12 page article with the references trimmed is often 30,000 to 50,000 characters, about 10 to 17 pages, so a month covers roughly 15 to 30 papers depending on length. The counter on the Try page shows the cost before you make the deck. Page packs add 100 pages for ${pack100} or 500 pages for ${pack500} if you need more, and they do not expire.` },
@@ -193,6 +201,7 @@ export const GUIDES: Guide[] = [
       { kind: "basic", front: "Who proposed the fluid mosaic model, and in what year?", back: "Singer and Nicolson, 1972", source: "fluid mosaic model proposed by Singer and Nicolson in 1972" },
       { kind: "cloze", text: "Small nonpolar molecules like {{c1::oxygen}}, CO2, and N2 cross the plasma membrane freely.", source: "Small nonpolar molecules like oxygen, CO2, and N2 cross the plasma membrane freely." },
     ],
+    exampleFigure: sampleCards,
     related: ["cloze-vs-basic-cards", "lecture-notes-to-anki"],
     faq: [
       ["What is an atomic flashcard?", "A flashcard that tests exactly one fact, with a single Cloze deletion or a short Basic back."],
@@ -217,6 +226,7 @@ export const GUIDES: Guide[] = [
       { kind: "cloze", text: "Aquaporins were discovered by {{c1::Peter Agre}}.", source: "aquaporins = water channels, discovered by Peter Agre (Nobel Chem 2003)" },
       { kind: "basic", front: "What does the Na+/K+ pump move per ATP?", back: "3 Na+ out and 2 K+ in", source: "Na+/K+ pump moves 3 Na+ out and 2 K+ in per ATP" },
     ],
+    exampleFigure: sampleCards,
     snippet: "cardtype",
     related: ["atomic-anki-cards", "lecture-notes-to-anki"],
     faq: [
@@ -231,7 +241,7 @@ export const GUIDES: Guide[] = [
     icon: "notion",
     intro: "Notes2Deck can read a Notion page that has been published to the web. A private page stays in your workspace until Notion’s own integration is available. Until then, publish the page or paste the text.",
     steps: [
-      { title: "Publish the page", text: "In Notion, open the page, choose Share, then Publish, and turn on Publish to web. Copy the notion.so or notion.site link. A link that is only shared with people in your workspace is not public." },
+      { title: "Publish the page", text: "In Notion, open the page, choose Share, then Publish, and turn on Publish to web. Copy the notion.so or notion.site link. A link that is only shared with people in your workspace is not public.", figure: notionPublish },
       { title: "Import it on the Try page", text: "Full docs includes the Notion field. Paste the public link and choose Import. The field is labeled Notion, with a Beta tag. Headings, bullets, quotes, and tables come through as text." },
       { title: "Or paste, on any plan", text: "Select the page in Notion, copy, and paste into the notes box. The free demo accepts about 1,500 characters. Longer notes need Paste or Full docs." },
       { title: "Or export Markdown", text: "Notion’s Export → Markdown & CSV writes an .md file. Upload that file on Full docs, or paste it. Images in the export are not turned into cards." },
@@ -255,10 +265,10 @@ export const GUIDES: Guide[] = [
     icon: "lecture",
     intro: "Messy lecture notes are enough. Notes2Deck expands shorthand on the card (w/ becomes with, bc becomes because) and keeps your original line in the Source field, so you can see what the card was made from.",
     steps: [
-      { title: "Bring the notes in", text: "Paste them, or on Full docs upload a PDF, .txt, or .md file. The PDF has to contain selectable text. A scan, which is a picture of a page, is not read. See [PDF to Anki](/guides/pdf-to-anki)." },
+      { title: "Bring the notes in", text: "Paste them, or on Full docs upload a PDF, .txt, or .md file. The PDF has to contain selectable text. A scan, which is a picture of a page, is not read. See [PDF to Anki](/guides/pdf-to-anki).", figure: tryForm },
       { title: "Stay inside the plan limit", text: `The free demo is about 1,500 characters. Paste allows 20,000 characters per deck and 10 decks a day. Full docs allows 150,000 characters per deck, 50 pages, and draws from a monthly allowance of 300 pages (3,000 characters each). PDFs can be up to ${UPLOAD_LIMIT_MB} MB and 50 pages; split longer documents into parts.` },
-      { title: "Generate, then read the coverage line", text: "Choose Cloze or Basic and make the deck. The result line reports how many of your lines got at least one card. A heading, a date, or “see slide 12” often stays uncovered. That gap is expected." },
-      { title: "Import the .apkg", text: "On Anki desktop, double-click the file or use File → Import. AnkiDroid and AnkiMobile open an .apkg as well. The note type in the deck is Notes2Deck Cloze or Notes2Deck Basic." },
+      { title: "Generate, then read the coverage line", text: "Choose Cloze or Basic and make the deck. The result line reports how many of your lines got at least one card. A heading, a date, or “see slide 12” often stays uncovered. That gap is expected.", figure: tryPreview },
+      { title: "Import the .apkg", text: "On Anki desktop, double-click the file or use File → Import. AnkiDroid and AnkiMobile open an .apkg as well. The note type in the deck is Notes2Deck Cloze or Notes2Deck Basic.", figure: ankiImport },
       { title: "Suspend a card you do not want", text: "In Anki’s browser, select the card and suspend it (the @ shortcut on desktop). Fix the source line in your notes if the fact was wrong, then generate again. An unchanged card is the same note on a later import, because its identity is the card text." },
     ],
     tip: "Notes2Deck Cloze and Notes2Deck Basic keep the same note type each time you import, so Anki does not add a second copy of those note types.",
