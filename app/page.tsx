@@ -54,7 +54,7 @@ export default function Home() {
           <li><Icon name="note" /><b>One note</b><span>One sentence becomes one note. A Cloze list keeps a blank for each item. Every card keeps the source line it came from, and anything not in your notes is dropped.</span></li>
           <li><Icon name="download" /><b>Import into Anki</b><span>Download the .apkg, double-click, study. A coverage report shows which lines got cards.</span></li>
         </ol>
-        <p className="small">Studying medicine, nursing, PA, NP, imaging, or a STEM course? Start with a guide: <a href="/guides/pdf-to-anki">PDF to Anki</a> · <a href="/guides/lecture-slides-to-anki">lecture slides to Anki</a> · <a href="/guides/research-paper-to-anki">research paper to Anki</a> · <a href="/guides">all guides</a>.</p>
+        <p className="small">Studying medicine, nursing, PA, NP, imaging, or a STEM course? Start with a guide: <a href="/guides/pdf-to-anki">PDF to Anki</a> · <a href="/guides/study-guide-to-anki">study guides</a> · <a href="/guides/lecture-slides-to-anki">lecture slides to Anki</a> · <a href="/guides/research-paper-to-anki">research paper to Anki</a> · <a href="/guides">all guides</a>.</p>
       </section>
 
       <section id="samples"><h2>Sample cards</h2><p className="muted">Real output from messy biology notes. One sentence stays one note: a Cloze list keeps a blank for each item, and a Basic card asks for a short answer.</p>
@@ -77,7 +77,7 @@ export default function Home() {
       </section>
 
       <section id="guides"><h2>Guides</h2>
-        <p className="muted">Short guides on PDFs, lecture slides, research papers, public Notion pages, lecture notes, atomic cards, and Cloze vs Basic.</p>
+        <p className="muted">Short guides on PDFs, study guides, lecture slides, research papers, public Notion pages, lecture notes, atomic cards, and Cloze vs Basic.</p>
         <div className="guide-grid">{GUIDES.map((g) => <GuideCard key={g.slug} g={g} heading="h3" />)}</div>
       </section>
 

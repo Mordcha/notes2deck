@@ -238,9 +238,11 @@ const publicCopy = [...FAQ.flat(), ...PRICING.flatMap((p) => [p.name, ...p.featu
 assert.match(publicCopy, /Basic/);
 assert.doesNotMatch(publicCopy, /Q\/A|Q&A|question-and-answer|question\/answer/i);
 {
-  const guideCopy = GUIDES.map((g) => [g.title, g.description, g.intro, g.preface?.heading, g.preface?.text, g.tip, g.tipsTitle, g.close, ...g.steps.flatMap((s) => [s.title, s.text]), ...(g.sections ?? []).flatMap((s) => [s.heading, s.text]), ...(g.tipItems ?? []), ...(g.actions ?? []).map((a) => a.label), ...(g.faq ?? []).flat()].filter((x) => x).join("\n")).join("\n");
+  const blockText = (blocks?: { heading: string; text: string; parts?: ({ kind: "p"; text: string } | { kind: "ul"; items: string[] })[] }[]) =>
+    (blocks ?? []).flatMap((s) => [s.heading, s.text, ...(s.parts ?? []).flatMap((p) => p.kind === "ul" ? p.items : [p.text])]);
+  const guideCopy = GUIDES.map((g) => [g.title, g.description, g.intro, g.preface?.heading, g.preface?.text, g.tip, g.tipsTitle, g.close, ...g.steps.flatMap((s) => [s.title, s.text]), ...blockText(g.lead), ...blockText(g.sections), ...blockText(g.tail), ...(g.tipItems ?? []), ...(g.actions ?? []).map((a) => a.label), ...(g.faq ?? []).flat()].filter((x) => x).join("\n")).join("\n");
   assert.equal(new Set(GUIDES.map((g) => g.slug)).size, GUIDES.length);
-  assert.deepEqual(GUIDES.slice(0, 3).map((g) => g.slug), ["pdf-to-anki", "lecture-slides-to-anki", "research-paper-to-anki"]);
+  assert.deepEqual(GUIDES.slice(0, 4).map((g) => g.slug), ["pdf-to-anki", "study-guide-to-anki", "lecture-slides-to-anki", "research-paper-to-anki"]);
   for (const q of ["Can I get a refund?", "If I cancel, do I lose access right away?", "How do I manage billing?", "How is usage counted?"]) {
     assert.ok(FAQ.some(([question]) => question === q), q);
   }

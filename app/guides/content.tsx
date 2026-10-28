@@ -21,7 +21,8 @@ const tryPreview: GuideFigure = { src: "/guides/try-preview-desktop.webp", alt: 
 const sampleCards: GuideFigure = { src: "/guides/sample-cards-desktop.webp", alt: "Sample Cloze and Basic cards from biology notes", width: 710, height: 460 };
 const notionPublish: GuideFigure = { src: "/guides/notion-publish-desktop.webp", alt: "Notion Share Publish tab with Publish to web panel", width: 545, height: 345 };
 const ankiImport: GuideFigure = { src: "/guides/anki-import-desktop.webp", alt: "How it works step 3: Import into Anki", width: 690, height: 190 };
-export type GuideBlock = { heading: string; text: string };
+export type GuidePart = { kind: "p"; text: string } | { kind: "ul"; items: string[] };
+export type GuideBlock = { heading: string; text: string; parts?: GuidePart[] };
 export type Guide = {
   slug: string;
   title: string;
@@ -30,8 +31,10 @@ export type Guide = {
   icon: GuideIconName;
   intro: string;
   preface?: GuideBlock;
+  lead?: GuideBlock[];
   steps: GuideStep[];
   sections?: GuideBlock[];
+  tail?: GuideBlock[];
   tip: string;
   tipsTitle?: string;
   tipItems?: string[];
@@ -85,11 +88,117 @@ export const GUIDES: Guide[] = [
       { href: "/#pricing", label: `Get Full docs, ${docsPrice}/month` },
       { href: "/try", label: "Try a page free" },
     ],
-    related: ["lecture-slides-to-anki", "research-paper-to-anki", "cloze-vs-basic-cards"],
+    related: ["lecture-slides-to-anki", "research-paper-to-anki", "cloze-vs-basic-cards", "study-guide-to-anki"],
     faq: [
       ["Can Notes2Deck read a scanned PDF?", "Not yet. Use a PDF with selectable text, or run text recognition (OCR) in your PDF app first."],
       ["How many pages can one PDF have?", `Up to ${pdfPages} PDF pages and ${uploadMb} per upload, and up to ${deckChars} characters per deck. Split longer PDFs into parts.`],
       ["Does a 10-page PDF use 10 pages of my allowance?", `Not necessarily. Full docs counts ${pageChars} characters as one page, so a light slide PDF uses less and a dense article can use more.`],
+    ],
+  },
+  {
+    slug: "study-guide-to-anki",
+    title: "Study guide to Anki: upload a study guide PDF of up to 50 pages",
+    description: "How to turn a study guide into an Anki deck: the 50-page upload limit, how to export and split a PDF, and what it costs on Full docs.",
+    minutes: 7,
+    icon: "pdf",
+    intro: "A study guide is often the best thing to make cards from. Someone has already cut the course down to what matters. Notes2Deck reads the text in your study guide PDF and turns it into an Anki deck where each card tests one fact and keeps the line it came from. This works for exam review sheets in medicine, PA, NP, nursing, imaging, STEM, and any other course.",
+    lead: [
+      {
+        heading: "The limits, up front",
+        text: "Read these before you buy Full docs, so you know what fits.",
+        parts: [
+          { kind: "ul", items: [
+            `**${pdfPages} pages per upload.** A PDF can have up to ${pdfPages} pages.`,
+            `**${uploadMb} per upload.** Most text PDFs are far smaller than this.`,
+            `**${deckChars} characters per deck.** That is about ${pdfPages} full pages of dense text.`,
+            `**${DOCS_PAGES_PER_MONTH} pages a month on Full docs, for ${docsPrice}.** Here a page means ${pageChars} characters of extracted text, not a PDF page.`,
+            "**Selectable text only.** Scanned pages are not read yet.",
+          ] },
+          { kind: "p", text: "Paste plans work differently: they take pasted text only, not file uploads. See [Pricing](/pricing) for every plan side by side." },
+          { kind: "p", text: `Most study guides fit inside ${pdfPages} pages. A unit review, a midterm guide, or a block exam outline is usually 5 to 40 pages. If yours is longer, split it. That is covered below.` },
+        ],
+      },
+      {
+        heading: "Why 50 pages is a good size",
+        text: `${pdfPages} pages of dense text is about ${deckChars} characters. That is roughly 37,000 tokens of input for the model, before any instructions are added. It is a lot of text to read closely, line by line. Keeping each upload to one section means every line gets checked for something worth a card. It also gives you a deck you can review and fix in one sitting.`,
+        parts: [
+          { kind: "p", text: "The less filler you send, the better. Title pages, tables of contents, and blank answer boxes add characters but not cards." },
+        ],
+      },
+      {
+        heading: "Prepare your PDF",
+        text: "First, check that the PDF has real text. Open it and try to highlight a sentence. If the words highlight, Notes2Deck can read them. If the whole page highlights as one picture, it is a scan. Run text recognition (OCR) in your PDF app and save a new copy first.",
+        parts: [
+          { kind: "p", text: "If your study guide is not a PDF yet, or you only want some of its pages, export one. Any of these work:" },
+          { kind: "ul", items: [
+            `**Your browser.** Open the file or page, choose Print, and set the destination to **Save as PDF**. In the Pages box, type a range such as 1-${pdfPages} to save only those pages. On a Mac, you can also use the PDF button in the print dialog.`,
+            "**Microsoft Word.** Choose File → Save As (or Export) and pick PDF. Under Options, you can set a page range.",
+            "**PDF24.** A free PDF toolkit for Windows and the web. Use its Split or Extract pages tool to save the pages you want.",
+            "**Sejda.** An online PDF editor. Use Split or Extract pages, then download the new file. The free version has daily limits.",
+            "**PDFgear.** A free PDF app for Windows, Mac, and mobile. Use Split or Extract pages, or Print to PDF with a page range.",
+          ] },
+          { kind: "p", text: "Export from the original file when you can. A PDF saved from Word, Google Docs, or PowerPoint has cleaner text than one that was printed and scanned." },
+        ],
+      },
+    ],
+    steps: [
+      { title: "Pick one section.", text: "Choose a unit, a chapter, or the part of the guide for one exam. Smaller decks are easier to review and easier to fix." },
+      { title: "Trim what you will not study.", text: "Save only the pages you need. Leave out the cover, the table of contents, and answer keys you do not want as cards." },
+      { title: "Upload the PDF on Full docs.", text: "On the [Try page](/try), choose Upload PDF / .txt / .md. The counter shows the page cost before you make the deck." },
+      { title: "Add a focus if you want one.", text: "The optional focus box takes a short hint, such as “definitions and formulas only” or “skip the practice questions”." },
+      { title: "Choose Cloze or Basic.", text: "Cloze blanks a word or phrase in a sentence. Basic asks a short question. If you are not sure, read [Cloze vs Basic cards](/guides/cloze-vs-basic-cards)." },
+      { title: "Make the deck and read the coverage line.", text: "It shows how many cards you got and what share of your lines got at least one card. Headers, page numbers, and blank prompts often stay uncovered. That gap is expected." },
+      { title: "Import the .apkg.", text: "Double-click the file with Anki open, or use File → Import. AnkiDroid and AnkiMobile open .apkg files too." },
+    ],
+    sections: [
+      {
+        heading: "When your study guide is over 50 pages",
+        text: `Split it into parts of up to ${pdfPages} pages each, and upload each part as its own deck.`,
+        parts: [
+          { kind: "ul", items: [
+            "**Split by section when you can.** A 90-page guide with three units becomes three uploads, one per unit. Each deck then matches a topic you can study on its own.",
+            `**If there are no clear sections, split at ${pdfPages}.** Export pages 1-${pdfPages}, then 51-100, and so on. Use the full ${pdfPages} when you can. Fewer, larger parts mean fewer decks to manage.`,
+            "**Name the files in order,** such as cardio-guide-part1.pdf and cardio-guide-part2.pdf, so you know which part you have done.",
+          ] },
+          { kind: "p", text: "Each part uses pages from your monthly allowance based on its characters. A 100-page guide split in two costs about the same as the whole guide would." },
+        ],
+      },
+    ],
+    tipsTitle: "Tips for cleaner cards",
+    tipItems: [
+      "**Delete the questions, keep the answers.** If your guide has blank practice questions, cut them or fill them in first. A blank line has no fact to test.",
+      "**Tables come through as text.** Each fact in a row becomes its own card, named by its row and column.",
+      "**Light pages cost less.** A sparse outline with a few words per page uses far fewer pages of your allowance than its PDF page count.",
+      "**Suspend, do not argue.** If a card is not useful, suspend it in Anki. Every card keeps its Source line, so you can find the passage in your guide in seconds.",
+    ],
+    tip: "Delete the questions, keep the answers. If your guide has blank practice questions, cut them or fill them in first. A blank line has no fact to test.",
+    tail: [
+      {
+        heading: "Example",
+        text: "A 42-page midterm study guide for a physiology course has a cover page, a 2-page table of contents, and 6 pages of blank practice questions. Save pages 4-36 only and upload that file. The deck covers the content pages, and the coverage line tells you how many of those lines got a card.",
+        parts: [
+          { kind: "p", text: "A 120-page board review outline is too big for one upload. Split it by system into three PDFs of about 40 pages each, and make one deck per system." },
+          { kind: "p", text: `Not sure yet? The free demo on the [Try page](/try) takes about ${freeChars} characters of pasted text. Copy one page of your guide in and check the card style before you upgrade.` },
+        ],
+      },
+    ],
+    examples: [
+      { kind: "cloze", text: "The Na+/K+ pump moves {{c1::3 Na+ out and 2 K+ in}} per ATP.", source: "Na+/K+ pump moves 3 Na+ out and 2 K+ in per ATP" },
+      { kind: "basic", front: "Who discovered aquaporins?", back: "Peter Agre", source: "aquaporins = water channels, discovered by Peter Agre (Nobel Chem 2003)" },
+    ],
+    snippet: "result",
+    actions: [
+      { href: "/#pricing", label: `Get Full docs, ${docsPrice}/month` },
+      { href: "/try", label: "Try a page free" },
+    ],
+    related: ["pdf-to-anki", "lecture-notes-to-anki", "lecture-slides-to-anki", "cloze-vs-basic-cards", "atomic-anki-cards"],
+    faq: [
+      ["How many pages can one study guide PDF have?", `Up to ${pdfPages} PDF pages and ${uploadMb} per upload, and up to ${deckChars} characters per deck. Split longer guides into parts.`],
+      ["Does a 30-page guide use 30 pages of my allowance?", `Not necessarily. Full docs counts ${pageChars} characters as one page. A sparse outline uses less, and a dense guide can use more. The Try page shows the cost before you make the deck.`],
+      ["My guide is 80 pages. What should I do?", "Split it into two files, such as by unit, or pages 1-50 and 51-80. Upload each one as its own deck."],
+      ["Can I upload a scanned study guide?", "Not yet. Use a PDF with selectable text, or run text recognition (OCR) in your PDF app first."],
+      ["Do I need Full docs to use a study guide?", "To upload a PDF, yes. If you can copy the text out of your guide, the Paste plans take pasted text instead. See [Pricing](/pricing) for the limits on each plan."],
+      ["Will it make up facts that are not in my guide?", "No. Every card keeps the line it came from, and cards whose answer is not in that line are dropped."],
     ],
   },
   {
@@ -277,7 +386,7 @@ export const GUIDES: Guide[] = [
       { kind: "basic", front: "Who discovered aquaporins?", back: "Peter Agre", source: "aquaporins = water channels, discovered by Peter Agre (Nobel Chem 2003)" },
     ],
     snippet: "result",
-    related: ["pdf-to-anki", "atomic-anki-cards", "cloze-vs-basic-cards"],
+    related: ["pdf-to-anki", "atomic-anki-cards", "cloze-vs-basic-cards", "study-guide-to-anki"],
     faq: [
       ["How do I import an .apkg into Anki?", "On Anki desktop, double-click the file or use File → Import. AnkiDroid and AnkiMobile can open an .apkg as well. The cards use the Notes2Deck Cloze or Notes2Deck Basic note type."],
     ],
