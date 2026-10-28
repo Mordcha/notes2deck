@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { Guide, GuideExample, GuideFigure, GuideIconName } from "./content";
+import type { Guide, GuideBlock, GuideExample, GuideFigure, GuideIconName } from "./content";
 
 export function GuideIcon({ name }: { name: GuideIconName }) {
   const path: Record<GuideIconName, ReactNode> = {
@@ -25,10 +25,23 @@ export function GuideCard({ g, heading }: { g: Guide; heading: "h2" | "h3" }) {
 }
 
 function inline(text: string): ReactNode {
-  return text.split(/(\[[^\]]+\]\([^)]+\))/g).map((part, i) => {
+  return text.split(/(\[[^\]]+\]\([^)]+\)|\*\*[^*]+\*\*)/g).map((part, i) => {
     const link = part.match(/^\[([^\]]+)\]\((\/[^)]*)\)$/);
-    return link ? <a key={i} href={link[2]}>{link[1]}</a> : part;
+    if (link) return <a key={i} href={link[2]}>{link[1]}</a>;
+    const bold = part.match(/^\*\*([^*]+)\*\*$/);
+    if (bold) return <b key={i}>{bold[1]}</b>;
+    return part;
   });
+}
+
+function Block({ block }: { block: GuideBlock }) {
+  return <div>
+    <h2>{block.heading}</h2>
+    <p>{inline(block.text)}</p>
+    {block.parts?.map((part, i) => part.kind === "ul"
+      ? <ul key={i}>{part.items.map((item) => <li key={item}>{inline(item)}</li>)}</ul>
+      : <p key={i}>{inline(part.text)}</p>)}
+  </div>;
 }
 
 function cloze(t: string) {
@@ -75,13 +88,15 @@ export function GuideBody({ g, related }: { g: Guide; related: Guide[] }) {
     <p className="small"><a href="/guides">Guides</a> · {g.minutes} min read</p>
     <h1>{g.title}</h1>
     <p>{inline(g.intro)}</p>
-    {g.preface && <><h2>{g.preface.heading}</h2><p>{inline(g.preface.text)}</p></>}
+    {g.preface && <Block block={g.preface} />}
+    {g.lead?.map((block) => <Block key={block.heading} block={block} />)}
     <h2>Steps</h2>
     <ol className="guide-steps">{g.steps.map((s) => <li key={s.title}><b>{s.title}</b><span>{inline(s.text)}</span>{s.figure && <GuideShot shot={s.figure} />}</li>)}</ol>
-    {g.sections?.map((s) => <div key={s.heading}><h2>{s.heading}</h2><p>{inline(s.text)}</p></div>)}
+    {g.sections?.map((block) => <Block key={block.heading} block={block} />)}
     {g.tipItems?.length
       ? <><h2>{g.tipsTitle || "Tips"}</h2><ul>{g.tipItems.map((t) => <li key={t}>{inline(t)}</li>)}</ul></>
       : <p className="callout"><b>Tip.</b> {g.tip}</p>}
+    {g.tail?.map((block) => <Block key={block.heading} block={block} />)}
     <h2>Example cards</h2>
     <p className="small">Rendered the way the Try page preview shows them. A Cloze deletion is the highlighted answer. A Basic card shows the front, then the back.</p>
     {g.exampleFigure && <GuideShot shot={g.exampleFigure} />}
