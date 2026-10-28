@@ -81,6 +81,9 @@ footer .logo{display:inline-flex;margin-bottom:12px;color:#0f172a}
 .callout{background:#eef2ff;border:1px solid #c7d2fe;border-left:4px solid #4f46e5;border-radius:12px;padding:14px 16px}
 .snippet{margin:20px 0 8px;padding:0}
 .snippet .imports,.snippet .row{margin-top:8px}
+.guide-shot{margin:14px 0 0}
+.guide-shot img{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.guide-shot figcaption{margin-top:8px}
 .related{list-style:none;padding:0}
 .related li{margin:12px 0}
 .related a{font-weight:600}

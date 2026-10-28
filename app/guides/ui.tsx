@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { Guide, GuideExample, GuideIconName } from "./content";
+import type { Guide, GuideExample, GuideFigure, GuideIconName } from "./content";
 
 export function GuideIcon({ name }: { name: GuideIconName }) {
   const path: Record<GuideIconName, ReactNode> = {
@@ -36,6 +36,13 @@ function cloze(t: string) {
     ? <mark key={i}>[{p.replace(/^\{\{c\d+::/, "").replace(/(::[^}]*)?\}\}$/, "")}]</mark> : p);
 }
 
+function GuideShot({ shot }: { shot: GuideFigure }) {
+  return <figure className="guide-shot">
+    <img src={shot.src} alt={shot.alt} width={shot.width} height={shot.height} />
+    <figcaption className="small">{shot.alt}</figcaption>
+  </figure>;
+}
+
 function Example({ ex }: { ex: GuideExample }) {
   return <div className="card">
     <p className="small">{ex.kind === "basic" ? "Basic" : "Cloze"}</p>
@@ -70,13 +77,14 @@ export function GuideBody({ g, related }: { g: Guide; related: Guide[] }) {
     <p>{inline(g.intro)}</p>
     {g.preface && <><h2>{g.preface.heading}</h2><p>{inline(g.preface.text)}</p></>}
     <h2>Steps</h2>
-    <ol className="guide-steps">{g.steps.map((s) => <li key={s.title}><b>{s.title}</b><span>{inline(s.text)}</span></li>)}</ol>
+    <ol className="guide-steps">{g.steps.map((s) => <li key={s.title}><b>{s.title}</b><span>{inline(s.text)}</span>{s.figure && <GuideShot shot={s.figure} />}</li>)}</ol>
     {g.sections?.map((s) => <div key={s.heading}><h2>{s.heading}</h2><p>{inline(s.text)}</p></div>)}
     {g.tipItems?.length
       ? <><h2>{g.tipsTitle || "Tips"}</h2><ul>{g.tipItems.map((t) => <li key={t}>{inline(t)}</li>)}</ul></>
       : <p className="callout"><b>Tip.</b> {g.tip}</p>}
     <h2>Example cards</h2>
     <p className="small">Rendered the way the Try page preview shows them. A Cloze deletion is the highlighted answer. A Basic card shows the front, then the back.</p>
+    {g.exampleFigure && <GuideShot shot={g.exampleFigure} />}
     <div className="cards">{g.examples.map((ex, i) => <Example key={i} ex={ex} />)}</div>
     {g.snippet && <Snippet kind={g.snippet} />}
     {g.close && <p>{inline(g.close)}</p>}
