@@ -29,8 +29,12 @@ export default function Home() {
       ] },
     { "@context": "https://schema.org", "@type": "FAQPage",
       mainEntity: FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
-    { "@context": "https://schema.org", "@type": "HowTo", name: "Turn notes into an Anki deck",
-      step: ["Paste your notes", "Choose Cloze or Basic cards", "Download the .apkg and import it into Anki"].map((s, i) => ({ "@type": "HowToStep", position: i + 1, text: s })) },
+    { "@context": "https://schema.org", "@type": "HowTo", name: "Turn notes, a PDF, or a Notion page into an Anki deck",
+      step: [
+        "Paste your notes, or on Full docs upload a PDF, .txt or .md file or import a public Notion page",
+        "Choose Cloze or Basic cards",
+        "Download the .apkg and import it into Anki",
+      ].map((s, i) => ({ "@type": "HowToStep", position: i + 1, text: s })) },
   ];
   return (
     <main>
@@ -44,7 +48,7 @@ export default function Home() {
 
       <section id="how"><h2>How it works</h2>
         <ol className="steps">
-          <li><Icon name="paste" /><b>Paste</b><span>Lecture notes, textbook summaries, messy bullets with shorthand. Tables work too.</span></li>
+          <li><Icon name="paste" /><b>Paste or upload</b><span>Paste lecture notes or messy bullets. On Full docs, upload a PDF, .txt or .md file, or import a public Notion page. Tables work too.</span></li>
           <li><Icon name="note" /><b>One note</b><span>One sentence becomes one note. A Cloze list keeps a blank for each item. Every card keeps the source line it came from, and anything not in your notes is dropped.</span></li>
           <li><Icon name="download" /><b>Import into Anki</b><span>Download the .apkg, double-click, study. A coverage report shows which lines got cards.</span></li>
         </ol>
@@ -70,7 +74,7 @@ export default function Home() {
       </section>
 
       <section id="guides"><h2>Guides</h2>
-        <p className="muted">Short reads on atomic cards, Cloze and Basic, public Notion pages, and lecture notes.</p>
+        <p className="muted">Short guides on PDFs, lecture slides, research papers, public Notion pages, lecture notes, atomic cards, and Cloze vs Basic.</p>
         <div className="guide-grid">{GUIDES.map((g) => <GuideCard key={g.slug} g={g} heading="h3" />)}</div>
       </section>
 

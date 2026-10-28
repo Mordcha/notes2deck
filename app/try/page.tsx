@@ -2,12 +2,31 @@ import type { Metadata } from "next";
 import TryForm from "./TryForm";
 import { safeAuth as auth } from "@/auth";
 import { getEnt, tierOf, pagesLeft } from "@/lib/entitlements";
-import { TIERS } from "@/lib/plans";
+import { TIERS, dollarsOf, DAY_PASS_DECKS } from "@/lib/plans";
 import { promptsV1Enabled } from "@/lib/flags";
+import { SITE_URL, NAME } from "../site";
+
+const TRY_DESC = "Paste notes free, or upload a PDF or public Notion page on Full docs, and download an Anki .apkg of atomic, source-anchored flashcards.";
+const SOCIAL_IMAGE = { url: "/opengraph-image", width: 1200, height: 630, alt: "Notes2Deck: turn pasted notes into atomic Anki decks" };
 export const metadata: Metadata = {
   title: "Try it free: notes to Anki deck",
-  description: "Paste up to about 1,500 characters of notes and download an Anki .apkg of atomic, source-anchored flashcards.",
+  description: TRY_DESC,
   alternates: { canonical: "/try" },
+  // A page openGraph object replaces the root one, including the file-based image.
+  openGraph: {
+    type: "website",
+    url: `${SITE_URL}/try`,
+    siteName: NAME,
+    title: "Try Notes2Deck free: notes, PDFs and Notion pages to Anki",
+    description: TRY_DESC,
+    images: [SOCIAL_IMAGE],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Try Notes2Deck free: notes, PDFs and Notion pages to Anki",
+    description: TRY_DESC,
+    images: [{ ...SOCIAL_IMAGE, url: "/twitter-image" }],
+  },
 };
 export default async function Try({ searchParams }: { searchParams: Promise<{ payments?: string }> }) {
   const sp = await searchParams;
@@ -18,5 +37,14 @@ export default async function Try({ searchParams }: { searchParams: Promise<{ pa
   const left = tier === "docs" && s?.user?.email ? await pagesLeft(s.user.email, ent) : 0;
   return <main><section><h1>{tier === "free" ? "Try Notes2Deck free" : "Make a deck"}</h1>
     {sp.payments && <p className="notice">Paid plans are launching soon. The free demo is open now.</p>}
-    <TryForm maxChars={max} tier={tier} pagesRemaining={left} promptsV1={promptsV1Enabled()} /></section></main>;
+    <TryForm maxChars={max} tier={tier} pagesRemaining={left} promptsV1={promptsV1Enabled()} />
+    {tier === "free" && <p className="small upsell">
+      Need more than {TIERS.free.maxChars.toLocaleString()} characters? A <a href="/#pricing">{dollarsOf("paste_day")} day pass</a> gives you 24 hours and {DAY_PASS_DECKS} decks of up to {TIERS.paste.maxChars.toLocaleString()} characters.
+      Have a PDF, slides, or a public Notion page? <a href="/#pricing">Full docs ({dollarsOf("docs_month")}/month)</a> adds uploads up to {TIERS.docs.maxPdfPages} pages.
+      {" "}<a href="/guides/pdf-to-anki">How PDF to Anki works</a>.
+    </p>}
+    {tier === "paste" && <p className="small upsell">
+      Have a PDF or a public Notion page? <a href="/#pricing">Full docs ({dollarsOf("docs_month")}/month)</a> adds PDF, .txt and .md upload and Notion import, up to {TIERS.docs.maxChars.toLocaleString()} characters per deck.
+    </p>}
+    </section></main>;
 }
