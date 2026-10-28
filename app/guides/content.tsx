@@ -129,13 +129,13 @@ export const GUIDES: Guide[] = [
   {
     slug: "research-paper-to-anki",
     title: "Research paper to Anki: flashcards from a journal article PDF",
-    description: "Turn a journal article PDF into Anki cards for key findings, numbers and definitions, each tied to the sentence in the paper. For med and science students.",
+    description: "Turn a journal article PDF into Anki cards for key findings, numbers and definitions, each tied to the sentence in the paper. For medical, PA, NP, nursing, STEM, and other students.",
     minutes: 4,
     icon: "paper",
     intro: "A journal article is dense, and most of it is gone a week after you read it. Notes2Deck turns the article PDF into an Anki deck where each card tests one finding, number, or definition, and every card keeps the sentence from the paper it came from. You can check any card against the source in seconds, and nothing that is not in the paper is added.",
     preface: {
       heading: "Who this is for",
-      text: "Medical and nursing students reading assigned papers, residents keeping up with guidelines, and anyone in a journal club who wants the key numbers to stick: effect sizes, doses, cutoffs, inclusion criteria, and named trials.",
+      text: "Medical students, PA students, NP students, nursing students, and students in STEM and other fields reading assigned papers want the key numbers to stick: effect sizes, doses, cutoffs, formulas, inclusion criteria, and named studies. The same goes for residents keeping up with guidelines and anyone in a journal club.",
     },
     steps: [
       { title: "Get the PDF with selectable text", text: "The publisher PDF or the version from your library is best. Try to highlight a sentence; if it highlights, Notes2Deck can read it. Scanned copies are not read yet." },
