@@ -15,6 +15,9 @@ Key facts:
 - [Guides](/guides)
 
 ## Guides
+- [PDF to Anki](/guides/pdf-to-anki): turn a PDF into atomic flashcards
+- [Lecture slides to Anki](/guides/lecture-slides-to-anki): PowerPoint, Google Slides and Keynote
+- [Research paper to Anki](/guides/research-paper-to-anki): flashcards from a journal article PDF
 - [How to make atomic Anki cards](/guides/atomic-anki-cards): one fact per card, checklist and examples
 - [Cloze vs basic cards](/guides/cloze-vs-basic-cards): when to use each
 - [Notion to Anki](/guides/notion-to-anki): paste, publish-and-import, or Markdown export

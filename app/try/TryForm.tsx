@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { plainNotes, plainFocus } from "@/lib/text";
-import { pagesFor, planLine, TIERS, LEGACY_UPLOAD_BYTES, UPLOAD_LIMIT_BYTES, UPLOAD_LIMIT_MB } from "@/lib/plans";
+import { pagesFor, planLine, TIERS, LEGACY_UPLOAD_BYTES, UPLOAD_LIMIT_BYTES, UPLOAD_LIMIT_MB, dollarsOf, DAY_PASS_DECKS } from "@/lib/plans";
 
 type Card = { type: "cloze" | "qa"; text?: string; front?: string; back?: string; source: string };
 type Result = { cards: Card[]; finalCards: number; notes?: number; coverage: number | null; url: string; filename: string; duplicates?: number };
@@ -169,6 +169,7 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
 
   const counted = plainNotes(text).trim();
   const pages = pagesFor(counted.length);
+  const overFree = tier === "free" && counted.length > MAX;
   return <>
     <p className="muted" aria-live="polite">{planLine(tier, left)} You get a preview and a downloadable .apkg.</p>
     <div className="try">
@@ -194,7 +195,8 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
     {busy && status && <div className="loading" role="status" aria-live="polite"><span className="spinner" aria-hidden /> {status}
       {progress && <div className="bar"><div style={{ width: `${(100 * progress[0]) / progress[1]}%` }} /></div>}
       {progress && <span className="small"> {progress[0]} / {progress[1]} sections</span>}</div>}
-    {err && <p className="error" role="alert">{err}</p>}
+    {overFree && <p className="error" role="alert">That is past the free {MAX.toLocaleString()} characters. Get a {dollarsOf("paste_day")} day pass for {DAY_PASS_DECKS} decks today, or Full docs ({dollarsOf("docs_month")}/month) for PDFs and long notes. See pricing: <a href="/#pricing">/#pricing</a>.</p>}
+    {err && !(overFree && err.includes("free demo is capped")) && <p className="error" role="alert">{err}</p>}
     {res && <div className="result">
       <p><b>{res.finalCards} cards</b>{res.notes != null && res.notes !== res.finalCards && <> from {res.notes} notes</>}{res.coverage != null && <> · {res.coverage}% of {promptsV1 ? "fact lines" : "your lines"} covered</>}{res.duplicates ? <> · {res.duplicates} duplicates removed</> : null} · <a className="btn sm" href={res.url} download={res.filename}>Download .apkg</a></p>
       {res.cards.length < res.finalCards && <p className="small">Showing a preview of {res.cards.length} cards. The download has all of them.</p>}

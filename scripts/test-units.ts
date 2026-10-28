@@ -238,8 +238,17 @@ const publicCopy = [...FAQ.flat(), ...PRICING.flatMap((p) => [p.name, ...p.featu
 assert.match(publicCopy, /Basic/);
 assert.doesNotMatch(publicCopy, /Q\/A|Q&A|question-and-answer|question\/answer/i);
 {
-  const guideCopy = GUIDES.map((g) => [g.title, g.description, g.intro, g.tip, ...g.steps.flatMap((s) => [s.title, s.text]), ...(g.faq ?? []).flat()]).join("\n");
+  const guideCopy = GUIDES.map((g) => [g.title, g.description, g.intro, g.preface?.heading, g.preface?.text, g.tip, g.tipsTitle, g.close, ...g.steps.flatMap((s) => [s.title, s.text]), ...(g.sections ?? []).flatMap((s) => [s.heading, s.text]), ...(g.tipItems ?? []), ...(g.actions ?? []).map((a) => a.label), ...(g.faq ?? []).flat()].filter((x) => x).join("\n")).join("\n");
   assert.equal(new Set(GUIDES.map((g) => g.slug)).size, GUIDES.length);
+  assert.deepEqual(GUIDES.slice(0, 3).map((g) => g.slug), ["pdf-to-anki", "lecture-slides-to-anki", "research-paper-to-anki"]);
+  for (const q of ["Can I get a refund?", "If I cancel, do I lose access right away?", "How do I manage billing?", "How is usage counted?"]) {
+    assert.ok(FAQ.some(([question]) => question === q), q);
+  }
+  const refundA = FAQ.find(([q]) => q === "Can I get a refund?")?.[1] ?? "";
+  assert.match(refundA, /7 days/);
+  assert.match(refundA, /day passes aren't refundable/);
+  const usageA = FAQ.find(([q]) => q === "How is usage counted?")?.[1] ?? "";
+  assert.match(usageA, /within an hour/);
   assert.match(guideCopy, /Basic/);
   assert.match(guideCopy, /Cloze/);
   assert.doesNotMatch(guideCopy, /Q\/A|Q&A|question-and-answer|question\/answer/i);

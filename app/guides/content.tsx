@@ -1,10 +1,20 @@
-import { UPLOAD_LIMIT_MB } from "@/lib/plans";
+import { UPLOAD_LIMIT_MB, TIERS, CHARS_PER_PAGE, DOCS_PAGES_PER_MONTH, dollarsOf } from "@/lib/plans";
 
-export type GuideIconName = "atom" | "cards" | "notion" | "lecture";
+const uploadMb = `${UPLOAD_LIMIT_MB} MB`;
+const pdfPages = TIERS.docs.maxPdfPages;
+const deckChars = TIERS.docs.maxChars.toLocaleString();
+const pageChars = CHARS_PER_PAGE.toLocaleString();
+const freeChars = TIERS.free.maxChars.toLocaleString();
+const docsPrice = dollarsOf("docs_month");
+const pack100 = dollarsOf("pack_100");
+const pack500 = dollarsOf("pack_500");
+
+export type GuideIconName = "atom" | "cards" | "notion" | "lecture" | "pdf" | "slides" | "paper";
 export type GuideExample =
   | { kind: "basic"; front: string; back: string; source: string }
   | { kind: "cloze"; text: string; source: string };
 export type GuideStep = { title: string; text: string };
+export type GuideBlock = { heading: string; text: string };
 export type Guide = {
   slug: string;
   title: string;
@@ -12,15 +22,157 @@ export type Guide = {
   minutes: number;
   icon: GuideIconName;
   intro: string;
+  preface?: GuideBlock;
   steps: GuideStep[];
+  sections?: GuideBlock[];
   tip: string;
+  tipsTitle?: string;
+  tipItems?: string[];
   examples: GuideExample[];
   snippet?: "cardtype" | "notion" | "result";
+  close?: string;
+  actions?: { href: string; label: string }[];
   related: string[];
   faq?: [string, string][];
 };
 
 export const GUIDES: Guide[] = [
+  {
+    slug: "pdf-to-anki",
+    title: "PDF to Anki: turn a PDF into atomic flashcards",
+    description: "How to turn a PDF into an Anki deck: what PDFs work, upload limits, what it costs on Full docs, and how each card keeps its source line.",
+    minutes: 4,
+    icon: "pdf",
+    intro: "Notes2Deck reads the text inside a PDF and turns it into an Anki deck where each card tests one fact and keeps the line it came from. Lecture handouts, slide exports, review sheets, and journal articles all work, as long as the PDF has real text in it.",
+    preface: {
+      heading: "Check that your PDF has selectable text",
+      text: "Open the PDF and try to highlight a sentence. If the words highlight, Notes2Deck can read them. If the whole page highlights as one picture, it is a scan. Scans are not read yet. Run the scan through your PDF app's text recognition (often called OCR) and save a new copy first.",
+    },
+    steps: [
+      { title: "Pick the part you want to study", text: "A full 300-page textbook is not one deck. Choose a chapter, a lecture, or one paper. Smaller decks are easier to review and easier to fix." },
+      { title: "Upload the PDF on Full docs", text: `On the Try page, choose Upload PDF / .txt / .md. Full docs takes PDFs up to ${uploadMb} and ${pdfPages} pages, and up to ${deckChars} characters per deck. Split longer files into parts.` },
+      { title: "Add a focus if you want one", text: "The optional focus box takes a short hint, such as “drug mechanisms and doses only” or “skip the history section”." },
+      { title: "Choose Cloze or Basic", text: "Cloze blanks a word or phrase in a sentence. Basic asks a short question. If you are not sure, read [Cloze vs Basic cards](/guides/cloze-vs-basic-cards)." },
+      { title: "Make the deck and read the coverage line", text: "It shows how many cards you got and what share of your lines got at least one card. Running headers, page numbers, and figure captions often stay uncovered. That gap is expected." },
+      { title: "Import the .apkg", text: "Double-click the file with Anki open, or use File → Import on desktop. AnkiDroid and AnkiMobile open .apkg files too." },
+    ],
+    sections: [
+      { heading: "What a PDF costs on Full docs", text: `Full docs is ${docsPrice} a month for ${DOCS_PAGES_PER_MONTH} pages. A page here means ${pageChars} characters of extracted text, not a PDF page. A slide deck with a few words per slide uses far fewer pages than its page count. A dense two-column article uses more. The counter on the Try page shows the page cost before you make the deck. If you run out mid-month, page packs add 100 pages for ${pack100} or 500 pages for ${pack500}, and they do not expire.` },
+    ],
+    tipsTitle: "Tips for cleaner cards",
+    tipItems: [
+      "Cut what you will not study. Reference lists, appendices, and title pages add characters but not useful cards. Save only the pages you need with your PDF app's print or export option, then upload that file.",
+      "Prefer the original over a printout. A PDF exported from Word, PowerPoint, or Google Docs has cleaner text than one printed and scanned.",
+      "Tables come through as text. Each fact in a row becomes its own card, named by its row and column.",
+      "Suspend, do not argue. If a card is not useful, suspend it in Anki (the @ shortcut on desktop). Every card keeps its Source line, so you can find the passage in the PDF in seconds.",
+    ],
+    tip: "Cut what you will not study. Reference lists, appendices, and title pages add characters but not useful cards.",
+    examples: [
+      { kind: "cloze", text: "The Na+/K+ pump moves {{c1::3 Na+ out and 2 K+ in}} per ATP.", source: "Na+/K+ pump moves 3 Na+ out and 2 K+ in per ATP" },
+      { kind: "basic", front: "Who discovered aquaporins?", back: "Peter Agre", source: "aquaporins = water channels, discovered by Peter Agre (Nobel Chem 2003)" },
+    ],
+    snippet: "result",
+    close: `The free demo takes about ${freeChars} characters of pasted text, which is enough to see the card style on one page of your PDF. Copy a page in, make a deck, and check the cards. When you want the whole file, Full docs adds PDF upload.`,
+    actions: [
+      { href: "/#pricing", label: `Get Full docs, ${docsPrice}/month` },
+      { href: "/try", label: "Try a page free" },
+    ],
+    related: ["lecture-slides-to-anki", "research-paper-to-anki", "cloze-vs-basic-cards"],
+    faq: [
+      ["Can Notes2Deck read a scanned PDF?", "Not yet. Use a PDF with selectable text, or run text recognition (OCR) in your PDF app first."],
+      ["How many pages can one PDF have?", `Up to ${pdfPages} PDF pages and ${uploadMb} per upload, and up to ${deckChars} characters per deck. Split longer PDFs into parts.`],
+      ["Does a 10-page PDF use 10 pages of my allowance?", `Not necessarily. Full docs counts ${pageChars} characters as one page, so a light slide PDF uses less and a dense article can use more.`],
+    ],
+  },
+  {
+    slug: "lecture-slides-to-anki",
+    title: "Lecture slides to Anki: PowerPoint, Google Slides and Keynote",
+    description: "Export PowerPoint, Google Slides or Keynote slides as a PDF, speaker notes included, and turn them into an Anki deck of one-fact cards.",
+    minutes: 4,
+    icon: "slides",
+    intro: "Most lecture slides already live in PowerPoint, Google Slides, or Keynote. Export them as a PDF, upload the PDF to Notes2Deck, and you get an Anki deck where each card tests one fact from a slide and keeps the slide text it came from.",
+    preface: {
+      heading: "Why slides make good decks",
+      text: "Slides are short on words and heavy on facts: a heading, three bullets, a number. That is close to what a good Anki card needs. Because Notes2Deck bills by characters of text and not by slide, a long lecture often costs only a few pages of your Full docs allowance. For example, a 40-slide lecture with about 150 characters per slide is about 6,000 characters, or 2 pages.",
+    },
+    steps: [
+      { title: "Export the slides as a PDF", text: "PowerPoint: File → Export (or Save As) → PDF. To include your speaker notes, choose the Notes Pages layout in the options. Google Slides: File → Download → PDF document. For speaker notes, use File → Print settings and preview, choose 1 slide with notes, then download as PDF. Keynote: File → Export To → PDF, and tick Include presenter notes if you want them. If your teacher only shares the slides as a PDF, skip this step. If they only share images or a scanned handout, the text cannot be read yet." },
+      { title: "Upload on Full docs", text: `On the Try page, choose Upload PDF / .txt / .md. Full docs takes PDFs up to ${uploadMb} and ${pdfPages} pages. A 120-slide course block is three uploads: split by lecture, which also gives you tidier decks.` },
+      { title: "Tell it what matters", text: "Use the optional focus box for a short hint, such as “mechanisms and side effects” or “skip the learning objectives slide”. Then choose Cloze or Basic. Cloze works well for slide bullets. Basic works well for “what is” and “why” questions." },
+      { title: "Read the coverage line, then import", text: "The result line shows how many cards you got and what share of your lines got at least one card. Slide titles, “Questions?”, and dates usually stay uncovered, and that is fine. Download the .apkg and double-click it with Anki open, or use File → Import. AnkiDroid and AnkiMobile open it too." },
+    ],
+    tipsTitle: "Tips for slide decks",
+    tipItems: [
+      "Diagrams are not read. If a slide is only a picture, add a line in the speaker notes that states the fact, then export with notes.",
+      "One lecture, one deck. It keeps review sessions short and makes it easy to suspend a whole topic later.",
+      "Keep the source. Every card shows the slide line it came from, so when a card looks odd you can find the slide in seconds.",
+      "Re-export after edits. An unchanged card keeps the same identity on a later import, so fixing one slide does not duplicate the rest of the deck.",
+    ],
+    tip: "Diagrams are not read. If a slide is only a picture, add a line in the speaker notes that states the fact, then export with notes.",
+    examples: [
+      { kind: "cloze", text: "The fluid mosaic model was proposed by {{c1::Singer and Nicolson}} in 1972.", source: "fluid mosaic model proposed by Singer and Nicolson in 1972" },
+      { kind: "basic", front: "What is an aquaporin?", back: "A water channel", source: "aquaporins = water channels, discovered by Peter Agre (Nobel Chem 2003)" },
+    ],
+    snippet: "result",
+    close: `Paste the text from three or four slides into the free demo to see the card style. When you want the whole lecture in one go, Full docs adds PDF upload and ${DOCS_PAGES_PER_MONTH} pages a month.`,
+    actions: [
+      { href: "/#pricing", label: `Get Full docs, ${docsPrice}/month` },
+      { href: "/try", label: "Try a few slides free" },
+    ],
+    related: ["pdf-to-anki", "lecture-notes-to-anki"],
+    faq: [
+      ["Can I upload a .pptx file directly?", "Not yet. Export it as a PDF first; it takes about ten seconds in PowerPoint, Google Slides, or Keynote."],
+      ["Are my speaker notes used?", "Yes, if you export a PDF that includes them. Notes Pages in PowerPoint, 1 slide with notes in Google Slides, and Include presenter notes in Keynote."],
+      ["What about images and charts?", "Text inside a picture is not read. Write the key fact in the notes or on the slide, then export again."],
+    ],
+  },
+  {
+    slug: "research-paper-to-anki",
+    title: "Research paper to Anki: flashcards from a journal article PDF",
+    description: "Turn a journal article PDF into Anki cards for key findings, numbers and definitions, each tied to the sentence in the paper. For med and science students.",
+    minutes: 4,
+    icon: "paper",
+    intro: "A journal article is dense, and most of it is gone a week after you read it. Notes2Deck turns the article PDF into an Anki deck where each card tests one finding, number, or definition, and every card keeps the sentence from the paper it came from. You can check any card against the source in seconds, and nothing that is not in the paper is added.",
+    preface: {
+      heading: "Who this is for",
+      text: "Medical and nursing students reading assigned papers, residents keeping up with guidelines, and anyone in a journal club who wants the key numbers to stick: effect sizes, doses, cutoffs, inclusion criteria, and named trials.",
+    },
+    steps: [
+      { title: "Get the PDF with selectable text", text: "The publisher PDF or the version from your library is best. Try to highlight a sentence; if it highlights, Notes2Deck can read it. Scanned copies are not read yet." },
+      { title: "Trim the parts you will not study", text: "References, author disclosures, and supplementary tables add characters without useful cards. Save only the pages you need with your PDF app's print or export option." },
+      { title: "Upload on Full docs", text: `On the Try page, choose Upload PDF / .txt / .md. PDFs can be up to ${uploadMb} and ${pdfPages} pages, and a deck can hold up to ${deckChars} characters.` },
+      { title: "Set a focus", text: "The optional focus box takes a short hint, such as “primary outcome, hazard ratios, adverse events” or “methods and inclusion criteria only”." },
+      { title: "Choose Cloze or Basic", text: "Cloze is quick for numbers and names in a sentence. Basic is good for “what did the trial compare” style questions." },
+      { title: "Check the coverage line, then import", text: "It shows how many cards you got and what share of lines got at least one card. Headers, figure labels, and affiliations usually stay uncovered. Double-click the .apkg with Anki open, or use File → Import." },
+    ],
+    sections: [
+      { heading: "What a paper costs on Full docs", text: `Full docs is ${docsPrice} a month for ${DOCS_PAGES_PER_MONTH} pages, where a page is ${pageChars} characters of extracted text. A typical 8 to 12 page article with the references trimmed is often 30,000 to 50,000 characters, about 10 to 17 pages, so a month covers roughly 15 to 30 papers depending on length. The counter on the Try page shows the cost before you make the deck. Page packs add 100 pages for ${pack100} or 500 pages for ${pack500} if you need more, and they do not expire.` },
+    ],
+    tipsTitle: "Tips for research papers",
+    tipItems: [
+      "Numbers stay exact. A card is kept only if its answer appears in the source sentence, so “HR 0.74 (95% CI 0.65 to 0.85)” stays as written.",
+      "One paper, one deck. Name the deck after the first author and year, and suspend the whole deck when the paper is superseded.",
+      "Abstract first. If you only have time for one pass, upload the abstract and results pages. That is where most of the testable facts are.",
+      "Tables work. Each cell becomes a card that names its row and column, which suits baseline characteristics and outcome tables.",
+    ],
+    tip: "Numbers stay exact. A card is kept only if its answer appears in the source sentence.",
+    examples: [
+      { kind: "cloze", text: "Small nonpolar molecules ({{c1::O2}}, CO2, N2) cross the plasma membrane easily.", source: "selectively permeable: small nonpolar molecules (O2, CO2, N2) cross easily" },
+      { kind: "basic", front: "What does the Na+/K+ pump move per ATP?", back: "3 Na+ out and 2 K+ in", source: "Na+/K+ pump moves 3 Na+ out and 2 K+ in per ATP" },
+    ],
+    snippet: "result",
+    close: `Copy the abstract into the free demo, which takes about ${freeChars} characters, and see what the cards look like. For the full paper, Full docs adds PDF upload.`,
+    actions: [
+      { href: "/#pricing", label: `Get Full docs, ${docsPrice}/month` },
+      { href: "/try", label: "Try the abstract free" },
+    ],
+    related: ["pdf-to-anki", "atomic-anki-cards"],
+    faq: [
+      ["Will it make up facts from the paper?", "No. Each card keeps the sentence it came from, and cards whose answer is not in that sentence are dropped."],
+      ["Can I upload a paper longer than 50 pages?", `Split it into parts. Each upload can be up to ${pdfPages} PDF pages and ${deckChars} characters.`],
+      ["Does it read figures?", "No. Text in images is not read. Facts stated in the text and tables are."],
+    ],
+  },
   {
     slug: "atomic-anki-cards",
     title: "How to make atomic Anki cards (one fact per card)",
@@ -103,7 +255,7 @@ export const GUIDES: Guide[] = [
     icon: "lecture",
     intro: "Messy lecture notes are enough. Notes2Deck expands shorthand on the card (w/ becomes with, bc becomes because) and keeps your original line in the Source field, so you can see what the card was made from.",
     steps: [
-      { title: "Bring the notes in", text: "Paste them, or on Full docs upload a PDF, .txt, or .md file. The PDF has to contain selectable text. A scan, which is a picture of a page, is not read." },
+      { title: "Bring the notes in", text: "Paste them, or on Full docs upload a PDF, .txt, or .md file. The PDF has to contain selectable text. A scan, which is a picture of a page, is not read. See [PDF to Anki](/guides/pdf-to-anki)." },
       { title: "Stay inside the plan limit", text: `The free demo is about 1,500 characters. Paste allows 20,000 characters per deck and 10 decks a day. Full docs allows 150,000 characters per deck, 50 pages, and draws from a monthly allowance of 300 pages (3,000 characters each). PDFs can be up to ${UPLOAD_LIMIT_MB} MB and 50 pages; split longer documents into parts.` },
       { title: "Generate, then read the coverage line", text: "Choose Cloze or Basic and make the deck. The result line reports how many of your lines got at least one card. A heading, a date, or “see slide 12” often stays uncovered. That gap is expected." },
       { title: "Import the .apkg", text: "On Anki desktop, double-click the file or use File → Import. AnkiDroid and AnkiMobile open an .apkg as well. The note type in the deck is Notes2Deck Cloze or Notes2Deck Basic." },
@@ -115,7 +267,7 @@ export const GUIDES: Guide[] = [
       { kind: "basic", front: "Who discovered aquaporins?", back: "Peter Agre", source: "aquaporins = water channels, discovered by Peter Agre (Nobel Chem 2003)" },
     ],
     snippet: "result",
-    related: ["atomic-anki-cards", "cloze-vs-basic-cards"],
+    related: ["pdf-to-anki", "atomic-anki-cards", "cloze-vs-basic-cards"],
     faq: [
       ["How do I import an .apkg into Anki?", "On Anki desktop, double-click the file or use File → Import. AnkiDroid and AnkiMobile can open an .apkg as well. The cards use the Notes2Deck Cloze or Notes2Deck Basic note type."],
     ],

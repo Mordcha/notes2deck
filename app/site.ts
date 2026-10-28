@@ -1,4 +1,5 @@
 import { TIERS, DOCS_PAGES_PER_MONTH, PASTE_CHARS_PER_MONTH, DAY_PASS_DECKS, CHARS_PER_PAGE, UPLOAD_LIMIT_MB, dollarsOf } from "@/lib/plans";
+import { CONTACT } from "./legal";
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://notes2deck.com";
 export const NAME = "Notes2Deck";
 export const TAGLINE = "Anki decks from pasted notes, PDFs, and public Notion pages";
@@ -18,6 +19,14 @@ export const FAQ: [string, string][] = [
   ["How do I import the deck into Anki?", "Download the .apkg and double-click it, or in Anki use File > Import. The same file works in Anki desktop, AnkiDroid, and AnkiMobile."],
   ["How long can my document be?", `Up to ${TIERS.free.maxChars.toLocaleString()} characters free, ${TIERS.paste.maxChars.toLocaleString()} characters per deck on Paste, and ${TIERS.docs.maxChars.toLocaleString()} characters (${Math.ceil(TIERS.docs.maxChars / CHARS_PER_PAGE)} pages) per deck on Full docs. A PDF can be up to ${UPLOAD_LIMIT_MB} MB and ${TIERS.docs.maxPdfPages} pages; split longer documents into parts. Long documents are processed in sections and merged into one deck.`],
   ["Do you keep my notes or use them for training?", "No. Notes are processed only to make your deck. They are not used to train models, and they are not kept beyond what's needed to generate that deck."],
+  ["Can I get a refund?", `Yes, once: your first charge is refundable within 7 days of purchase. Later renewals and day passes aren't refundable. Email ${CONTACT} from your account email and we'll take care of it. Tip: try the free demo first so you know it fits your notes.`],
+  ["If I cancel, do I lose access right away?", "No. Cancelling stops the next renewal; you keep your plan and its remaining monthly allowance until the end of the period you paid for. Decks you've already downloaded are yours to keep in Anki forever."],
+  ["Paste, Full docs, or a day pass — which do I need?", `Day pass (${dollarsOf("paste_day")}): 24 hours, ${DAY_PASS_DECKS} decks, pasted text — good for one study session before an exam. Paste (${dollarsOf("paste_month")}/mo): pasted text, ${PASTE_CHARS_PER_MONTH.toLocaleString()} characters a month. Full docs (${dollarsOf("docs_month")}/mo): everything in Paste plus PDF, .txt/.md uploads and public Notion pages, ${DOCS_PAGES_PER_MONTH} pages a month (1 page = ${CHARS_PER_PAGE.toLocaleString()} characters), with optional page packs. If your notes are already text, Paste is enough.`],
+  ["Which PDFs work? What about scanned PDFs?", "PDFs with selectable text work (if you can highlight and copy words in your PDF reader, it'll work). Scanned PDFs and photos of pages are images, not text, so they aren't supported yet. Workaround: run OCR first (many PDF apps can) or paste the text into Paste. Private Notion workspaces aren't supported; publish the page to the web first."],
+  ["How do I get the deck into Anki?", "Download the .apkg and double-click it, or in Anki use File > Import. It works in Anki desktop, AnkiDroid and AnkiMobile. To get it on your phone, import on desktop and sync with AnkiWeb. Importing again won't wipe your review history."],
+  ["Why one fact per card? Can I edit cards?", "Cards that test one fact are faster to review and easier to remember, so long notes become many short cards. Each card keeps the source line it came from and nothing is invented. Want to merge, reword or delete a card? Edit it in Anki like any other card (Browse > select card > edit)."],
+  ["How do I manage billing?", "Go to Account and choose Manage billing to update your card, see invoices, switch plans, or cancel."],
+  ["How is usage counted?", `By characters, not files. Paste counts the characters you paste; Full docs counts pages at ${CHARS_PER_PAGE.toLocaleString()} characters a page. Failed Full docs jobs return their pages automatically within an hour.`],
 ];
 export const PRICING = [
   { name: "Paste", price: dollarsOf("paste_day"), period: "day pass", alt: `or ${dollarsOf("paste_month")}/month`,
