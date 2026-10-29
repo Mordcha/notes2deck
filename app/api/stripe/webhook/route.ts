@@ -2,10 +2,10 @@ import { NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { stripe } from "@/lib/stripe";
 import { PLANS, PlanKey, planByPrice } from "@/lib/plans";
-import { updateEnt, emailForCustomer, grantDayPass, revokeDayPass } from "@/lib/entitlements";
-import { dayPassRevokeAction } from "@/lib/day-pass-revoke";
+import { updateEnt, emailForCustomer, grantDayPass } from "@/lib/entitlements";
+import { applyDayPassRevoke } from "@/lib/day-pass-revoke";
 import { store } from "@/lib/store";
-import { claimGrant, claimRevoke, releaseRevoke } from "@/lib/grants";
+import { claimGrant } from "@/lib/grants";
 import { log } from "@/lib/log";
 
 // Grants and revokes entitlements. The Dashboard endpoint must subscribe to:
@@ -79,25 +79,17 @@ async function revokeDayPassEvent(ev: Stripe.Event) {
     charge = ev.data.object as Stripe.Charge;
   }
   const purchase = await dayPassPurchase(charge);
-  const action = dayPassRevokeAction({
+  const result = await applyDayPassRevoke({
+    email: purchase.email,
     plan: purchase.plan,
     amount: charge.amount,
     amountRefunded: charge.amount_refunded,
     dispute,
+    paymentId: purchase.paymentId,
   });
-  if (action !== "revoke" || !purchase.email) {
-    log.info("day_pass_revoke_skipped", { type: ev.type, id: ev.id, reason: purchase.email ? action : "missing" });
+  if (!result.ok) {
+    log.info("day_pass_revoke_skipped", { type: ev.type, id: ev.id, reason: result.reason });
     return;
-  }
-  if (!(await claimRevoke(purchase.paymentId))) {
-    log.info("day_pass_revoke_skipped", { type: ev.type, id: ev.id, reason: "already" });
-    return;
-  }
-  try {
-    await updateEnt(purchase.email, (e) => revokeDayPass(e));
-  } catch (err) {
-    await releaseRevoke(purchase.paymentId);
-    throw err;
   }
   log.info("day_pass_revoked", { type: ev.type, id: ev.id });
 }

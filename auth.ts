@@ -9,6 +9,7 @@ import { clientIp } from "@/lib/ip";
 import { log } from "@/lib/log";
 import { mailFrom, pinProductionAuthUrl, verificationBody } from "@/lib/auth-mail";
 import { SIGNIN_EMAIL_LIMIT, SIGNIN_IP_LIMIT, SIGNIN_WINDOW_SEC, signInAddress } from "@/lib/signin-limit";
+import { rejectStaleSession, stampSessionEpoch } from "@/lib/session-epoch";
 
 pinProductionAuthUrl();
 
@@ -42,6 +43,15 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (!(await allow(`signin:ip:${ip}`, SIGNIN_IP_LIMIT, SIGNIN_WINDOW_SEC))) return false;
       if (!(await allow(`signin:em:${addr}`, SIGNIN_EMAIL_LIMIT, SIGNIN_WINDOW_SEC))) return false;
       return true;
+    },
+    // Stamp the epoch only when the JWT is issued. auth() re-saves this cookie on
+    // every read; refreshing the epoch there would keep a refunded session alive.
+    async jwt({ token, user, trigger }) {
+      if (trigger !== "signIn" && trigger !== "signUp") return token;
+      return stampSessionEpoch(token, { userEmail: user?.email, signIn: true });
+    },
+    async session({ session, token }) {
+      return rejectStaleSession(session, token);
     },
   },
   providers: [Resend({
