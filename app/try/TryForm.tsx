@@ -182,7 +182,7 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
     <textarea aria-label="Your notes" value={text} maxLength={Math.max(MAX, 100_000) + 10_000} onChange={(e) => setText(e.target.value)} placeholder="Paste your notes here…" rows={12} disabled={busy} />
     <label className="focus">
       <span className="small">Anything to focus on? Optional.</span>
-      <textarea aria-label="Anything to focus on?" value={focus} maxLength={300} rows={2} disabled={busy} placeholder="e.g. focus on drug doses, keep cards short" onChange={(e) => setFocus(e.target.value)} />
+      <textarea aria-label="Anything to focus on?" value={focus} maxLength={300} rows={2} disabled={busy} placeholder="e.g. definitions, formulas, or key names; keep cards short" onChange={(e) => setFocus(e.target.value)} />
       <span className="small">{plainFocus(focus).length} / 300</span>
     </label>
     <div className="row">
@@ -191,6 +191,7 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
       <select aria-label="Card type" value={type} disabled={busy} onChange={(e) => setType(e.target.value)}><option value="cloze">Cloze cards</option><option value="qa">Basic cards</option>{tier !== "free" && !promptsV1 && <option value="both">Cloze and Basic (beta)</option>}</select>
       <button className="btn" disabled={busy || counted.length < 40} onClick={go}>{busy ? <><span className="spinner" aria-hidden /> Working…</> : "Make my deck"}</button>
     </div>
+    {!busy && counted.length < 40 && <p className="small">Paste at least a few sentences (40 characters) to enable Make my deck.</p>}
     {SITE_KEY && tier === "free" && <div ref={tsBox} className="turnstile" />}
     {busy && status && <div className="loading" role="status" aria-live="polite"><span className="spinner" aria-hidden /> {status}
       {progress && <div className="bar"><div style={{ width: `${(100 * progress[0]) / progress[1]}%` }} /></div>}

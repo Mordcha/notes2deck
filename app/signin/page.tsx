@@ -5,8 +5,10 @@ import { signIn } from "@/auth";
 import { clientIp } from "@/lib/ip";
 import { signInWithinLimit } from "@/lib/signin-limit";
 import { verifyTurnstile } from "@/lib/turnstile";
+import { socialMeta } from "../site";
 
-export const metadata = { title: "Sign in", description: "Email yourself a one-time link to sign in to Notes2Deck. No password.", alternates: { canonical: "/signin" }, robots: { index: false } };
+const SIGNIN_DESC = "Email yourself a one-time link to sign in to Notes2Deck. No password.";
+export const metadata = { title: "Sign in", description: SIGNIN_DESC, alternates: { canonical: "/signin" }, robots: { index: false }, ...socialMeta("/signin", "Sign in", SIGNIN_DESC) };
 
 function safeNext(n?: string) {
   if (!n || !n.startsWith("/") || n.startsWith("//") || n.includes("\\")) return "";

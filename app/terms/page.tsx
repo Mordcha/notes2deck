@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import { ContactLink, UPDATED } from "../legal";
 import { TIERS, UPLOAD_LIMIT_MB } from "@/lib/plans";
+import { socialMeta } from "../site";
 
+const TERMS_DESC = "The terms for using Notes2Deck: your notes, plans, billing through Stripe, and cancelling anytime.";
 export const metadata: Metadata = {
   title: "Terms of service",
-  description: "The terms for using Notes2Deck: your notes, plans, billing through Stripe, and cancelling anytime.",
+  description: TERMS_DESC,
   alternates: { canonical: "/terms" },
+  ...socialMeta("/terms", "Terms of service", TERMS_DESC),
 };
 
 export default function Terms() {

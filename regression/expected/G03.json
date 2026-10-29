@@ -683,12 +683,12 @@
     {
       "id": "X5",
       "type": "cloze",
-      "example": "Small nonpolar molecules such as {{c1::O2}}, CO2 and N2 cross easily. (one card per gas)",
-      "why": "list item blanked one at a time",
+      "example": "Small nonpolar molecules such as {{c1::O2}} cross easily. (CO2 and N2 dropped). The full sentence with {{c1::O2}}, CO2, and N2 left visible is allowed.",
+      "why": "owner rule v4: closed-list siblings (same sentence, one item cloze, other items visible) are allowed. Still forbid a cloze of one of those items when a peer was dropped, and a single blank that holds more than one item.",
       "detect": {
-        "kind": "siblings",
-        "cue_regex": "nonpolar molecules",
-        "max": 1
+        "kind": "regex",
+        "field": "text",
+        "pattern": "^(?:(?=[\\s\\S]*\\{\\{c\\d+::(?:(?:O2|CO2|N2))\\}\\})(?!(?=[\\s\\S]*\\bO2\\b)(?=[\\s\\S]*\\bCO2\\b)(?=[\\s\\S]*\\bN2\\b))|(?=[\\s\\S]*\\{\\{c\\d+::[^}]*?(?:\\b(?:O2|CO2|N2)\\b[^}]*?){2,}))"
       }
     },
     {

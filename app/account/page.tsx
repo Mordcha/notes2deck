@@ -5,7 +5,10 @@ import { refundStaleJobs } from "@/lib/jobs";
 import { pasteCharsUsed, passDecksLeft, pastePeriod } from "@/lib/paste-caps";
 import { PASTE_CHARS_PER_MONTH } from "@/lib/plans";
 import { ContactLink, LegalLinks } from "../legal";
-export const metadata = { title: "Account", description: "See your Notes2Deck plan, pages left, and manage billing.", alternates: { canonical: "/account" }, robots: { index: false } };
+import { socialMeta } from "../site";
+
+const ACCOUNT_DESC = "See your Notes2Deck plan, pages left, and manage billing.";
+export const metadata = { title: "Account", description: ACCOUNT_DESC, alternates: { canonical: "/account" }, robots: { index: false }, ...socialMeta("/account", "Account", ACCOUNT_DESC) };
 function when(ms: number) {
   return new Date(ms).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "UTC", timeZoneName: "short" });
 }

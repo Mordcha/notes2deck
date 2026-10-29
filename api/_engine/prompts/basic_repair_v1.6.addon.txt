@@ -10,6 +10,8 @@ How to fix each code:
 - list_item, multi_answer: the other listed items were dropped, so several items would answer the question. Rebuild one card per item, all using the SAME full source sentence, one item as the Back, the others visible on the Front. Do not invent unique stems. Do not put the answer as a named cue on the front. Do not write a new question per item.
 - shared_answer: the same answer also fits a nearby line, so hide something only this sentence has: the named cause, agent, structure, or number, not the shared effect.
 - ambiguous_cue: the cards share one question that several listed items would answer. Rebuild them on the SAME full sentence, one item as the Back, the other items visible. Do not invent unique stems. Do not put the answer as a named cue on the front. Do not keep the shared question.
+- open_list: the blank is one item of an open list ('including', 'such as', 'e.g.'). Do not emit siblings. Hide the named subject, or another single fact from the same cited lines, instead.
+- number_pair: the blank is one of a series of bare numbers, so another number also fits. Do not emit siblings. Card the fact that tells the numbers apart, or hide a different single fact.
 - weak_target, fragment: choose a different, specific target from the same cited lines (a key term, name, number, or the effect in a relationship) so the card has exactly one correct answer.
 - format, orphan, yes_no: rewrite to plain, self-contained English that follows the rules.
 Do not add cards about other facts and do not cite other lines.

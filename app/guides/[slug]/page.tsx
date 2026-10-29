@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { GUIDES, guide } from "../content";
 import { GuideBody } from "../ui";
-import { SITE_URL } from "../../site";
+import { SITE_URL, socialMeta } from "../../site";
 
 export const dynamicParams = false;
 export function generateStaticParams() { return GUIDES.map((g) => ({ slug: g.slug })); }
@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     title: g.title,
     description: g.description,
     alternates: { canonical: `/guides/${g.slug}` },
-    openGraph: { type: "article", title: g.title, description: g.description, url: `${SITE_URL}/guides/${g.slug}` },
+    ...socialMeta(`/guides/${g.slug}`, g.title, g.description, "article"),
   };
 }
 

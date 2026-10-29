@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import { ContactLink, ENTITY, UPDATED } from "../legal";
 import { R2_UPLOADS } from "@/lib/plans";
+import { socialMeta } from "../site";
 
+const PRIVACY_DESC = "What Notes2Deck collects, how notes are used to make your deck, and the services that process payments, email, storage, and generation.";
 export const metadata: Metadata = {
   title: "Privacy policy",
-  description: "What Notes2Deck collects, how notes are used to make your deck, and the services that process payments, email, storage, and generation.",
+  description: PRIVACY_DESC,
   alternates: { canonical: "/privacy" },
+  ...socialMeta("/privacy", "Privacy policy", PRIVACY_DESC),
 };
 
 export default function Privacy() {

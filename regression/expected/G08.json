@@ -6,7 +6,7 @@
   "partial": false,
   "grading_caveats": [
     "Small: 4 sentences on one physical line, ~9 atomic facts. Expected 10 basic / 9 cloze, at the low end of the target.",
-    "The three causes (financial crisis, food shortages, Enlightenment ideas) form a 3-item set: allowed as one set Basic card; too long (7 words) for a single cloze, so no cloze for it."
+    "The three causes (financial crisis, food shortages, Enlightenment ideas) are a closed list. One Basic set card is allowed. Traditional cloze siblings (same sentence, one cause deleted, the others visible) are allowed under owner rule v4. One cloze of all three, or a cloze that drops a peer, is must_not."
   ],
   "fact_lines": [
     "L001"
@@ -259,16 +259,12 @@
     {
       "id": "X1",
       "type": "cloze",
-      "example": "Popular anger was fueled by financial crisis, {{c1::food shortages}} and Enlightenment ideas. (one per cause)",
-      "why": "list item blanked one at a time",
+      "example": "Popular anger was fueled by {{c1::food shortages}}. (financial crisis and Enlightenment ideas dropped). The full sentence with all three causes visible is allowed.",
+      "why": "owner rule v4: closed-list siblings (same sentence, one item cloze, other items visible) are allowed. Still forbid a cloze of one of those items when a peer was dropped, and a single blank that holds more than one item.",
       "detect": {
-        "kind": "answer",
-        "answers": [
-          "financial crisis",
-          "food shortages",
-          "enlightenment ideas",
-          "enlightenment"
-        ]
+        "kind": "regex",
+        "field": "text",
+        "pattern": "^(?:(?=[\\s\\S]*\\{\\{c\\d+::(?:(?:financial crisis|food shortages|Enlightenment ideas))\\}\\})(?!(?=[\\s\\S]*\\bfinancial crisis\\b)(?=[\\s\\S]*\\bfood shortages\\b)(?=[\\s\\S]*\\bEnlightenment ideas\\b))|(?=[\\s\\S]*\\{\\{c\\d+::[^}]*?(?:\\b(?:financial crisis|food shortages|Enlightenment ideas)\\b[^}]*?){2,}))"
       }
     },
     {

@@ -17,10 +17,10 @@
   },
   "prompts": {
     "basic_v1.6": "bd8079b0e68c5b4653d99262a3df953ccc61aa8a6eed25af786710106a53db7f",
-    "basic_repair_v1.6": "19dec81ad2a87a62dd0a702b035c747d32367c2a9dde027f99cbbf04566485e5",
+    "basic_repair_v1.6": "271ee99775f855b24c0c0fe66591b20d83fe7b1196521efa1b3e3048c39f4306",
     "basic_cover_v1.6": "320b1c25e025d585eb0aae35ec4bcfc2b380261cc86c91177db203ea89f4b9df",
     "cloze_v1.6": "474bef5e44ad696106e633fd92fb07f1ead1082a537f5e06851ffdc451382ca4",
-    "cloze_repair_v1.6": "b98b5db6d458932304e0b10dfa7643aab443c51f7ead9d6ea7b6f368eaf05616",
+    "cloze_repair_v1.6": "bacd7d1d179b81a85223aed7d8ec2c5b5f6fc09954e4f5f7ad966cbc973f2220",
     "cloze_cover_v1.6": "2a50f7cc48b3ef768bbdef3c1a787b5c754e901cbbe98873c00a07e7515f40cf"
   }
 }

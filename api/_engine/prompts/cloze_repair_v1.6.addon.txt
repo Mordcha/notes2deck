@@ -10,6 +10,8 @@ How to fix each code:
 - list_item, multi_answer: the other listed items were dropped, so several items would fit the blank. Rebuild one sibling per item, all using the SAME full source sentence, one item deleted, the others visible (e.g. "like {{c1::oxygen}}, CO2, and N2", then that sentence with {{c1::CO2}}, then with {{c1::N2}}). Do not invent unique stems. Do not put the answer as a named cue on the front. Do not write a new sentence per item.
 - shared_answer: the same answer also fits a nearby line, so hide something only this sentence has: the named cause, agent, structure, or number, not the shared effect.
 - ambiguous_cue: the cards share one open blank that several listed items would fit. Rebuild siblings of the SAME full sentence, one item deleted on each card, the other items visible. Do not invent unique stems. Do not put the answer as a named cue on the front. Do not keep the shared blank.
+- open_list: the blank is one item of an open list ('including', 'such as', 'e.g.'). Do not emit siblings. Hide the named subject, or another single fact from the same cited lines, instead.
+- number_pair: the blank is one of a series of bare numbers, so another number also fits. Do not emit siblings. Card the fact that tells the numbers apart, or hide a different single fact.
 - weak_target, fragment: choose a different, specific target from the same cited lines (a key term, name, number, or the effect in a relationship) so the card has exactly one correct answer.
 - format, orphan, yes_no: rewrite to plain, self-contained English that follows the rules.
 Do not add cards about other facts and do not cite other lines.

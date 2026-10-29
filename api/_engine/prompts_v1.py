@@ -625,7 +625,28 @@ def _formula_ok(ans):
     return best <= 4
 
 
+def _symbol_list(answer):
+    """Comma- or and-separated symbols (O2, CO2, N2), not one formula like O2 or H2O."""
+    raw = (answer or "").strip()
+    if not re.search(r",(?!\d)|\band\b", raw, re.I):
+        return False
+    items = [p.strip() for p in re.split(r"\s*(?:,(?!\d)|\band\b)\s*", raw, flags=re.I) if p.strip()]
+    if len(items) < 2:
+        return False
+
+    def one(item):
+        toks = re.findall(r"\S+", item)
+        if not toks or len(toks) > 3:
+            return False
+        return all(_symbolish(t) or re.search(r"\d", t) or re.search(r"[=/^%Δ≤≥≈<>+\-]", t) for t in toks)
+
+    return all(one(i) for i in items)
+
+
 def _is_formula(answer, ak):
+    # A list of symbols is several items. It must not take the formula exemption past the multi-item checks.
+    if _symbol_list(answer):
+        return False
     return (ak == "formula" or _symbolish(answer)) and _formula_ok(answer)
 
 
@@ -707,7 +728,10 @@ def _in_series(before, after):
 
 def _series_blank_problem(before, answer, after):
     """Sibling cloze is right for a closed list (one item hidden, the rest visible, one answer). Two cases still
-    have more than one right answer: an open list ('including', 'such as') and a series of bare numbers."""
+    have more than one right answer: an open list ('including', 'such as') and a series of bare numbers.
+
+    Owner lock: keep rejecting open_list. Closed lists get traditional siblings. Repair addons tell the model
+    to hide the named subject instead of emitting open-list siblings."""
     before, after = before or "", after or ""
     if not _in_series(before, after): return None
     m = None
@@ -911,12 +935,45 @@ def card_score(card):
     return -abs(word_count(sent) - 14)
 
 
+def _filled_sentence(card):
+    if any(k in card for k in ("text_before", "cloze", "text_after")):
+        return norm_text((card.get("text_before") or "") + (card.get("cloze") or "") + (card.get("text_after") or ""))
+    return ""
+
+
+def _has_span(hay, needle):
+    if not hay or not needle:
+        return False
+    return bool(re.search(r"(?<![a-z0-9])" + re.escape(needle) + r"(?![a-z0-9])", hay))
+
+
+def _sibling_pair(a, b):
+    """Same source line or same sentence, different hidden span: list siblings, not a duplicate."""
+    aa, bb = answer_key(a), answer_key(b)
+    if not aa or not bb or aa == bb:
+        return False
+    same_line = bool(set(a.get("source_lines") or []) & set(b.get("source_lines") or []))
+    sa, sb = _filled_sentence(a), _filled_sentence(b)
+    if sa and sa == sb:
+        return True
+    if not same_line:
+        return False
+    if a.get("type") == "cloze" and b.get("type") == "cloze":
+        vis_a = norm_text((a.get("text_before") or "") + " " + (a.get("text_after") or ""))
+        vis_b = norm_text((b.get("text_before") or "") + " " + (b.get("text_after") or ""))
+        return _has_span(vis_a, bb) and _has_span(vis_b, aa)
+    if a.get("type") in ("qa", "basic") and b.get("type") in ("qa", "basic"):
+        return _has_span(norm_text(a.get("front") or ""), bb) and _has_span(norm_text(b.get("front") or ""), aa)
+    return False
+
+
 def is_duplicate(a, b):
     aa, bb = answer_key(a), answer_key(b)
     if not aa or not bb: return False
     same_line = bool(set(a.get("source_lines") or []) & set(b.get("source_lines") or []))
-    ans_sim = 1.0 if aa == bb else SequenceMatcher(None, aa, bb).ratio()
     if aa == bb and same_line: return True
+    if _sibling_pair(a, b): return False
+    ans_sim = 1.0 if aa == bb else SequenceMatcher(None, aa, bb).ratio()
     ca, cb = cue_key(a), cue_key(b)
     cue_sim = 1.0 if ca == cb else (SequenceMatcher(None, ca, cb).ratio() if ca and cb else 0.0)
     return cue_sim >= 0.85 and ans_sim >= 0.9
@@ -1409,11 +1466,24 @@ def _primary(card):
     return min(ids, key=lambda i: int(i[1:])) if ids else "L99999"
 
 
+_LIST_ITEM = r"[A-Za-z0-9][\w'+-]{0,24}(?:\s+[A-Za-z0-9][\w'+-]{0,24}){0,3}"
+_LIST_SERIES = re.compile(
+    rf"(?i)(?:{_LIST_ITEM}\s*,\s*){{1,7}}{_LIST_ITEM}(?:\s*,)?\s+(?:and|or)\s+{_LIST_ITEM}")
+
+
 def list_span_count(text):
-    """Items in one 'a, b, and c' series of short tokens. Clause commas do not count."""
+    """Items in one 'a, b, and c' series. Each item may be up to four words. A single clause comma does not count."""
     best = 0
-    for m in re.finditer(r"(?:[A-Za-z0-9][\w+\-]{0,24}\s*,\s*){1,7}(?:and|or)\s+[A-Za-z0-9][\w+\-]{0,24}", text or "", re.I):
-        best = max(best, m.group(0).count(",") + 1)
+    for m in _LIST_SERIES.finditer(text or ""):
+        parts = re.split(r"(?i)\s+(?:and|or)\s+", m.group(0), maxsplit=1)
+        if len(parts) != 2:
+            continue
+        items = [p.strip(" ,") for p in re.split(r"\s*,\s*", parts[0]) if p.strip(" ,")]
+        tail = parts[1].strip(" ,")
+        if tail:
+            items.append(tail)
+        if len(items) >= 3 and all(1 <= len(i.split()) <= 4 for i in items):
+            best = max(best, len(items))
     return best
 
 
