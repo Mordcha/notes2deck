@@ -2,7 +2,7 @@
 // Locks the homepage sample cards. The first three are closed parenthetical siblings
 // of the sample note line "selectively permeable: small nonpolar molecules (O2, CO2, N2) cross easily".
 // scripts/test_prompts_v1.py accepts that shape through validate_card (no paid generate).
-// The rest stay the selected cloze_v1.6 / basic_v1.6 cards.
+// The rest stay the selected cloze_v1.7 / basic_v1.7 cards.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";

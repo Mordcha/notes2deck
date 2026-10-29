@@ -769,6 +769,101 @@ def _no_cite(t):
     return re.sub(r"\s*\[\d+\]", "", t or "")
 
 
+_NO_CONCLUSION = (
+    re.compile(r"(?i)\bwhether\b.{0,120}\b(cutoff|threshold|defers?|numeric)\b"),
+    re.compile(r"(?i)\bor\s+defers?\b"),
+    re.compile(r"(?i)\b(does not|doesn't|do not|did not)\s+appear to\b.{0,80}\b(cutoff|threshold|specific|numeric)\b"),
+    re.compile(r"(?i)\bnext question\b"),
+    re.compile(r"(?i)\b(fails? to|does not|doesn't|do not|did not)\s+(give|set|state|specify|provide|define)\b.{0,80}\b(cutoff|threshold)\b"),
+    re.compile(r"(?i)\b(no|not a)\s+specific\s+(numeric\s+)?(cutoff|threshold)\b"),
+    re.compile(r"(?i)\b(it is unclear|remains unclear|unclear whether|not specified whether)\b"),
+)
+
+
+def no_conclusion(text):
+    """True when the card asks whether a fact exists, or defers, instead of stating one.
+
+    A concrete negative finding ("no study has shown that X reduces Y") is not this.
+    """
+    blob = text or ""
+    return any(p.search(blob) for p in _NO_CONCLUSION)
+
+
+def _line_body(text):
+    body = _no_cite(text or "")
+    body = re.sub(r"^\s*(?:[-*•>]|\d+[.)])\s+", "", body.strip())
+    body = re.sub(r"^#{1,6}\s+", "", body)
+    return re.sub(r"\s+", " ", body).strip()
+
+
+def _quote_window(text, a, b, cap):
+    """Sentence around [a:b], trimmed to cap on word boundaries without cutting the quote."""
+    start = 0
+    for m in re.finditer(r"[.!?](?=\s+[A-Z])", text[:a]):
+        start = m.end()
+    while start < a and text[start].isspace():
+        start += 1
+    mend = re.search(r"[.!?](?=\s+[A-Z]|$)", text[b:])
+    end = b + mend.end() if mend else len(text)
+    window = text[start:end].strip()
+    if len(window) <= cap:
+        return window
+    room = max(cap, b - a)
+    left = max(0, a - (room - (b - a)) // 2)
+    right = min(len(text), left + room)
+    left = max(0, right - room)
+    if left > a:
+        left = a
+    if right < b:
+        right = min(len(text), b)
+    chunk = text[left:right]
+    if left > 0:
+        sp = chunk.find(" ")
+        if 0 <= sp < (a - left):
+            chunk = chunk[sp + 1:]
+    if right < len(text):
+        sp = chunk.rfind(" ")
+        if sp > (b - left):
+            chunk = chunk[:sp]
+    return chunk.strip()
+
+
+def deepen_quote(quote, ids, by_id, cap=600):
+    """Widen a short source label to the cited sentence.
+
+    A quote that already covers the cited text is left alone, so a gold card whose
+    source is the line itself stays as written. A fragment cut from a longer line
+    grows to that line, or to the sentence around the fragment when the line is long.
+    """
+    quote = re.sub(r"\s+", " ", (quote or "").strip())
+    if not quote or not ids:
+        return quote
+    bodies = []
+    order = sorted(ids, key=lambda x: int(x[1:]) if isinstance(x, str) and x[1:].isdigit() else 0)
+    for i in order:
+        row = by_id.get(i) if isinstance(by_id, dict) else None
+        if not row or len(row) < 3:
+            continue
+        body = _line_body(row[2])
+        if body:
+            bodies.append(body)
+    if not bodies:
+        return quote
+    joined = " ".join(bodies)
+    if quote in joined:
+        if len(quote) + 24 >= len(joined):
+            return quote
+        if len(joined) <= cap:
+            return joined
+        at = joined.find(quote)
+        window = _quote_window(joined, at, at + len(quote), cap)
+        return window if len(window) >= len(quote) + 24 else quote
+    nq, nj = norm_text(quote), norm_text(joined)
+    if nq and nq in nj and len(quote) + 24 < len(joined) <= cap:
+        return joined
+    return quote
+
+
 def validate_card(card, by_id, breadcrumb, skipped):
     """First failing rule among V2–V12, or None. V13 is applied across cards."""
     ids = card.get("source_lines") or []
@@ -838,6 +933,8 @@ def validate_card(card, by_id, breadcrumb, skipped):
             return "answer_not_in_quote", "a number in the back is not in the source quote"
         visible = card.get("front") or ""
         sentence = visible
+    if no_conclusion((sentence or "") + " " + (answer or "")):
+        return "no_conclusion", "card states no concluded fact"
     if not content_words(visible):
         return "cue_not_grounded", "the cue has no content words"
     if not cue_grounded(visible, ids, by_id, breadcrumb):
@@ -1753,8 +1850,13 @@ def run_v1(text, card_type="cloze", focus="", transport=None):
             raw.append(c)
         skipped_all.update(skipped)
     kept, removed = finalize_cards(raw, lines, kind, stats)
+    by_id = {lid: (lid, ind, text) for lid, ind, text in lines}
     notes = []
     for c in kept:
+        widened = deepen_quote(c.get("source_quote") or "", c.get("source_lines") or [], by_id)
+        if widened and widened != (c.get("source_quote") or ""):
+            c["source_quote"] = widened
+            stats["coerced"]["deepen_quote"] = stats["coerced"].get("deepen_quote", 0) + 1
         note = _to_note(c, kind)
         note["_order"] = c.get("_order", 0)
         note.update({k: c[k] for k in c if k in ("text_before", "text_after", "cloze", "front", "back", "source_quote", "answer_kind", "id")})

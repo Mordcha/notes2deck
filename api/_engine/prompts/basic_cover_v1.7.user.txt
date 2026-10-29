@@ -1,4 +1,4 @@
-PROMPT_VERSION: basic_cover_v1.6
+PROMPT_VERSION: basic_cover_v1.7
 NOTE_TYPE: Basic
 DOCUMENT: {document_title}
 CONTEXT (headings in effect before these lines; for context only, do not cite): {heading_breadcrumb_or_none}

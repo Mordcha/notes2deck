@@ -536,6 +536,69 @@ def main():
            "MR = MC still passes")
     expect(verdict("The chemical formula for water is H2O.", "The chemical formula for water is ", "H2O", ".", "formula") == "ok",
            "H2O still passes")
+
+    # Owner lock: shallow source labels widen; gold SIR facts stay; meta cards are rejected.
+    gold_parts = [
+        ("Solid-organ biopsy including non-targeted renal biopsy is classed by SIR as ", "high bleeding risk", "."),
+        ("High bleeding risk for solid-organ biopsy means a major bleeding rate above ", "1.5%", "."),
+        ("For non-targeted renal biopsy correct INR to no higher than ", "1.5-1.8", "."),
+        ("For non-targeted renal biopsy consider platelet transfusion if platelets are below ", "50 x 10^9/L", "."),
+        ("For high-risk procedures such as non-targeted renal biopsy hold anticoagulants and antiplatelets for ", "3-5 days", " before the procedure."),
+        ("For non-targeted renal biopsy bleeding that needs transfusion or intervention occurs in ", "0.4-2.1%", " of cases."),
+    ]
+    for i, (before, cloze, after) in enumerate(gold_parts, 1):
+        line = (before + cloze + after).rstrip(".")
+        expect(not p.no_conclusion(before + cloze + after), "gold fact %d is a conclusion" % i)
+        lid = "L%03d" % i
+        kind = "number" if any(ch.isdigit() for ch in cloze) else "term"
+        card = {"id": "C1", "type": "cloze", "text_before": before, "cloze": cloze, "text_after": after,
+                "answer_kind": kind, "source_lines": [lid], "source_quote": line}
+        hit = p.validate_card(card, {lid: (lid, "", line)}, "", {})
+        expect(hit is None, "gold fact %d stays valid: %s" % (i, hit))
+    kept_neg = "No study has shown that medically lowering blood pressure before biopsy reduces complications."
+    expect(not p.no_conclusion(kept_neg), "a negative finding is still a fact")
+    neg = {"id": "C1", "type": "cloze", "text_before": "No study has shown that medically lowering blood pressure before biopsy ",
+           "cloze": "reduces complications", "text_after": ".", "answer_kind": "relationship",
+           "source_lines": ["L001"], "source_quote": kept_neg.rstrip(".")}
+    neg_hit = p.validate_card(neg, {"L001": ("L001", "", kept_neg.rstrip("."))}, "", {})
+    expect(neg_hit is None, "negative finding card stays: %s" % (neg_hit,))
+    bad_whether = "Whether SIR gives a specific numeric cutoff or defers the decision is not stated."
+    bad_next = "SIR does not appear to set a numeric BP cutoff so the next question is which threshold to use."
+    rejects = {
+        "whether": ("Whether SIR gives a specific numeric ", "cutoff", " or defers the decision is not stated.", bad_whether),
+        "next": ("SIR does not appear to set a numeric BP ", "cutoff", " so the next question is which threshold to use.", bad_next),
+    }
+    for label, (before, cloze, after, line) in rejects.items():
+        expect(p.no_conclusion(line), label + " is not a fact")
+        card = {"id": "C1", "type": "cloze", "text_before": before, "cloze": cloze, "text_after": after,
+                "answer_kind": "term", "source_lines": ["L001"], "source_quote": line.rstrip(".")}
+        hit = p.validate_card(card, {"L001": ("L001", "", line.rstrip("."))}, "", {})
+        expect(hit and hit[0] == "no_conclusion", label + " rejected as no conclusion: %s" % (hit,))
+    basic_bad = {"id": "B1", "type": "qa", "front": "What cutoff does SIR give, or does it defer?",
+                 "back": "It does not appear to set a cutoff", "answer_kind": "other",
+                 "source_lines": ["L001"], "source_quote": "SIR does not appear to set a numeric cutoff"}
+    basic_hit = p.validate_card(basic_bad, {"L001": ("L001", "", basic_bad["source_quote"])}, "", {})
+    expect(basic_hit and basic_hit[0] == "no_conclusion", "basic meta card rejected: %s" % (basic_hit,))
+    shallow_line = "In adults treated for chronic hypertension, cardiovascular risk rises above 140/90 mm Hg before a non-targeted biopsy."
+    by_sh = {"L043": ("L043", "", shallow_line),
+             "L044": ("L044", "", "That threshold is the one used in the pre-procedure checklist.")}
+    wide = p.deepen_quote("Risk rises above 140/90 mm Hg", ["L043", "L044"], by_sh)
+    expect("cardiovascular" in wide and "checklist" in wide and "140/90" in wide, "shallow label gains surrounding lines: " + wide)
+    gold_src = "Bleeding-risk category: solid-organ biopsy is classed as high bleeding risk"
+    expect(p.deepen_quote(gold_src, ["L008"], {"L008": ("L008", "", gold_src)}) == gold_src, "a quote that is the line stays")
+    bullet = "- high bleeding risk, meaning a major bleeding rate above 1.5%"
+    body = "high bleeding risk, meaning a major bleeding rate above 1.5%"
+    expect(p.deepen_quote(body, ["L008"], {"L008": ("L008", "", bullet)}) == body, "gold source that already quotes the bullet stays")
+    expect("meaning a major bleeding rate" in p.deepen_quote("1.5%", ["L008"], {"L008": ("L008", "", bullet)}), "a bare percent widens to the bullet")
+
+    def shallow_transport(body):
+        card = {"id": "C1", "text_before": "In adults treated for chronic hypertension, cardiovascular risk rises above ",
+                "cloze": "140/90 mm Hg", "text_after": " before a non-targeted biopsy.",
+                "answer_kind": "number", "source_lines": ["L001"], "source_quote": "140/90 mm Hg"}
+        return {"usage": {"prompt_tokens": 1, "completion_tokens": 1}, "choices": [{"finish_reason": "stop", "message": {"content": json.dumps({"cards": [card], "skipped_lines": []})}}]}
+    widened_rep = p.run_v1(shallow_line + "\n", "cloze", transport=shallow_transport)
+    widened_src = widened_rep["kept"][0]["source"] if widened_rep["kept"] else ""
+    expect("cardiovascular risk rises" in widened_src and widened_src.startswith("L001: "), "engine stores the widened quote: " + widened_src)
     paren = "Small nonpolar molecules (O2, CO2, N2) cross the cell membrane easily."
     expect_items(paren, ("O2", "CO2", "N2"), "ok")
     siege = "The fort withstood two sieges, in 1201-1203 and 1210-1212."

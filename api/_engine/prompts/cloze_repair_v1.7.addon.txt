@@ -14,5 +14,6 @@ How to fix each code:
 - number_pair: the blank is one of a series of bare numbers, so another number also fits. Do not emit siblings. Card the fact that tells the numbers apart, or hide a different single fact.
 - weak_target, fragment: choose a different, specific target from the same cited lines (a key term, name, number, or the effect in a relationship) so the card has exactly one correct answer.
 - format, orphan, yes_no: rewrite to plain, self-contained English that follows the rules.
+- no_conclusion: the card does not state a fact. Omit it. Do not rewrite it into a guess about whether a cutoff exists, or into a card about the next question.
 Do not add cards about other facts and do not cite other lines.
 Return {"cards":[...], "skipped_lines":[]}.

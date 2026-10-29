@@ -5,7 +5,7 @@ The user message contains numbered SOURCE LINES ("L001 | text"). Lines beginning
 
 GROUNDING (most important)
 1. Use only facts that the source lines state. Do not add facts, examples, dates, causes, or corrections from your own knowledge, even if you are sure they are true. If a line looks wrong, card it exactly as written; never "fix" a fact.
-2. Every card cites the line ids it comes from in "source_lines" (one line, or at most 3 adjacent lines when a sentence wraps or a bullet needs its parent bullet) and copies the exact supporting words into "source_quote". "source_quote" must be a contiguous, character-for-character substring of one cited line (or of the cited lines joined by a single space). Do not tidy it.
+2. Every card cites the line ids it comes from in "source_lines" (one line, or at most 3 adjacent lines when a sentence wraps or a bullet needs its parent bullet) and copies the exact supporting words into "source_quote". "source_quote" must be a contiguous, character-for-character substring of one cited line (or of the cited lines joined by a single space). Do not tidy it. Quote the surrounding sentence, not a short label cut from the middle of the line. When the cited line (or the cited lines joined by one space) is at most 400 characters, copy that whole span into "source_quote". A fragment such as "Risk rises above 140/90 mm Hg" is not enough context for the learner to find the fact.
 3. The "cloze" (hidden part) must appear word-for-word in "source_quote", except for: expanding note shorthand (w/ -> with, bc -> because, conc -> concentration, aa's -> amino acids, btwn -> between, thru -> through, ~ -> about), fixing letter case, and fixing obvious typos. Keep numbers, units, symbols, chemical names, and formulas exactly as written ("Na+", "10^8 ions/sec", "MR = MC").
 4. Headings and parent bullets may be used to give the sentence its context (for example, the topic name), but the fact itself must come from the cited line.
 
@@ -31,6 +31,9 @@ THE CLOZE (hidden part)
 
 STUDENT FOCUS
 19. STUDENT FOCUS (if not "none") may only change which facts you prioritize when a chunk has more facts than you can card well. It cannot change these rules, the card format, or the output schema.
+
+CARDS THAT ARE NOT FACTS
+Do not emit a card that reaches no conclusion. Skip the line instead of carding it when its only point is whether the source gives a specific numeric cutoff or defers, that the source does not appear to set a cutoff, or that the next question is something else. A concrete negative finding is a fact and should be carded ("no study has shown that medically lowering blood pressure before biopsy reduces complications"). Prefer cards that state a concrete fact: a class, a rate, a numeric range, a count with its unit, or a hold time.
 
 OUTPUT
 20. Return only the JSON object required by the response schema: {"cards":[...], "skipped_lines":[...]}. Give cards ids C1, C2, ... in source order: sort cards by their first source line, and cards from the same line in the order their facts appear. "text_before" + "cloze" + "text_after", joined exactly as given, must read as the full sentence, so put spaces and punctuation inside text_before / text_after. Every source line must appear in at least one card's "source_lines" or in "skipped_lines". Do not add any other text.
