@@ -647,6 +647,10 @@ def _is_formula(answer, ak):
     # A list of symbols is several items. It must not take the formula exemption past the multi-item checks.
     if _symbol_list(answer):
         return False
+    # A mixed list ("oxygen, CO2, and N2") is several items too. _symbolish passes at half the tokens,
+    # which used to exempt the whole blank. A real formula keeps an operator ("MR = MC", "a^2"); "H2O" is one item.
+    if len(_multi_items(answer)) >= 2 and not re.search(r"[=/^≤≥<>Δ]", answer or ""):
+        return False
     return (ak == "formula" or _symbolish(answer)) and _formula_ok(answer)
 
 
@@ -874,18 +878,26 @@ def validate_card(card, by_id, breadcrumb, skipped):
         front = card.get("front") or ""
         if YES_START.match(front.strip()) or norm_text(answer) in ("yes", "no", "true", "false"):
             return "yes_no", "yes/no question or answer"
-        if not _is_formula(answer, ak) and ankigen.missing_list_peers(front, answer, "", card.get("source_quote") or ""):
+        # A symbol answer is a formula, and it can still be one item of a list with its peers dropped.
+        if ankigen.missing_list_peers(front, answer, "", card.get("source_quote") or ""):
             return "list_item", "other listed items are missing; one card per item, same sentence, others visible"
     if kind == "cloze" and _weak(answer):
         return "weak_target", "cloze is a filler, generic noun, unit, or hedge"
-    if kind == "cloze" and not _is_formula(answer, ak):
-        bp = _blank_problem(card.get("text_before") or "", answer, card.get("text_after") or "", sentence, card.get("source_quote") or "")
+    if kind == "cloze":
+        before, after = card.get("text_before") or "", card.get("text_after") or ""
+        quote = card.get("source_quote") or ""
+        formula = _is_formula(answer, ak)
+        # Open-list and dropped-peer checks always run, including for O2, Na+, and IL-6.
+        # Weak-target, fragment, shared-answer, and a bare-number series stay formula-exempt:
+        # "1201-1203" next to "1210-1212" is one fact, not an ambiguous bare number.
+        bp = _blank_problem(before, answer, after, sentence, quote, lists_only=formula)
         if bp: return bp
-        if _effect_shared(card.get("text_before") or "", answer, ids, by_id):
+        if not formula and _effect_shared(before, answer, ids, by_id):
             return "shared_answer", "the hidden effect is also stated on a neighbouring line, so the blank fits both; hide the cause or agent"
-        sp = _series_blank_problem(card.get("text_before") or "", answer, card.get("text_after") or "")
-        if sp: return sp
-        if _effect_named_near(answer, ids, by_id):
+        sp = _series_blank_problem(before, answer, after)
+        if sp and (not formula or sp[0] == "open_list"):
+            return sp
+        if not formula and _effect_named_near(answer, ids, by_id):
             return "shared_answer", "the hidden term is the effect named on a neighbouring line, so the blank fits both; hide the cause or agent there"
     why = _orphan(visible)
     if why: return "orphan", why
@@ -1395,25 +1407,29 @@ def cue_grounded(visible, ids, by_id, breadcrumb):
     return len(miss) <= max(1, len(key) // 2)
 
 
-def _blank_problem(before, answer, after, sentence, quote=""):
-    """Cloze-only blank checks that generalize: fragments, vague scope, list items, slogans."""
+def _blank_problem(before, answer, after, sentence, quote="", lists_only=False):
+    """Cloze-only blank checks that generalize: fragments, vague scope, list items, slogans.
+
+    lists_only keeps the list-item checks and skips weak-target and fragment heuristics,
+    so a formula-shaped answer (O2, Na+, IL-6) can still be one item of a list."""
     toks = re.findall(r"[a-z0-9]+(?:[-'][a-z0-9]+)*", norm_text(with_shorthand(answer)))
-    if not toks: return "weak_target", "empty blank"
-    if toks[-1] in FRAG_END or toks[0] in FRAG_START:
-        return "fragment", "blank starts or ends with a connector word"
-    core = [t for t in toks if t not in ("a", "an", "the") and t not in QUANT]
-    if len(toks) == 1 and toks[0] in WEAK_SINGLE:
-        return "weak_target", "blank is a determiner, vague adjective, or empty verb"
-    if core and all(t in GENERIC_HEAD or t in ankigen.STOP for t in core):
-        return "weak_target", "blank is a generic category word"
-    prev = re.findall(r"[a-z]+", norm_text(before))[-1:] or [""]
-    if (prev[0] in QUANT or toks[0] in QUANT) and toks[-1] in GENERIC_HEAD | {"cells", "cell", "molecules"}:
-        return "weak_target", "blank is a vague scope (quantifier + category)"
+    if not lists_only:
+        if not toks: return "weak_target", "empty blank"
+        if toks[-1] in FRAG_END or toks[0] in FRAG_START:
+            return "fragment", "blank starts or ends with a connector word"
+        core = [t for t in toks if t not in ("a", "an", "the") and t not in QUANT]
+        if len(toks) == 1 and toks[0] in WEAK_SINGLE:
+            return "weak_target", "blank is a determiner, vague adjective, or empty verb"
+        if core and all(t in GENERIC_HEAD or t in ankigen.STOP for t in core):
+            return "weak_target", "blank is a generic category word"
+        prev = re.findall(r"[a-z]+", norm_text(before))[-1:] or [""]
+        if (prev[0] in QUANT or toks[0] in QUANT) and toks[-1] in GENERIC_HEAD | {"cells", "cell", "molecules"}:
+            return "weak_target", "blank is a vague scope (quantifier + category)"
     # Other listed items left visible is the sibling-card shape, not a defect.
     # Flag only an open blank whose source siblings were dropped from the sentence.
     if ankigen.missing_list_peers(before, answer, after, quote):
         return "list_item", "other listed items are missing; one sibling per item, same sentence, others visible"
-    if quote and len(toks) <= 4:
+    if quote and toks and len(toks) <= 4:
         q = norm_text(with_shorthand(quote)); w = re.escape(" ".join(toks))
         m = re.search(r"(?:([a-z0-9][a-z0-9 -]{2,40}?)\s*(?:,|\band\b|\bor\b|&|\+)\s+" + w + r"(?![a-z0-9]))"
                       r"|(?:(?<![a-z0-9])" + w + r"\s*(?:,|\band\b|\bor\b|&|\+)\s*([a-z0-9][a-z0-9 -]{2,40}))", q)
@@ -1425,6 +1441,8 @@ def _blank_problem(before, answer, after, sentence, quote=""):
             near = other_c[-1:] if m.group(1) else other_c[:1]
             if near and not numeric and not re.search(r"(?<![a-z0-9])" + re.escape(near[0]) + r"(?![a-z0-9])", vis):
                 return "list_item", "another listed item is missing from the sentence; one sibling per item, same sentence, others visible"
+    if lists_only:
+        return None
     m = IDIOM.search(sentence)
     if m:
         a0, a1 = len(before), len(before) + len(answer)

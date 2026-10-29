@@ -475,6 +475,53 @@ def main():
         expect("open_list:" in addon and "number_pair:" in addon and "Do not emit siblings" in addon, kind + " repair names open_list")
     expect(p._series_blank_problem("Disorders including neurological disorders and ", "cancer", ".")[0] == "open_list", "open_list reject stays")
 
+    # Symbol and mixed-list answers. A formula exemption must not skip list checks, and a mixed
+    # word+symbol list must not count as one formula. Open-list policy and real formulas stay.
+    def shown(src, item):
+        at = src.index(item)
+        return src[:at], item, src[at + len(item):]
+
+    def verdict(src, before, cloze, after, ak="term"):
+        card = {"id": "X", "type": "cloze", "text_before": before, "cloze": cloze, "text_after": after,
+                "answer_kind": ak, "source_lines": ["L001"], "source_quote": src}
+        hit = p.validate_card(card, {"L001": ("L001", "", src)}, "", {})
+        return "ok" if hit is None else hit[0]
+
+    def expect_items(src, items, code, ak="term"):
+        for item in items:
+            before, cloze, after = shown(src, item)
+            got = verdict(src, before, cloze, after, ak)
+            expect(got == code, code + " for " + cloze + ", got " + got)
+
+    expect_items("Ions such as Na+, K+, and Cl- carry current across the membrane.",
+                 ("Na+", "K+", "Cl-"), "open_list")
+    expect_items("Small nonpolar molecules such as O2, CO2, and N2 cross the membrane easily.",
+                 ("O2", "CO2", "N2"), "open_list")
+    expect_items("Cytokines such as IL-1, IL-6, and TNF-alpha cause fever.",
+                 ("IL-1", "IL-6", "TNF-alpha"), "open_list")
+    lungs = "In the lungs, blood picks up O2, CO2, and N2 from the alveolar air."
+    expect(verdict(lungs, "In the lungs, blood picks up ", "O2", " from the alveolar air.") == "list_item",
+           "dropped symbol peer is list_item")
+    mixed = "Blood carries oxygen, CO2, and N2."
+    for ak in ("term", "set", "formula"):
+        expect(verdict(mixed, "Blood carries ", "oxygen, CO2, and N2", ".", ak) == "multi_item",
+               "mixed whole-list blank is multi_item (" + ak + ")")
+        expect(not p._is_formula("oxygen, CO2, and N2", ak), "mixed list is not a formula (" + ak + ")")
+    expect_items("The three domains of life are Bacteria, Archaea, and Eukarya.",
+                 ("Bacteria", "Archaea", "Eukarya"), "ok")
+    symbols = "Blood carries O2, CO2, and N2."
+    expect(verdict(symbols, "Blood carries ", "O2, CO2, and N2", ".") == "multi_item", "all-symbol list stays multi_item")
+    expect(p._is_formula("MR = MC", "formula") and p._is_formula("H2O", "formula"), "real formulas stay formulas")
+    expect(verdict("Profit is maximized where MR = MC.", "Profit is maximized where ", "MR = MC", ".", "formula") == "ok",
+           "MR = MC still passes")
+    expect(verdict("The chemical formula for water is H2O.", "The chemical formula for water is ", "H2O", ".", "formula") == "ok",
+           "H2O still passes")
+    paren = "Small nonpolar molecules (O2, CO2, N2) cross the cell membrane easily."
+    expect_items(paren, ("O2", "CO2", "N2"), "ok")
+    siege = "The fort withstood two sieges, in 1201-1203 and 1210-1212."
+    expect(verdict(siege, "The fort withstood two sieges, in ", "1201-1203", " and 1210-1212.") == "ok",
+           "parallel year-range siblings stay")
+
     print("prompts v1 tests passed")
 
 
