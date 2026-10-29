@@ -4,6 +4,7 @@ import { ContactLink, LegalLinks } from "./legal";
 import { GUIDES } from "./guides/content";
 import { GuideCard } from "./guides/ui";
 import Icon from "@/components/Icon";
+import { AnkiCard } from "@/components/AnkiCard";
 
 const SAMPLES: ({ kind: "cloze"; text: string; source: string } | { kind: "basic"; front: string; back: string; source: string })[] = [
   { kind: "cloze", text: "Small nonpolar molecules ({{O2}}, CO2, N2) cross the cell membrane easily.", source: "selectively permeable: small nonpolar molecules (O2, CO2, N2) cross easily" },
@@ -16,10 +17,6 @@ const SAMPLES: ({ kind: "cloze"; text: string; source: string } | { kind: "basic
   { kind: "basic", front: "Who proposed the fluid mosaic model in 1972?", back: "Singer and Nicolson", source: "Singer and Nicolson in 1972" },
   { kind: "basic", front: "What term equals water channels in cell membranes?", back: "aquaporins", source: "aquaporins = water channels" },
 ];
-
-function Cloze({ t }: { t: string }) {
-  return <>{t.split(/(\{\{.*?\}\})/).map((p, i) => p.startsWith("{{") ? <mark key={i}>{p.slice(2, -2)}</mark> : p)}</>;
-}
 
 export default function Home() {
   const jsonLd = [
@@ -62,10 +59,9 @@ export default function Home() {
 
       <section id="samples"><h2>Sample cards</h2><p className="muted">Each card tests one fact. A closed list becomes separate Cloze cards that keep the full sentence, with one item blanked. A Basic card asks for one short answer.</p>
         <div className="cards">{SAMPLES.map((c, i) => (
-          <div className="card" key={i}>
+          <div key={i}>
             <p className="kind">{c.kind === "basic" ? "Basic" : "Cloze"}</p>
-            <div className="q">{c.kind === "cloze" ? <Cloze t={c.text} /> : <><span className="face">Front</span> {c.front}<br /><span className="face">Back</span> {c.back}</>}</div>
-            <div className="src">Source: “{c.source}”</div>
+            <AnkiCard type={c.kind} text={"text" in c ? c.text : undefined} front={"front" in c ? c.front : undefined} back={"back" in c ? c.back : undefined} source={c.source} />
           </div>))}</div>
       </section>
 

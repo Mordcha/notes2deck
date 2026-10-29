@@ -1777,7 +1777,7 @@ def run_v1(text, card_type="cloze", focus="", transport=None):
     return {"kept": notes, "lines": lines, "stats": stats, "skipped": skipped_all}
 
 
-def generate_deck_v1(text, card_type="cloze", out_path=None, deck_name="Notes2Deck", focus=""):
+def generate_deck_v1(text, card_type="cloze", out_path=None, deck_name="Notes2Deck", focus="", doc_name=""):
     import tempfile
     if card_type == "both":
         raise PromptV1Error("Cloze and Basic together is unavailable")
@@ -1787,7 +1787,7 @@ def generate_deck_v1(text, card_type="cloze", out_path=None, deck_name="Notes2De
         raise PromptV1Error("XAI_API_KEY is required for prompts v1")
     rep = run_v1(text, kind, focus)
     out_path = out_path or tempfile.mkstemp(suffix=".apkg", prefix="notes2deck_")[1]
-    ankigen.build(rep["kept"], deck_name, out_path)
+    ankigen.build(rep["kept"], deck_name, out_path, doc_name=doc_name)
     pi, po = ankigen.PRICES.get(MODEL, (0, 0))
     pc = CACHED_PRICE.get(MODEL, pi)
     cached = ankigen.USAGE.get("cached", 0)

@@ -383,9 +383,20 @@ def main():
         ankigen.build([v1_cl, v1_qa, legacy], "T", out)
         with zipfile.ZipFile(out) as z: z.extract("collection.anki2", td)
         rows = [r[0].split("\x1f") for r in sqlite3.connect(os.path.join(td, "collection.anki2")).execute("select flds from notes")]
-    srcs = sorted(r[-1] for r in rows)
+        out2 = os.path.join(td, "named.apkg")
+        ankigen.build([v1_cl], "T", out2, doc_name="notes/SIR bleeding-risk.pdf")
+        named_dir = os.path.join(td, "named")
+        os.makedirs(named_dir)
+        with zipfile.ZipFile(out2) as z: z.extract("collection.anki2", named_dir)
+        named = [r[0].split("\x1f") for r in sqlite3.connect(os.path.join(named_dir, "collection.anki2")).execute("select flds from notes")]
+    srcs = sorted(r[-2] for r in rows)
+    expect(all(r[-1] == "" for r in rows), "paste deck leaves DocName empty: %r" % rows)
     expect(srcs == sorted(["1%-6% of all ED patients will present with severe hypertension", "presence of end-organ damage defines disease",
                            "aquaporins = water channels"]), "apkg Source fields have no line tags: %r" % srcs)
+    expect(named[0][-1] == "SIR bleeding-risk.pdf" and named[0][-2].startswith("1%-6%"), "pdf name is its own field: %r" % named)
+    expect(ankigen.format_source_line("", "classed as high bleeding risk") == '"classed as high bleeding risk"', "paste source has no name line")
+    expect(ankigen.format_source_line("SIR bleeding-risk.pdf", "classed as high bleeding risk") == 'Source: SIR bleeding-risk.pdf\n"classed as high bleeding risk"', "pdf source names the file")
+    expect(ankigen.sanitize_doc_name("C:/Users/a/SIR.pdf") == "SIR.pdf" and ankigen.sanitize_doc_name("  ") == "", "doc name is a basename")
 
     # it17: open lists and bare-number series have more than one right answer; closed-list siblings stay.
     expect(p._series_blank_problem("Disruption can lead to disorders including neurological disorders and ", "cancer", ".")[0] == "open_list", "open list sibling")

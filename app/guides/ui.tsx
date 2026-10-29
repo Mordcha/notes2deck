@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { Guide, GuideBlock, GuideExample, GuideFigure, GuideIconName } from "./content";
+import { AnkiCard } from "@/components/AnkiCard";
 
 export function GuideIcon({ name }: { name: GuideIconName }) {
   const path: Record<GuideIconName, ReactNode> = {
@@ -44,11 +45,6 @@ function Block({ block }: { block: GuideBlock }) {
   </div>;
 }
 
-function cloze(t: string) {
-  return t.split(/(\{\{c\d+::.*?\}\})/).map((p, i) => p.startsWith("{{")
-    ? <mark key={i}>[{p.replace(/^\{\{c\d+::/, "").replace(/(::[^}]*)?\}\}$/, "")}]</mark> : p);
-}
-
 function GuideShot({ shot }: { shot: GuideFigure }) {
   return <figure className="guide-shot">
     <img src={shot.src} alt={shot.alt} width={shot.width} height={shot.height} />
@@ -57,10 +53,9 @@ function GuideShot({ shot }: { shot: GuideFigure }) {
 }
 
 function Example({ ex }: { ex: GuideExample }) {
-  return <div className="card">
-    <p className="small">{ex.kind === "basic" ? "Basic" : "Cloze"}</p>
-    <div className="q">{ex.kind === "cloze" ? cloze(ex.text) : <><b>Q:</b> {ex.front}<br /><b>A:</b> {ex.back}</>}</div>
-    <div className="src">Source: “{ex.source}”</div>
+  return <div>
+    <p className="kind">{ex.kind === "basic" ? "Basic" : "Cloze"}</p>
+    <AnkiCard type={ex.kind} text={ex.kind === "cloze" ? ex.text : undefined} front={ex.kind === "basic" ? ex.front : undefined} back={ex.kind === "basic" ? ex.back : undefined} source={ex.source} />
   </div>;
 }
 
@@ -98,7 +93,7 @@ export function GuideBody({ g, related }: { g: Guide; related: Guide[] }) {
       : <p className="callout"><b>Tip.</b> {g.tip}</p>}
     {g.tail?.map((block) => <Block key={block.heading} block={block} />)}
     <h2>Example cards</h2>
-    <p className="small">Rendered the way the Try page preview shows them. A Cloze deletion is the highlighted answer. A Basic card shows the front, then the back.</p>
+    <p className="small">Rendered the way the Try page preview shows them. A Cloze answer is bold blue. A Basic card shows the question, then the answer. The quoted source sits under the card. A submitted document name is shown above that quote when the deck came from a file.</p>
     {g.exampleFigure && <GuideShot shot={g.exampleFigure} />}
     <div className="cards">{g.examples.map((ex, i) => <Example key={i} ex={ex} />)}</div>
     {g.snippet && <Snippet kind={g.snippet} />}
