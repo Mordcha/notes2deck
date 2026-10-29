@@ -808,7 +808,8 @@ print("coverage ok", rep["coverage_pct"], rep["units"])
 }
 {
   // Paste caps. Day pass: 5 decks per run of passes; buying again while active adds 5 and keeps the counter.
-  const now = Date.UTC(2026, 9, 22, 18, 0, 0);
+  // Wall clock, not a fixed date: tierOf() compares dayPassUntil to Date.now().
+  const now = Date.now();
   const email = `pass-${Date.now()}@example.com`;
   let e: Ent = grantDayPass({}, now);
   assert.equal(e.dayPassUntil, now + 86400_000);
