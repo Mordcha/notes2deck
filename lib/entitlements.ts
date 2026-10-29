@@ -30,6 +30,23 @@ export function grantDayPass(e: Ent, now = Date.now()): Ent {
 // Passes bought before deck counting existed have no dayPassStart; their run is keyed by dayPassUntil.
 export const passRunId = (e: Ent) => e.dayPassStart ?? e.dayPassUntil ?? 0;
 
+// Undo one day-pass purchase (a full refund or a dispute). Stacked passes lose 24 hours and
+// DAY_PASS_DECKS. When nothing active is left, the pass fields are removed so the tier drops.
+// A second call on an already-cleared entitlement changes nothing.
+export function revokeDayPass(e: Ent, now = Date.now()): Ent {
+  if (!e.dayPassUntil && !e.dayPassDecks && !e.dayPassStart) return e;
+  const decks = Math.max(0, (e.dayPassDecks ?? DAY_PASS_DECKS) - DAY_PASS_DECKS);
+  const until = (e.dayPassUntil || 0) - 86400_000;
+  if (decks <= 0 || until <= now) {
+    const next = { ...e };
+    delete next.dayPassUntil;
+    delete next.dayPassStart;
+    delete next.dayPassDecks;
+    return next;
+  }
+  return { ...e, dayPassDecks: decks, dayPassUntil: until };
+}
+
 export function tierOf(e: Ent): Tier {
   const s = activeSub(e);
   if (s?.plan === "docs_month") return "docs";
