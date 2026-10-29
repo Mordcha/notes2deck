@@ -17,7 +17,7 @@ import { missingStripeCustomer, dropStaleBilling } from "../lib/stripe-customer"
 import { turnstileEnabled } from "../lib/turnstile";
 import { claimGrant, claimRevoke } from "../lib/grants";
 import { dayPassRevokeAction, isFullRefund } from "../lib/day-pass-revoke";
-import { N2D_JUMP_LABEL, pageOffset, showN2dJump } from "../lib/n2d-jump";
+import { JUMP_HOLD_SETTLE_MS, N2D_JUMP_LABEL, hasPageHash, holdN2dJump, jumpReachedTop, jumpScrollBehavior, locationWithoutHash, nextJumpHold, pageOffset, showN2dJump, showN2dJumpDuring } from "../lib/n2d-jump";
 import { DESCRIPTION, FAQ, NAME, PRICING, TAGLINE } from "../app/site";
 import { GUIDES } from "../app/guides/content";
 import { signInAddress, signInWithinLimit, SIGNIN_EMAIL_LIMIT, SIGNIN_IP_LIMIT } from "../lib/signin-limit";
@@ -358,6 +358,42 @@ assert.equal(showN2dJump(250, 500), true);
 assert.equal(showN2dJump(pageOffset(0, 0, 900), 800), true);
 assert.equal(N2D_JUMP_LABEL, "Return to page start");
 assert.doesNotMatch(N2D_JUMP_LABEL, /Back to top|Go to Top|Scroll to top|to-top|scrolltop/i);
+// Reduced motion jumps instantly. A smooth jump holds the pill through the flight so a
+// focused hide cannot move focus into the header and stop the scroll short of the top.
+assert.equal(jumpScrollBehavior(true), "auto");
+assert.equal(jumpScrollBehavior(false), "smooth");
+assert.equal(hasPageHash(""), false);
+assert.equal(hasPageHash("#"), true);
+assert.equal(hasPageHash("#how"), true);
+assert.equal(hasPageHash("#pricing"), true);
+assert.equal(locationWithoutHash("/", ""), "/");
+assert.equal(locationWithoutHash("/", "?plan=paste_day"), "/?plan=paste_day");
+assert.equal(locationWithoutHash("/guides", ""), "/guides");
+assert.equal(locationWithoutHash("/guides", "?x=1"), "/guides?x=1");
+assert.equal(locationWithoutHash("", "?x=1"), "/?x=1");
+assert.equal(jumpReachedTop(0), true);
+assert.equal(jumpReachedTop(1), true);
+assert.equal(jumpReachedTop(2), false);
+assert.equal(holdN2dJump("auto", 900), false);
+assert.equal(holdN2dJump("smooth", 0), false);
+assert.equal(holdN2dJump("smooth", 1), false);
+assert.equal(holdN2dJump("smooth", 200), true);
+assert.equal(holdN2dJump("smooth", 900), true);
+// Under the show threshold the pill would normally hide. During a smooth jump it stays mounted.
+assert.equal(showN2dJump(200, 800), false);
+assert.equal(showN2dJumpDuring(200, 800, true), true);
+assert.equal(showN2dJumpDuring(200, 800, false), false);
+assert.equal(showN2dJumpDuring(0, 800, true), false);
+assert.equal(showN2dJumpDuring(1, 800, true), false);
+assert.equal(showN2dJumpDuring(900, 800, false), true);
+assert.equal(nextJumpHold(false, 900, false), false);
+assert.equal(nextJumpHold(true, 200, false), true);
+assert.equal(nextJumpHold(true, 900, false), true);
+assert.equal(nextJumpHold(true, 0, false), false);
+assert.equal(nextJumpHold(true, 1, false), false);
+assert.equal(nextJumpHold(true, 200, true), false);
+assert.equal(nextJumpHold(true, 900, true), false);
+assert.equal(JUMP_HOLD_SETTLE_MS >= 100, true);
 {
   const jumpSrc = readFileSync("app/n2d-jump.tsx", "utf8");
   const jumpCss = readFileSync("app/n2d-jump.module.css", "utf8");
@@ -369,6 +405,16 @@ assert.doesNotMatch(N2D_JUMP_LABEL, /Back to top|Go to Top|Scroll to top|to-top|
   assert.match(jumpCss, /\.n2dJump\{position:fixed;right:16px;bottom:16px;z-index:40;/);
   assert.match(jumpCss, /\.n2dJump\[hidden\]\{display:none\}/);
   assert.doesNotMatch(jumpCss, /to-top|scroll-to-top|back-to-top|gototop|scrolltop|scroll-top/);
+  const clickBlur = jumpSrc.indexOf("currentTarget.blur()");
+  const replaceAt = jumpSrc.indexOf("replaceState(history.state");
+  const holdAt = jumpSrc.indexOf("hold.current = holdN2dJump");
+  const scrollAt = jumpSrc.indexOf(".scrollTo(target)");
+  assert.ok(clickBlur !== -1 && replaceAt > clickBlur && holdAt > replaceAt && scrollAt > holdAt);
+  assert.match(jumpSrc, /locationWithoutHash\(window\.location\.pathname, window\.location\.search\)/);
+  assert.match(jumpSrc, /jumpScrollBehavior\(window\.matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.matches\)/);
+  assert.match(jumpSrc, /nextJumpHold\(hold\.current, offset, settled\)/);
+  assert.match(jumpSrc, /if \(!visible\) buttonRef\.current\?\.blur\(\)/);
+  assert.match(jumpSrc, /if \(!hold\.current\) setOn\(false\)/);
 }
 
 // Full refund of a day pass revokes one grant. A partial refund does not. A dispute does.
