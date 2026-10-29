@@ -5,7 +5,7 @@ import { blocksToText, notionPageId, notionImportError, safeNotionRedirect } fro
 import { sameOrigin } from "../lib/origin";
 import { clientIp } from "../lib/ip";
 import { DOCS_PAGES_PER_MONTH, TIERS, CHARS_PER_PAGE, planLine, pagesFor, PLANS, planByPrice, priceId, dollarsOf, PASTE_CHARS_PER_MONTH, DAY_PASS_DECKS, LEGACY_UPLOAD_BYTES, UPLOAD_LIMIT_BYTES, UPLOAD_LIMIT_MB, R2_UPLOADS } from "../lib/plans";
-import { getEnt, updateEnt, pagesLeft, consumePages, grantDayPass, tierOf, Ent } from "../lib/entitlements";
+import { getEnt, updateEnt, pagesLeft, consumePages, grantDayPass, revokeDayPass, tierOf, Ent } from "../lib/entitlements";
 import { chargePaste, refundPaste, pasteCharsUsed } from "../lib/paste-caps";
 import { r2Config, sigv4Url, uploadUrls, presign } from "../lib/r2";
 import { estimateCostUsd } from "../lib/limits";
@@ -15,7 +15,9 @@ import { plainNotes, plainFocus } from "../lib/text";
 import { allow, refundCharge, holdAttempt, signRelease, releaseFreeAttempt, signTicket, underLimit, reserveSpend, FREE_DAILY_CAP_USD, DAILY_CAP_USD } from "../lib/limits";
 import { missingStripeCustomer, dropStaleBilling } from "../lib/stripe-customer";
 import { turnstileEnabled } from "../lib/turnstile";
-import { claimGrant } from "../lib/grants";
+import { claimGrant, claimRevoke } from "../lib/grants";
+import { dayPassRevokeAction, isFullRefund } from "../lib/day-pass-revoke";
+import { scrollOffset, showScrollTop } from "../lib/scroll-top";
 import { DESCRIPTION, FAQ, NAME, PRICING, TAGLINE } from "../app/site";
 import { GUIDES } from "../app/guides/content";
 import { signInAddress, signInWithinLimit, SIGNIN_EMAIL_LIMIT, SIGNIN_IP_LIMIT } from "../lib/signin-limit";
@@ -341,6 +343,53 @@ assert.equal(needsHashScroll(0), false);
 assert.equal(needsHashScroll(24), false);
 assert.equal(needsHashScroll(800), true);
 assert.equal(needsHashScroll(-40), false);
+
+// Top pill: half a viewport, capped at 400px. Root scrollTop wins when window.scrollY is still 0.
+assert.equal(scrollOffset(480, 0, 0), 480);
+assert.equal(scrollOffset(0, 480, 0), 480);
+assert.equal(scrollOffset(0, 0, 480), 480);
+assert.equal(scrollOffset(0, 0, 0), 0);
+assert.equal(showScrollTop(0, 800), false);
+assert.equal(showScrollTop(399, 800), false);
+assert.equal(showScrollTop(400, 800), true);
+assert.equal(showScrollTop(400, 2000), true);
+assert.equal(showScrollTop(249, 500), false);
+assert.equal(showScrollTop(250, 500), true);
+assert.equal(showScrollTop(scrollOffset(0, 0, 900), 800), true);
+
+// Full refund of a day pass revokes one grant. A partial refund does not. A dispute does.
+{
+  const t0 = 1_800_000_000_000;
+  assert.equal(isFullRefund(200, 200), true);
+  assert.equal(isFullRefund(200, 250), true);
+  assert.equal(isFullRefund(200, 100), false);
+  assert.equal(isFullRefund(0, 0), false);
+  assert.equal(dayPassRevokeAction({ plan: "paste_day", amount: 200, amountRefunded: 200 }), "revoke");
+  assert.equal(dayPassRevokeAction({ plan: "paste_day", amount: 200, amountRefunded: 100 }), "partial");
+  assert.equal(dayPassRevokeAction({ plan: "paste_day", amount: 200, amountRefunded: 0, dispute: true }), "revoke");
+  assert.equal(dayPassRevokeAction({ plan: "pack_100", amount: 400, amountRefunded: 400 }), "not_day_pass");
+  assert.equal(dayPassRevokeAction({ plan: "", amount: 200, amountRefunded: 200 }), "missing");
+  const bought = grantDayPass({ packPages: 4, customerId: "cus_x" }, t0);
+  assert.equal(dayPassRevokeAction({ plan: "paste_day", amount: 200, amountRefunded: 50 }), "partial");
+  const revoked = revokeDayPass(bought, t0 + 1000);
+  assert.equal(revoked.dayPassUntil, undefined);
+  assert.equal(revoked.dayPassDecks, undefined);
+  assert.equal(revoked.dayPassStart, undefined);
+  assert.equal(revoked.packPages, 4);
+  assert.equal(revoked.customerId, "cus_x");
+  assert.equal(revokeDayPass(revoked, t0 + 1000), revoked);
+  const stacked = grantDayPass(grantDayPass({}, t0), t0 + 1000);
+  assert.equal(stacked.dayPassDecks, 10);
+  const once = revokeDayPass(stacked, t0 + 1000);
+  assert.equal(once.dayPassDecks, 5);
+  assert.equal(once.dayPassUntil, t0 + 86400_000);
+  assert.equal(once.dayPassStart, t0);
+  const twice = revokeDayPass(once, t0 + 1000);
+  assert.equal(twice.dayPassUntil, undefined);
+  assert.equal(twice.dayPassDecks, undefined);
+  const sub = { id: "sub", plan: "paste_month" as const, status: "active", periodStart: 1, periodEnd: 2 };
+  assert.deepEqual(revokeDayPass({ ...bought, sub }, t0 + 1000).sub, sub);
+}
 
 async function main() {
 // Sign-in: a peek does not charge the window. The third email is still allowed; the fourth is not.
@@ -838,6 +887,10 @@ print("coverage ok", rep["coverage_pct"], rep["units"])
   for (let i = 0; i < 5; i++) assert.equal((await chargePaste(lemail, legacy, 100, now)).ok, true);
   assert.equal((await chargePaste(lemail, legacy, 100, now)).ok, false);
   assert.equal(grantDayPass(legacy, now).dayPassStart, now + 86400_000);
+  const pi = `pi_revoke_${now}`;
+  assert.equal(await claimRevoke(pi), true);
+  assert.equal(await claimRevoke(pi), false);
+  assert.equal(await claimRevoke(`pi_revoke_other_${now}`), true);
 }
 {
   // Paste monthly: 300,000 characters per billing period, over-limit decks rolled back, refunds give it back.
