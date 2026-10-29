@@ -735,12 +735,12 @@
     {
       "id": "X6",
       "type": "cloze",
-      "example": "Determinants of PED include {{c1::availability of substitutes}}. (x5, one per list item)",
-      "why": "list item blanked one at a time with identical cue",
+      "example": "Determinants of PED include {{c1::availability of substitutes}}. (peers dropped). The full sentence with every determinant still visible is allowed. One blank holding two determinants is not.",
+      "why": "owner rule v4: closed-list siblings (same sentence, one item cloze, other items visible) are allowed. Still forbid a cloze of one of those items when a peer was dropped, and a single blank that holds more than one item.",
       "detect": {
-        "kind": "siblings",
-        "cue_regex": "determinants of (ped|price elasticity)",
-        "max": 1
+        "kind": "regex",
+        "field": "text",
+        "pattern": "^(?:(?=[\\s\\S]*\\{\\{c\\d+::(?:(?:availability of substitutes|share of income|necessity vs luxury|time horizon|definition of the market))\\}\\})(?!(?=[\\s\\S]*\\bavailability of substitutes\\b)(?=[\\s\\S]*\\bshare of income\\b)(?=[\\s\\S]*\\bnecessity vs luxury\\b)(?=[\\s\\S]*\\btime horizon\\b)(?=[\\s\\S]*\\bdefinition of the market\\b))|(?=[\\s\\S]*\\{\\{c\\d+::[^}]*?(?:\\b(?:availability of substitutes|share of income|necessity vs luxury|time horizon|definition of the market)\\b[^}]*?){2,}))"
       }
     },
     {

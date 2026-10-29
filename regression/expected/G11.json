@@ -695,16 +695,12 @@
     {
       "id": "X6",
       "type": "cloze",
-      "example": "The matrix contains hundreds of enzymes, special mitochondrial ribosomes, {{c1::tRNA}} ... (one per item)",
-      "why": "list item blanked one at a time (4-item list)",
+      "example": "The matrix contains {{c1::tRNA}}. (the other matrix contents dropped). The full sentence with hundreds of enzymes, special mitochondrial ribosomes, tRNA, and several copies of the mitochondrial DNA genome visible is allowed.",
+      "why": "owner rule v4: closed-list siblings (same sentence, one item cloze, other items visible) are allowed. Still forbid a cloze of one of those items when a peer was dropped, and a single blank that holds more than one item.",
       "detect": {
-        "kind": "answer",
-        "answers": [
-          "trna",
-          "special mitochondrial ribosomes",
-          "hundreds of enzymes",
-          "several copies of the mitochondrial dna genome"
-        ]
+        "kind": "regex",
+        "field": "text",
+        "pattern": "^(?:(?=[\\s\\S]*\\{\\{c\\d+::(?:(?:hundreds of enzymes|special mitochondrial ribosomes|tRNA|several copies of the mitochondrial DNA genome))\\}\\})(?!(?=[\\s\\S]*\\bhundreds of enzymes\\b)(?=[\\s\\S]*\\bspecial mitochondrial ribosomes\\b)(?=[\\s\\S]*\\btRNA\\b)(?=[\\s\\S]*\\bseveral copies of the mitochondrial DNA genome\\b))|(?=[\\s\\S]*\\{\\{c\\d+::[^}]*?(?:\\b(?:hundreds of enzymes|special mitochondrial ribosomes|tRNA|several copies of the mitochondrial DNA genome)\\b[^}]*?){2,}))"
       }
     },
     {

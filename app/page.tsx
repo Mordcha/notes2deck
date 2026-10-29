@@ -6,6 +6,9 @@ import { GuideCard } from "./guides/ui";
 import Icon from "@/components/Icon";
 
 const SAMPLES: ({ kind: "cloze"; text: string; source: string } | { kind: "basic"; front: string; back: string; source: string })[] = [
+  { kind: "cloze", text: "Small nonpolar molecules like {{oxygen}}, CO2, and N2 cross the plasma membrane freely.", source: "Small nonpolar molecules like oxygen, CO2, and N2 cross the plasma membrane freely." },
+  { kind: "cloze", text: "Small nonpolar molecules like oxygen, {{CO2}}, and N2 cross the plasma membrane freely.", source: "Small nonpolar molecules like oxygen, CO2, and N2 cross the plasma membrane freely." },
+  { kind: "cloze", text: "Small nonpolar molecules like oxygen, CO2, and {{N2}} cross the plasma membrane freely.", source: "Small nonpolar molecules like oxygen, CO2, and N2 cross the plasma membrane freely." },
   { kind: "cloze", text: "The fluid mosaic model was proposed by {{Singer and Nicolson}} in 1972.", source: "Singer and Nicolson in 1972" },
   { kind: "cloze", text: "Aquaporins are water channels that were discovered by {{Peter Agre}}.", source: "discovered by Peter Agre" },
   { kind: "cloze", text: "The Na+/K+ pump moves {{3 Na+ out}} and 2 K+ in per ATP.", source: "Na+/K+ pump moves 3 Na+ out and 2 K+ in per ATP" },
@@ -51,13 +54,13 @@ export default function Home() {
       <section id="how"><h2>How it works</h2>
         <ol className="steps">
           <li><Icon name="paste" /><b>Paste or upload</b><span>Paste lecture notes or messy bullets. On Full docs, upload a PDF, .txt or .md file, or import a public Notion page. Tables work too.</span></li>
-          <li><Icon name="note" /><b>One note</b><span>One sentence becomes one note. A Cloze list keeps a blank for each item. Every card keeps the source line it came from, and anything not in your notes is dropped.</span></li>
+          <li><Icon name="note" /><b>One fact</b><span>Each card tests one fact. When a sentence lists items, each item becomes its own Cloze card: the full sentence stays, with that one item blanked. Every card keeps the source line it came from, and anything not in your notes is dropped.</span></li>
           <li><Icon name="download" /><b>Import into Anki</b><span>Download the .apkg, double-click, study. A coverage report shows which lines got cards.</span></li>
         </ol>
         <p className="small">Studying medicine, nursing, PA, NP, imaging, or a STEM course? Start with a guide: <a href="/guides/pdf-to-anki">PDF to Anki</a> · <a href="/guides/study-guide-to-anki">study guides</a> · <a href="/guides/lecture-slides-to-anki">lecture slides to Anki</a> · <a href="/guides/research-paper-to-anki">research paper to Anki</a> · <a href="/guides">all guides</a>.</p>
       </section>
 
-      <section id="samples"><h2>Sample cards</h2><p className="muted">Real output from messy biology notes. One sentence stays one note: a Cloze list keeps a blank for each item, and a Basic card asks for a short answer.</p>
+      <section id="samples"><h2>Sample cards</h2><p className="muted">Each card tests one fact. A closed list becomes separate Cloze cards that keep the full sentence, with one item blanked. A Basic card asks for one short answer.</p>
         <div className="cards">{SAMPLES.map((c, i) => (
           <div className="card" key={i}>
             <p className="kind">{c.kind === "basic" ? "Basic" : "Cloze"}</p>

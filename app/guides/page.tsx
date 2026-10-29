@@ -1,10 +1,14 @@
 import { GUIDES } from "./content";
 import { GuideCard } from "./ui";
+import { socialMeta } from "../site";
 
+const GUIDES_TITLE = "Anki flashcard guides";
+const GUIDES_DESC = "Short guides on PDFs, study guides, lecture slides, research papers, public Notion pages, lecture notes, atomic cards, and Cloze vs Basic.";
 export const metadata = {
-  title: "Anki flashcard guides",
-  description: "Short guides on PDFs, study guides, lecture slides, research papers, public Notion pages, lecture notes, atomic cards, and Cloze vs Basic.",
+  title: GUIDES_TITLE,
+  description: GUIDES_DESC,
   alternates: { canonical: "/guides" },
+  ...socialMeta("/guides", GUIDES_TITLE, GUIDES_DESC),
 };
 
 export default function Guides() {

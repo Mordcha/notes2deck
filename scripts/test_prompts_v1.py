@@ -156,12 +156,24 @@ def main():
     expect(scored["precision"] < 1.0, "must_skip lowers precision")
     expect("X4" in scored["must_not"], "cites rule fires")
 
-    siblings = []
-    for ans in ("substitutes", "time horizon"):
-        siblings.append({"type": "cloze", "text": "Determinants of PED include {{c1::" + ans + "}}.",
-                         "answer": ans, "source_lines": ["L024"], "source_quote": g01["line_text"]["L024"]})
-    sib = sg.score_note(g01, siblings, "cloze", numbered_lines=g01["line_text"])
-    expect("X6" in sib["must_not"], "siblings must_not fires")
+    # G01 X6, owner rule v4: a dropped-peer blank still fires. The same sentence with every determinant visible does not.
+    dropped = []
+    for ans in ("availability of substitutes", "time horizon"):
+        dropped.append({"type": "cloze", "text": "Determinants of PED include {{c1::" + ans + "}}.",
+                        "answer": ans, "source_lines": ["L024"], "source_quote": g01["line_text"]["L024"]})
+    sib = sg.score_note(g01, dropped, "cloze", numbered_lines=g01["line_text"])
+    expect("X6" in sib["must_not"], "dropped-peer determinant blank is X6")
+    names = ["availability of substitutes", "share of income", "necessity vs luxury", "time horizon", "definition of the market"]
+    full = "Determinants of PED include " + ", ".join(names[:-1]) + ", and " + names[-1] + "."
+    kept_sibs = []
+    for ans in names:
+        kept_sibs.append({"type": "cloze", "text": full.replace(ans, "{{c1::" + ans + "}}", 1),
+                          "answer": ans, "source_lines": ["L024"], "source_quote": g01["line_text"]["L024"]})
+    kept_score = sg.score_note(g01, kept_sibs, "cloze", numbered_lines=g01["line_text"])
+    expect("X6" not in kept_score["must_not"], "closed-list determinant siblings are not X6: " + str(kept_score["must_not"]))
+    multi_ans = {"type": "cloze", "text": "Determinants of PED include {{c1::availability of substitutes and time horizon}}.",
+                 "answer": "availability of substitutes and time horizon", "source_lines": ["L024"], "source_quote": g01["line_text"]["L024"]}
+    expect("X6" in sg.score_note(g01, [multi_ans], "cloze", numbered_lines=g01["line_text"])["must_not"], "multi-answer determinant blank is X6")
 
     # One generate and one repair. Markup is built here, so c2 never appears.
     calls = []
@@ -400,13 +412,68 @@ def main():
         expect(hit is None, "closed-list sibling " + ans + " kept, got " + str(hit))
     scored_sibs = sg.score_note(g12, sibs, "cloze", numbered_lines=g12["line_text"])
     expect("X3" not in scored_sibs["must_not"], "VDAC closed-list siblings are not X3: " + str(scored_sibs["must_not"]))
-    dropped = {"type": "cloze", "text": "The VDAC transports {{c1::nucleotides}}.", "answer": "nucleotides",
+    dropped_peer = {"type": "cloze", "text": "The VDAC transports {{c1::nucleotides}}.", "answer": "nucleotides",
                "source_lines": ["L106"], "source_quote": g12["line_text"]["L106"]}
-    scored_drop = sg.score_note(g12, [dropped], "cloze", numbered_lines=g12["line_text"])
+    scored_drop = sg.score_note(g12, [dropped_peer], "cloze", numbered_lines=g12["line_text"])
     expect("X3" in scored_drop["must_not"], "dropped-peer VDAC cloze still X3")
     x5 = next(r for r in g12["must_not"] if r["id"] == "X5")
     expect(x5["detect"]["answers"] == ["monoamine oxidase", "kynurenine hydroxylase", "fatty acid-coa ligase",
                                        "rotenone-insensitive nadh-cytochrome c-reductase"], "X5 answer ban unchanged")
+
+    # Symbol lists are not formulas, so the multi-item check still sees them. One symbol stays a formula.
+    expect(p._is_formula("O2", "term") and p._is_formula("H2O", "formula") and p._is_formula("MR = MC", "formula"), "single formulas stay exempt")
+    expect(not p._is_formula("O2, CO2, N2", "formula") and not p._is_formula("O2, CO2, and N2", "term"), "symbol lists are not formulas")
+    gas = "Small nonpolar molecules like O2, CO2, and N2 cross the plasma membrane freely."
+    bygas = {"L001": ("L001", "", gas)}
+    packed = {"id": "Cg", "type": "cloze", "text_before": "Small nonpolar molecules like ", "cloze": "O2, CO2, and N2",
+              "text_after": " cross the plasma membrane freely.", "answer_kind": "formula", "source_lines": ["L001"], "source_quote": gas}
+    expect((p.validate_card(packed, bygas, "", {}) or ("ok",))[0] == "multi_item", "cloze symbol list is multi_item")
+    basic_list = {"id": "Bg", "type": "qa", "front": "Which small nonpolar gases cross the plasma membrane freely?",
+                  "back": "O2, CO2, N2", "answer_kind": "formula", "source_lines": ["L001"], "source_quote": gas}
+    expect((p.validate_card(basic_list, bygas, "", {}) or ("ok",))[0] == "multi_item", "basic symbol list is multi_item")
+    one_gas = {"id": "C1", "type": "cloze", "text_before": "A small nonpolar molecule is ", "cloze": "O2", "text_after": ".",
+               "answer_kind": "formula", "source_lines": ["L001"], "source_quote": "A small nonpolar molecule is O2."}
+    expect(p.validate_card(one_gas, {"L001": ("L001", "", "A small nonpolar molecule is O2.")}, "", {}) is None, "single O2 still passes")
+    water = {"id": "Cw", "type": "cloze", "text_before": "The chemical formula for water is ", "cloze": "H2O", "text_after": ".",
+             "answer_kind": "formula", "source_lines": ["L001"], "source_quote": "The chemical formula for water is H2O."}
+    expect(p.validate_card(water, {"L001": ("L001", "", "The chemical formula for water is H2O.")}, "", {}) is None, "single H2O still passes")
+
+    # Multi-word list items get a sibling slot. A clause comma does not.
+    causes = "Financial crisis, food shortages, and Enlightenment ideas fueled popular anger against the king."
+    expect(p.list_span_count(causes) >= 3 and p.line_budget(causes) >= 3, "up to four words per listed item")
+    four = "The matrix holds special mitochondrial ribosomes, transfer RNA molecules, and several copies of DNA."
+    expect(p.list_span_count(four) >= 3, "four-word list item still counts")
+    expect(p.list_span_count("Louis XVI was executed in January 1793, and the Reign of Terror followed.") < 2, "clause comma is not a list")
+
+    # Same-sentence siblings survive dedupe even when the hidden spans are similar. An identical card does not.
+    def sib_card(before, cloze, after, lid="L001"):
+        return {"type": "cloze", "text_before": before, "cloze": cloze, "text_after": after, "source_lines": [lid]}
+    left = sib_card("The classes include ", "type 1 block", ", type 2 block, and type 3 block.")
+    right = sib_card("The classes include type 1 block, ", "type 2 block", ", and type 3 block.")
+    expect(not p.is_duplicate(left, right), "same-sentence siblings are not duplicates")
+    expect(p.is_duplicate(left, dict(left)), "identical card on the same line is a duplicate")
+    near_a = sib_card("The classes include ", "type 1 block", " today in this chapter.", "L002")
+    near_b = sib_card("The classes include ", "type 2 block", " today in this chapter.", "L009")
+    expect(p.is_duplicate(near_a, near_b), "similar answers on different lines still dedupe")
+    gases = ["oxygen", "CO2", "N2"]
+    sentence = "Small nonpolar molecules like oxygen, CO2, and N2 cross the plasma membrane freely."
+    trio = []
+    for ans in gases:
+        text = sentence.replace(ans, "{{c1::" + ans + "}}", 1)
+        b, c, a = cloze_of({"text": text})
+        trio.append({"id": ans, "type": "cloze", "text_before": b, "cloze": c, "text_after": a, "answer_kind": "term",
+                     "source_lines": ["L001"], "source_quote": sentence})
+    bytrio = {"L001": ("L001", "", sentence)}
+    for card in trio:
+        expect(p.validate_card(card, bytrio, "", {}) is None, "homepage sibling passes: " + card["cloze"] + " " + str(p.validate_card(card, bytrio, "", {})))
+    kept_trio, removed_trio = p.dedupe_cards(trio)
+    expect(len(kept_trio) == 3 and not removed_trio, "sibling trio survives dedupe")
+    expect(p.line_budget(sentence) >= 3, "sibling trio fits the line budget")
+
+    for kind in ("basic", "cloze"):
+        addon = p.PROMPTS[kind]["repair_parts"][1]
+        expect("open_list:" in addon and "number_pair:" in addon and "Do not emit siblings" in addon, kind + " repair names open_list")
+    expect(p._series_blank_problem("Disorders including neurological disorders and ", "cancer", ".")[0] == "open_list", "open_list reject stays")
 
     print("prompts v1 tests passed")
 

@@ -541,23 +541,23 @@
     {
       "id": "X3",
       "type": "cloze",
-      "example": "Justinian reconquered {{c1::North Africa}}, Italy, and Rome. (one card per item)",
-      "why": "list item blanked one at a time",
+      "example": "Justinian reconquered {{c1::North Africa}}. (Italy and Rome dropped). The full sentence with North Africa, Italy, and Rome visible is allowed.",
+      "why": "owner rule v4: closed-list siblings (same sentence, one item cloze, other items visible) are allowed. Still forbid a cloze of one of those items when a peer was dropped, and a single blank that holds more than one item.",
       "detect": {
-        "kind": "siblings",
-        "cue_regex": "reconquer",
-        "max": 1
+        "kind": "regex",
+        "field": "text",
+        "pattern": "^(?:(?=[\\s\\S]*\\{\\{c\\d+::(?:(?:North Africa|Italy|Rome))\\}\\})(?!(?=[\\s\\S]*\\bNorth Africa\\b)(?=[\\s\\S]*\\bItaly\\b)(?=[\\s\\S]*\\bRome\\b))|(?=[\\s\\S]*\\{\\{c\\d+::[^}]*?(?:\\b(?:North Africa|Italy|Rome)\\b[^}]*?){2,}))"
       }
     },
     {
       "id": "X4",
       "type": "cloze",
-      "example": "The empire lost {{c1::Syria}}, Palestine, and Egypt to the Rashidun Caliphate. (one card per item)",
-      "why": "list item blanked one at a time",
+      "example": "The empire lost {{c1::Syria}}. (Palestine and Egypt dropped). The full sentence with Syria, Palestine, and Egypt visible is allowed.",
+      "why": "owner rule v4: closed-list siblings (same sentence, one item cloze, other items visible) are allowed. Still forbid a cloze of one of those items when a peer was dropped, and a single blank that holds more than one item.",
       "detect": {
-        "kind": "siblings",
-        "cue_regex": "lost .*rashidun|rashidun.*lost",
-        "max": 1
+        "kind": "regex",
+        "field": "text",
+        "pattern": "^(?:(?=[\\s\\S]*\\{\\{c\\d+::(?:(?:Syria|Palestine|Egypt))\\}\\})(?!(?=[\\s\\S]*\\bSyria\\b)(?=[\\s\\S]*\\bPalestine\\b)(?=[\\s\\S]*\\bEgypt\\b))|(?=[\\s\\S]*\\{\\{c\\d+::[^}]*?(?:\\b(?:Syria|Palestine|Egypt)\\b[^}]*?){2,}))"
       }
     },
     {

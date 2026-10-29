@@ -1,13 +1,24 @@
+import type { Metadata } from "next";
 import { TIERS, DOCS_PAGES_PER_MONTH, PASTE_CHARS_PER_MONTH, DAY_PASS_DECKS, CHARS_PER_PAGE, UPLOAD_LIMIT_MB, dollarsOf } from "@/lib/plans";
 import { CONTACT } from "./legal";
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://notes2deck.com";
+export const SOCIAL_IMAGE = { url: "/opengraph-image", width: 1200, height: 630, alt: "Notes2Deck: turn pasted notes into atomic Anki decks" };
+
+/** Page-level Open Graph. A page openGraph object replaces the root one, including its image, so every secondary page sets both url and image. */
+export function socialMeta(path: string, title: string, description: string, type: "website" | "article" = "website"): Pick<Metadata, "openGraph" | "twitter"> {
+  const shareTitle = title.includes(NAME) ? title : `${title} | ${NAME}`;
+  return {
+    openGraph: { type, url: `${SITE_URL}${path}`, siteName: NAME, title: shareTitle, description, images: [SOCIAL_IMAGE] },
+    twitter: { card: "summary_large_image", title: shareTitle, description, images: [{ url: "/twitter-image", alt: SOCIAL_IMAGE.alt }] },
+  };
+}
 export const NAME = "Notes2Deck";
 export const TAGLINE = "Anki decks from pasted notes, PDFs, and public Notion pages";
 export const DESCRIPTION =
   "Notes2Deck turns pasted notes, PDFs, and public Notion pages into an Anki deck (.apkg) of truly atomic flashcards: one fact per card, each tied to a source line, no invented facts, full coverage of your document.";
 export const FAQ: [string, string][] = [
   ["What does Notes2Deck do?", "You give it pasted notes, a PDF, or a public Notion page and get an Anki .apkg of Cloze or Basic flashcards. Each card tests one fact and cites the line it came from."],
-  ["What does \"atomic\" mean?", "Each card tests exactly one fact. A list in one sentence stays one Cloze note, with a blank for each item. A Basic card has one short answer."],
+  ["What does \"atomic\" mean?", "Each card tests exactly one fact. List items become separate Cloze cards that keep the full sentence with one item blanked. A Basic card asks for one short answer."],
   ["Will it make things up?", "No. Every card is tied to a source line copied verbatim from your notes, and cards whose answer can't be found in that line are dropped automatically."],
   ["Does it cover the whole document?", "Yes. The engine checks which lines of your notes are covered by at least one card and reports the coverage percentage."],
   ["How much does it cost?", `Paste: ${dollarsOf("paste_day")} for a day pass (24 hours, ${DAY_PASS_DECKS} decks) or ${dollarsOf("paste_month")}/month (${PASTE_CHARS_PER_MONTH.toLocaleString()} characters a month). Full docs: ${dollarsOf("docs_month")}/month for ${DOCS_PAGES_PER_MONTH} pages, with PDF uploads, public Notion pages and extra page packs.`],
@@ -16,10 +27,9 @@ export const FAQ: [string, string][] = [
   ["Is there a free trial?", "Yes. The free demo on the Try page converts up to about 1,500 characters, with a small hourly limit."],
   ["What can I put in?", "Paste text on every plan. Full docs also accepts a PDF with selectable text, a .txt or .md file, or a link to a Notion page published to the web. Scanned PDFs and private Notion workspaces aren't supported yet."],
   ["What card styles are there?", "Cloze (fill-in-the-blank) and Basic. Every card keeps the source line it came from."],
-  ["How do I import the deck into Anki?", "Download the .apkg and double-click it, or in Anki use File > Import. The same file works in Anki desktop, AnkiDroid, and AnkiMobile."],
   ["How long can my document be?", `Up to ${TIERS.free.maxChars.toLocaleString()} characters free, ${TIERS.paste.maxChars.toLocaleString()} characters per deck on Paste, and ${TIERS.docs.maxChars.toLocaleString()} characters (${Math.ceil(TIERS.docs.maxChars / CHARS_PER_PAGE)} pages) per deck on Full docs. A PDF can be up to ${UPLOAD_LIMIT_MB} MB and ${TIERS.docs.maxPdfPages} pages; split longer documents into parts. Long documents are processed in sections and merged into one deck.`],
   ["Do you keep my notes or use them for training?", "No. Notes are processed only to make your deck. They are not used to train models, and they are not kept beyond what's needed to generate that deck."],
-  ["Can I get a refund?", `Yes, once: your first charge is refundable within 7 days of purchase. Later renewals and day passes aren't refundable. Email ${CONTACT} from your account email and we'll take care of it. Tip: try the free demo first so you know it fits your notes.`],
+  ["Can I get a refund?", `Yes, once: your first subscription charge is refundable within 7 days of that charge. Later renewals aren't refunded, and day passes aren't refundable. An unused page pack is refundable within 7 days of purchase if none of the pages have been used. Email ${CONTACT} from your account email and we'll take care of it. Tip: try the free demo first so you know it fits your notes.`],
   ["If I cancel, do I lose access right away?", "No. Cancelling stops the next renewal; you keep your plan and its remaining monthly allowance until the end of the period you paid for. Decks you've already downloaded are yours to keep in Anki forever."],
   ["Paste, Full docs, or a day pass — which do I need?", `Day pass (${dollarsOf("paste_day")}): 24 hours, ${DAY_PASS_DECKS} decks, pasted text — good for one study session before an exam. Paste (${dollarsOf("paste_month")}/mo): pasted text, ${PASTE_CHARS_PER_MONTH.toLocaleString()} characters a month. Full docs (${dollarsOf("docs_month")}/mo): everything in Paste plus PDF, .txt/.md uploads and public Notion pages, ${DOCS_PAGES_PER_MONTH} pages a month (1 page = ${CHARS_PER_PAGE.toLocaleString()} characters), with optional page packs. If your notes are already text, Paste is enough.`],
   ["Which PDFs work? What about scanned PDFs?", "PDFs with selectable text work (if you can highlight and copy words in your PDF reader, it'll work). Scanned PDFs and photos of pages are images, not text, so they aren't supported yet. Workaround: run OCR first (many PDF apps can) or paste the text into Paste. Private Notion workspaces aren't supported; publish the page to the web first."],

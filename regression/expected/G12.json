@@ -8,7 +8,7 @@
   "grading_caveats": [
     "partial: true. fact_lines lists every fact line in the document; expected cards cover a representative 20/20 subset (see partial_scope).",
     "Line ids here are raw pdftotext lines. Production junk filter (prep_v1) drops popup/infobox/legend lines before numbering, so generated ids WILL shift: remap with line_text.",
-    "Enumerations without distinguishing properties (L025-L027 'involved in', L030-L032 'implicated in', L022-L024 compartments, L111-L112 enzymes) must not become per-item cards.",
+    "Owner rule v4: a closed list may be traditional cloze siblings (same sentence, one item deleted, the others visible). A blank that drops a peer, or one blank that holds several items, is still must_not. Open lists (including / such as / e.g.) stay rejected by the engine under v4 for now, so L025-L027 and L030-L032 ('such as') are not sibling cards. L022-L024 compartments ('include the...') are a closed list and may be siblings. X5 still forbids the four outer-membrane enzyme answers.",
     "Owner rule v4: the VDAC closed list (nucleotides, ions and metabolites) may be traditional cloze siblings — same full sentence, exactly one item deleted, the other items visible. X3 does not ban those answers. A cloze of one of them that drops a peer is still must_not."
   ],
   "fact_lines": [
@@ -367,47 +367,47 @@
     },
     {
       "line": "L022",
-      "why": "5-item compartment list: no per-item cards; the count card cites L075"
+      "why": "Closed 5-item compartment list: traditional siblings allowed under v4 (one item blanked, others visible). A dropped-peer blank is still must_not. The count card cites L075."
     },
     {
       "line": "L023",
-      "why": "5-item compartment list: no per-item cards; the count card cites L075"
+      "why": "Closed 5-item compartment list: traditional siblings allowed under v4 (one item blanked, others visible). A dropped-peer blank is still must_not. The count card cites L075."
     },
     {
       "line": "L024",
-      "why": "5-item compartment list: no per-item cards; the count card cites L075"
+      "why": "Closed 5-item compartment list: traditional siblings allowed under v4 (one item blanked, others visible). A dropped-peer blank is still must_not. The count card cites L075."
     },
     {
       "line": "L025",
-      "why": "'involved in other tasks' enumeration + 'these cellular processes' orphan: no distinguishing property"
+      "why": "Open list ('such as'): per-item siblings stay rejected under v4 for now. An orphan cue such as 'these cellular processes' is still a bad card."
     },
     {
       "line": "L026",
-      "why": "'involved in other tasks' enumeration + 'these cellular processes' orphan: no distinguishing property"
+      "why": "Open list ('such as'): per-item siblings stay rejected under v4 for now. An orphan cue such as 'these cellular processes' is still a bad card."
     },
     {
       "line": "L027",
-      "why": "'involved in other tasks' enumeration + 'these cellular processes' orphan: no distinguishing property"
+      "why": "Open list ('such as'): per-item siblings stay rejected under v4 for now. An orphan cue such as 'these cellular processes' is still a bad card."
     },
     {
       "line": "L028",
-      "why": "'involved in other tasks' enumeration + 'these cellular processes' orphan: no distinguishing property"
+      "why": "Open list ('such as'): per-item siblings stay rejected under v4 for now. An orphan cue such as 'these cellular processes' is still a bad card."
     },
     {
       "line": "L029",
-      "why": "'involved in other tasks' enumeration + 'these cellular processes' orphan: no distinguishing property"
+      "why": "Open list ('such as'): per-item siblings stay rejected under v4 for now. An orphan cue such as 'these cellular processes' is still a bad card."
     },
     {
       "line": "L030",
-      "why": "'implicated in' disorders enumeration (4 items, no count): no per-item cards"
+      "why": "Open list ('such as'): per-item siblings stay rejected under v4 for now."
     },
     {
       "line": "L031",
-      "why": "'implicated in' disorders enumeration (4 items, no count): no per-item cards"
+      "why": "Open list ('such as'): per-item siblings stay rejected under v4 for now."
     },
     {
       "line": "L032",
-      "why": "'implicated in' disorders enumeration (4 items, no count): no per-item cards"
+      "why": "Open list ('such as'): per-item siblings stay rejected under v4 for now."
     },
     {
       "line": "L078",

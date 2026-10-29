@@ -39,7 +39,7 @@ export default async function Try({ searchParams }: { searchParams: Promise<{ pa
     {sp.payments && <p className="notice">Paid plans are launching soon. The free demo is open now.</p>}
     <TryForm maxChars={max} tier={tier} pagesRemaining={left} promptsV1={promptsV1Enabled()} />
     {tier === "free" && <p className="small upsell">
-      Need more than {TIERS.free.maxChars.toLocaleString()} characters? A <a href="/#pricing">{dollarsOf("paste_day")} day pass</a> gives you 24 hours and {DAY_PASS_DECKS} decks of up to {TIERS.paste.maxChars.toLocaleString()} characters.
+      Need more than {TIERS.free.maxChars.toLocaleString()} characters? A <a href="/#pricing">{dollarsOf("paste_day")} day pass</a> gives you 24 hours and {DAY_PASS_DECKS} decks of up to {TIERS.paste.maxChars.toLocaleString()} characters. Paste monthly is {TIERS.paste.perDay} decks a day.
       Have a PDF, slides, or a public Notion page? <a href="/#pricing">Full docs ({dollarsOf("docs_month")}/month)</a> adds uploads up to {TIERS.docs.maxPdfPages} pages.
       {" "}<a href="/guides/pdf-to-anki">How PDF to Anki works</a>.
     </p>}

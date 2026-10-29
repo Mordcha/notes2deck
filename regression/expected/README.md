@@ -66,7 +66,7 @@ These are the minimum information principle as written in basic_v1/cloze_v1:
 - Basic: no yes/no fronts, terms are asked for from their definition, Back is 1–6 words (formulas/numbers up to 10)
 - Cloze: one deletion of a key term, name, number, date, formula, or direction; no hedges or generic nouns
 - answers are verbatim or near-verbatim from the quote (only shorthand is expanded, e.g. `w/`, `bc`, `->`, `conc`), with no outside facts
-- 2–3 item sets may be one `set` answer. Lists of 4 or more are never carded one item at a time; only count cards or distinguishing-property cards are allowed
+- 2–3 item sets that are one fact may be one `set` answer. A closed list of separate items may be traditional cloze siblings: the same full sentence, exactly one item deleted, the other items visible. A blank that drops a peer, or one blank that holds several list items, is forbidden. Open lists (`including`, `such as`, `e.g.`) stay rejected by the engine under owner rule v4 for now; do not grade those as sibling cards
 
 ## 4. How a scorer should match generated cards to expected cards
 
@@ -155,7 +155,7 @@ None of the expected cards triggers its own note's `must_not` rules (machine-che
 - **G07** (7/7) and **G09** (4/4) are below the 10-card target by nature. G07 has 4 sentences on one line; G09 has 2
   fact lines. Padding them would break the minimum information principle. For these notes, card count above about
   1.5× expected is itself a signal of filler.
-- **G08** (10/9) is at the low end. Its 3-cause list is a valid Basic `set` card but too long for one cloze.
+- **G08** (10/9) is at the low end. Its 3-cause list is a valid Basic `set` card. Under owner rule v4 it may also be traditional cloze siblings; one cloze of all three causes, or a cloze that drops a peer, is still must_not.
 - **G05, G06, G07, G08** are single-line paragraphs, so line-level coverage and matching are weak. The scorer
   must use cue/quote overlap (§4.3).
 - **G01, G03, G11** are dense, and the curated 20 leave many fact lines without an expected card (`uncarded_fact_lines`).
@@ -164,7 +164,9 @@ None of the expected cards triggers its own note's `must_not` rules (machine-che
   L127–L174 is the same text as G11, so reuse G11's cards via `line_text`. Raw ids differ from production ids after the
   junk filter. Remapping is mandatory. X3 follows owner rule v4: a traditional cloze sibling of the VDAC closed list
   (nucleotides, ions, or metabolites, same sentence, the other items visible) is not a must_not hit. X3 still fires
-  when one of those items is cloze-deleted and a peer is missing from the card.
+  when one of those items is cloze-deleted and a peer is missing from the card. The same v4 shape is used for the other
+  closed-list rules (G01 X6, G02 X2, G03 X5, G05 X3 and X4, G06 X1 and X2, G08 X1, G10 X1, G11 X6). Open lists
+  (`including`, `such as`, `e.g.`) stay rejected by the engine under v4 for now, including G12's "such as" enumerations.
 - **G02** table lines (L030–L045) partly duplicate the prose and include vague cells ("Either", "Can be positive"). Most are optional.
 
 ## 7. Conflicts between the ideal cards and the v1 validators (for the owner)

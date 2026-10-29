@@ -6,7 +6,7 @@
   "partial": false,
   "grading_caveats": [
     "Clean one-fact-per-line note; best note for line-level matching.",
-    "L007 lists 3 matrix contents (set of 3 with long items) and L014 lists 2 roles: only the distinguishing / set forms are expected."
+    "L007 is a closed list (mitochondrial DNA, ribosomes, enzymes of the citric acid cycle). Traditional cloze siblings are allowed under owner rule v4; a cloze that drops a peer is must_not (X1). The expected cards still use the distinguishing citric-acid-cycle form. L014 lists 2 roles."
   ],
   "fact_lines": [
     "L003",
@@ -505,17 +505,15 @@
     {
       "id": "X1",
       "type": "cloze",
-      "example": "The matrix contains {{c1::mitochondrial DNA}}, ribosomes and enzymes of the citric acid cycle. (one per item)",
-      "why": "list item blanked one at a time",
+      "example": "The matrix contains {{c1::mitochondrial DNA}}. (ribosomes and enzymes of the citric acid cycle dropped). The full sentence with all three visible is allowed.",
+      "why": "owner rule v4: closed-list siblings (same sentence, one item cloze, other items visible) are allowed. Still forbid a cloze of one of those items when a peer was dropped, and a single blank that holds more than one item.",
       "detect": {
-        "kind": "answer",
-        "answers": [
-          "mitochondrial dna",
-          "ribosomes"
-        ],
+        "kind": "regex",
+        "field": "text",
         "lines": [
           "L007"
-        ]
+        ],
+        "pattern": "^(?:(?=[\\s\\S]*\\{\\{c\\d+::(?:(?:mitochondrial DNA|ribosomes|enzymes of the citric acid cycle))\\}\\})(?!(?=[\\s\\S]*\\bmitochondrial DNA\\b)(?=[\\s\\S]*\\bribosomes\\b)(?=[\\s\\S]*\\benzymes of the citric acid cycle\\b))|(?=[\\s\\S]*\\{\\{c\\d+::[^}]*?(?:\\b(?:mitochondrial DNA|ribosomes|enzymes of the citric acid cycle)\\b[^}]*?){2,}))"
       }
     },
     {

@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import { ContactLink, UPDATED } from "../legal";
+import { socialMeta } from "../site";
 
+const REFUND_DESC = "How Notes2Deck refunds work: the first Paste or Full docs subscription charge is refundable within 7 days. Day passes are non-refundable. Cancel anytime.";
 export const metadata: Metadata = {
   title: "Refund policy",
-  description: "How Notes2Deck refunds work: the first Paste or Full docs subscription charge is refundable within 7 days. Day passes are non-refundable. Cancel anytime.",
+  description: REFUND_DESC,
   alternates: { canonical: "/refunds" },
+  ...socialMeta("/refunds", "Refund policy", REFUND_DESC),
 };
 
 export default function Refunds() {
@@ -16,6 +19,6 @@ export default function Refunds() {
       <li><b>Page packs</b> are non-refundable once used. If none of the pages have been used, email us within 7 days of purchase and we'll refund the pack.</li>
       <li><b>Full docs jobs:</b> if a job isn't assembled within 1 hour of its first ticket, the pages deducted for that job are returned to your allowance automatically.</li>
     </ul>
-    <p>To request a refund, email <ContactLink /> from the address on your account and include the date of the charge. The owner processes the refund in Stripe.</p>
+    <p>To request a refund, email <ContactLink /> from the address on your account and include the date of the charge. We'll refund it.</p>
   </section></main>;
 }

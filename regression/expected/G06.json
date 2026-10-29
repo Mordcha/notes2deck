@@ -483,25 +483,23 @@
     {
       "id": "X1",
       "type": "cloze",
-      "example": "Byzantine successor states included {{c1::the Empire of Nicaea}}, the Despotate of Epirus, and the Empire of Trebizond. (one per item)",
-      "why": "list item blanked one at a time",
+      "example": "Byzantine successor states included {{c1::the Empire of Nicaea}}. (Epirus and Trebizond dropped). The full sentence with all three states visible is allowed.",
+      "why": "owner rule v4: closed-list siblings (same sentence, one item cloze, other items visible) are allowed. Still forbid a cloze of one of those items when a peer was dropped, and a single blank that holds more than one item.",
       "detect": {
-        "kind": "siblings",
-        "cue_regex": "successor states (emerged|included|including)",
-        "max": 1
+        "kind": "regex",
+        "field": "text",
+        "pattern": "^(?:(?=[\\s\\S]*\\{\\{c\\d+::(?:(?:the )?(?:Empire of Nicaea|Despotate of Epirus|Empire of Trebizond))\\}\\})(?!(?=[\\s\\S]*\\bEmpire of Nicaea\\b)(?=[\\s\\S]*\\bDespotate of Epirus\\b)(?=[\\s\\S]*\\bEmpire of Trebizond\\b))|(?=[\\s\\S]*\\{\\{c\\d+::[^}]*?(?:\\b(?:Empire of Nicaea|Despotate of Epirus|Empire of Trebizond)\\b[^}]*?){2,}))"
       }
     },
     {
       "id": "X2",
       "type": "cloze",
-      "example": "The Komnenian restoration under Alexios I, {{c1::John II}}, and Manuel I ... (one per emperor)",
-      "why": "list item blanked one at a time",
+      "example": "The Komnenian restoration under {{c1::John II}}. (Alexios I and Manuel I dropped). The full sentence with Alexios I, John II, and Manuel I visible is allowed.",
+      "why": "owner rule v4: closed-list siblings (same sentence, one item cloze, other items visible) are allowed. Still forbid a cloze of one of those items when a peer was dropped, and a single blank that holds more than one item.",
       "detect": {
-        "kind": "answer",
-        "answers": [
-          "john ii",
-          "manuel i"
-        ]
+        "kind": "regex",
+        "field": "text",
+        "pattern": "^(?:(?=[\\s\\S]*\\{\\{c\\d+::(?:(?:Alexios I|John II|Manuel I))\\}\\})(?!(?=[\\s\\S]*\\bAlexios I\\b)(?=[\\s\\S]*\\bJohn II\\b)(?=[\\s\\S]*\\bManuel I\\b))|(?=[\\s\\S]*\\{\\{c\\d+::[^}]*?(?:\\b(?:Alexios I|John II|Manuel I)\\b[^}]*?){2,}))"
       }
     },
     {
