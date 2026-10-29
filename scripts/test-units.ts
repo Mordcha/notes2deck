@@ -415,7 +415,7 @@ assert.equal(LOCAL_TIME_FORMAT.timeZoneName, "short");
 assert.equal(formatLocalTime(Date.UTC(2026, 9, 30, 7, 22)), new Intl.DateTimeFormat("en-US", LOCAL_TIME_FORMAT).format(Date.UTC(2026, 9, 30, 7, 22)));
 {
   const norm = (s: string) => s.replace(/\u202f/g, " ").trim();
-  const inZone = (tz: string, ms: number) => norm(execFileSync(process.execPath, ["--input-type=module", "-e",
+  const inZone = (tz: string, ms: number) => norm(execFileSync(process.execPath, ["--disable-warning=MODULE_TYPELESS_PACKAGE_JSON", "--input-type=module", "-e",
     `import { formatLocalTime } from "./lib/local-time.ts"; process.stdout.write(formatLocalTime(${ms}));`],
     { env: { ...process.env, TZ: tz }, encoding: "utf8" }));
   const pass = Date.UTC(2026, 9, 30, 7, 22);

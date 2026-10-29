@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import React, { useSyncExternalStore } from "react";
 import { formatLocalTime } from "@/lib/local-time";
 
 // The snapshot only flips between the server placeholder and the browser zone.
