@@ -7,17 +7,19 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { formatSource, sourceQuote } from "../components/AnkiCard";
-
 const root = dirname(fileURLToPath(import.meta.url));
 const page = readFileSync(join(root, "../app/page.tsx"), "utf8");
 const css = readFileSync(join(root, "../app/globals.css"), "utf8");
-assert.match(css, /--bg-color:#F0F0F0/);
-assert.match(css, /--text-color:#333333/);
-assert.match(css, /--cloze-color:#0077CC/);
-assert.match(css, /--highlight-color:lightgrey/);
-assert.equal(css.includes("background:#e0e7ff"), false);
-assert.equal(css.includes(".src{"), false);
+const guides = readFileSync(join(root, "../app/guides/ui.tsx"), "utf8");
+const tryForm = readFileSync(join(root, "../app/try/TryForm.tsx"), "utf8");
+// Site preview is the pre-#21 marketing chrome (lavender pill, left-bar source).
+// Anki notetype colors stay in api/_engine/ankigen.py, not in this stylesheet.
+assert.match(css, /mark\{background:#e0e7ff;color:#3730a3;padding:1px 6px;border-radius:4px;font-weight:600\}/);
+assert.match(css, /\.src\{margin-top:10px;font-size:13px;color:var\(--muted\);border-left:3px solid #c7d2fe;padding-left:8px\}/);
+assert.match(css, /\.card\{background:var\(--surface\);border:1px solid var\(--line\);border-radius:12px;padding:18px\}/);
+assert.equal(css.includes(".anki-preview"), false);
+assert.equal(css.includes("--cloze-color"), false);
+assert.equal(css.includes("#F0F0F0"), false);
 const block = page.match(/const SAMPLES:[^\n]*\n([\s\S]*?)\n\];/);
 assert.ok(block, "SAMPLES array missing from app/page.tsx");
 const body = block[1];
@@ -51,14 +53,14 @@ for (const gone of [
   assert.equal(body.includes(gone), false, gone);
 }
 
-assert.match(page, /<AnkiCard/);
-assert.equal(page.includes('className="src"'), false);
-assert.equal(sourceQuote("L008: high bleeding risk, meaning a major bleeding rate above 1.5%"), "high bleeding risk, meaning a major bleeding rate above 1.5%");
-assert.equal(sourceQuote("L043 L044: Risk rises above 140/90 mm Hg"), "Risk rises above 140/90 mm Hg");
-assert.equal(sourceQuote("L5: short id is not ours"), "L5: short id is not ours");
-assert.equal(formatSource("Singer and Nicolson in 1972", ""), '"Singer and Nicolson in 1972"');
-assert.equal(formatSource("L008: classed as high bleeding risk", "SIR.pdf"), 'Source: SIR.pdf\n"classed as high bleeding risk"');
-assert.equal(formatSource("aquaporins = water channels", "   "), '"aquaporins = water channels"');
+assert.match(page, /t\.split\(\/\(\\\{\\\{.*?\\\}\\}\)\/\)/);
+assert.match(page, /Source: “\{c\.source\}”/);
+assert.match(page, /<mark key=\{i\}>/);
+for (const src of [page, guides, tryForm]) {
+  assert.equal(src.includes("AnkiCard"), false);
+  assert.equal(src.includes("anki-preview"), false);
+  assert.match(src, /className="src"/);
+}
 
 function blanks(t: string) {
   return t.split(/(\{\{.*?\}\})/).filter((p) => p.startsWith("{{")).map((p) => p.slice(2, -2));

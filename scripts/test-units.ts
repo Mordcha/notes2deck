@@ -523,6 +523,23 @@ assert.deepEqual(passRefundedPayload({ error: PASS_REFUNDED_CODE }), { error: PA
   assert.match(readFileSync("app/try/page.tsx", "utf8"), /passRefundedSignInPath\("\/try"\)/);
 }
 
+// Website sample cards use the pre-#21 marketing chrome. Anki export CSS stays in ankigen.
+{
+  const css = readFileSync("app/globals.css", "utf8");
+  const ankigen = readFileSync("api/_engine/ankigen.py", "utf8");
+  assert.match(css, /mark\{background:#e0e7ff/);
+  assert.match(css, /\.src\{margin-top:10px/);
+  assert.doesNotMatch(css, /\.anki-preview|--cloze-color|#F0F0F0/);
+  assert.match(ankigen, /--bg-color: #F0F0F0/);
+  assert.match(ankigen, /--cloze-color: #0077CC/);
+  assert.match(ankigen, /--highlight-color: lightgrey/);
+  for (const file of ["app/page.tsx", "app/guides/ui.tsx", "app/try/TryForm.tsx"]) {
+    const src = readFileSync(file, "utf8");
+    assert.doesNotMatch(src, /AnkiCard|anki-preview/);
+    assert.match(src, /className="src"/);
+  }
+}
+
 async function main() {
 // Sign-in: a peek does not charge the window. The third email is still allowed; the fourth is not.
 const sid = `signin-unit-${Date.now()}`;
