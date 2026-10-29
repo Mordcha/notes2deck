@@ -502,6 +502,15 @@ def main():
     lungs = "In the lungs, blood picks up O2, CO2, and N2 from the alveolar air."
     expect(verdict(lungs, "In the lungs, blood picks up ", "O2", " from the alveolar air.") == "list_item",
            "dropped symbol peer is list_item")
+    basic_o2 = {"id": "B", "type": "qa", "front": "What does blood pick up from the alveolar air?", "back": "O2",
+                "answer_kind": "term", "source_lines": ["L001"], "source_quote": lungs}
+    expect((p.validate_card(basic_o2, {"L001": ("L001", "", lungs)}, "", {}) or ("ok",))[0] == "list_item",
+           "basic dropped symbol peer is list_item")
+    basic_h2o = {"id": "B", "type": "qa", "front": "What is the chemical formula for water?", "back": "H2O",
+                 "answer_kind": "formula", "source_lines": ["L001"],
+                 "source_quote": "The chemical formula for water is H2O."}
+    expect(p.validate_card(basic_h2o, {"L001": ("L001", "", basic_h2o["source_quote"])}, "", {}) is None,
+           "basic H2O still passes")
     mixed = "Blood carries oxygen, CO2, and N2."
     for ak in ("term", "set", "formula"):
         expect(verdict(mixed, "Blood carries ", "oxygen, CO2, and N2", ".", ak) == "multi_item",
