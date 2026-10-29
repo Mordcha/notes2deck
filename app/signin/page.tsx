@@ -7,6 +7,7 @@ import { clientIp } from "@/lib/ip";
 import { signInWithinLimit } from "@/lib/signin-limit";
 import { verifyTurnstile } from "@/lib/turnstile";
 import { socialMeta } from "../site";
+import { PASS_REFUNDED_CODE, PASS_REFUNDED_MESSAGE } from "@/lib/pass-refunded";
 
 const SIGNIN_DESC = "Email yourself a one-time link to sign in to Notes2Deck. No password.";
 export const metadata = { title: "Sign in", description: SIGNIN_DESC, alternates: { canonical: "/signin" }, robots: { index: false }, ...socialMeta("/signin", "Sign in", SIGNIN_DESC) };
@@ -38,6 +39,7 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
       }
     }}>
       <p className="muted">We'll email you a one-time sign-in link. No password.</p>
+      {sp.error === PASS_REFUNDED_CODE && <p className="error">{PASS_REFUNDED_MESSAGE}</p>}
       {sp.error === "rate" && <p className="error">Too many sign-in emails. Try again later.</p>}
       {sp.error === "bot" && <p className="error">Please complete the bot check and try again.</p>}
       {sp.error === "send" && <p className="error">Could not send the sign-in email. Try again in a minute.</p>}

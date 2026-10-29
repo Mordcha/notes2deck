@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { plainNotes, plainFocus } from "@/lib/text";
 import { pagesFor, planLine, TIERS, LEGACY_UPLOAD_BYTES, UPLOAD_LIMIT_BYTES, UPLOAD_LIMIT_MB, dollarsOf, DAY_PASS_DECKS } from "@/lib/plans";
+import { PASS_REFUNDED_CODE, PASS_REFUNDED_MESSAGE, passRefundedSignInPath } from "@/lib/pass-refunded";
 
 type Card = { type: "cloze" | "qa"; text?: string; front?: string; back?: string; source: string };
 type Result = { cards: Card[]; finalCards: number; notes?: number; coverage: number | null; url: string; filename: string; duplicates?: number };
@@ -26,8 +27,12 @@ async function post<T>(url: string, body: unknown, tries = 1): Promise<T> {
     let r: Response;
     try { r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); }
     catch { if (a < tries) continue; throw new Error("Network error. Check your connection and try again."); }
-    const j = await r.json().catch(() => ({ error: r.status === 504 ? "The server took too long. Try a shorter text." : "Unexpected server response." }));
+    const j = await r.json().catch(() => ({ error: r.status === 504 ? "The server took too long. Try a shorter text." : "Unexpected server response.", code: "" }));
     if (r.ok) return j as T;
+    if (j.code === PASS_REFUNDED_CODE) {
+      window.location.assign(passRefundedSignInPath("/try"));
+      throw new Error(PASS_REFUNDED_MESSAGE);
+    }
     if (r.status >= 500 && r.status !== 503 && a < tries) continue;
     throw new Error(j.error || `Request failed (${r.status})`);
   }

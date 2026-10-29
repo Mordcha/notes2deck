@@ -16,7 +16,9 @@ import { allow, refundCharge, holdAttempt, signRelease, releaseFreeAttempt, sign
 import { missingStripeCustomer, dropStaleBilling } from "../lib/stripe-customer";
 import { turnstileEnabled } from "../lib/turnstile";
 import { claimGrant, claimRevoke } from "../lib/grants";
-import { dayPassRevokeAction, isFullRefund } from "../lib/day-pass-revoke";
+import { applyDayPassRevoke, dayPassRevokeAction, isFullRefund } from "../lib/day-pass-revoke";
+import { epochOf, getSessionEpoch, jwtEpochStale, bumpSessionEpoch, bumpSessionEpochOnce, stampSessionEpoch, rejectStaleSession } from "../lib/session-epoch";
+import { PASS_REFUNDED_CODE, PASS_REFUNDED_MESSAGE, passRefundedPayload, passRefundedSignInPath } from "../lib/pass-refunded";
 import { JUMP_HOLD_SETTLE_MS, N2D_JUMP_LABEL, hasPageHash, holdN2dJump, jumpReachedTop, jumpScrollBehavior, locationWithoutHash, nextJumpHold, pageOffset, showN2dJump, showN2dJumpDuring } from "../lib/n2d-jump";
 import { DESCRIPTION, FAQ, NAME, PRICING, TAGLINE } from "../app/site";
 import { GUIDES } from "../app/guides/content";
@@ -481,6 +483,44 @@ assert.equal(formatLocalTime(Date.UTC(2026, 9, 30, 7, 22)), new Intl.DateTimeFor
   assert.match(localTimeSrc, /useSyncExternalStore/);
   assert.match(localTimeSrc, /suppressHydrationWarning/);
   assert.doesNotMatch(localTimeSrc, /timeZone/);
+}
+
+// A missing or older JWT epoch is stale only when the store has moved ahead.
+assert.equal(epochOf(undefined), 0);
+assert.equal(epochOf(null), 0);
+assert.equal(epochOf("0"), 0);
+assert.equal(epochOf("2"), 2);
+assert.equal(epochOf(-1), 0);
+assert.equal(jwtEpochStale(undefined, 0), false);
+assert.equal(jwtEpochStale(0, 0), false);
+assert.equal(jwtEpochStale(undefined, 1), true);
+assert.equal(jwtEpochStale(0, 1), true);
+assert.equal(jwtEpochStale("0", "1"), true);
+assert.equal(jwtEpochStale(1, 1), false);
+assert.equal(jwtEpochStale(2, 1), false);
+assert.equal(passRefundedPayload(null), null);
+assert.equal(passRefundedPayload({ error: "other" }), null);
+assert.deepEqual(passRefundedPayload({ error: PASS_REFUNDED_CODE }), { error: PASS_REFUNDED_MESSAGE, code: PASS_REFUNDED_CODE });
+{
+  const path = passRefundedSignInPath("/try");
+  assert.equal(path, "/signin?error=pass-refunded&next=%2Ftry");
+  assert.equal(safeNext(new URL(path, "https://notes2deck.com").searchParams.get("next")), "/try");
+  assert.equal(passRefundedSignInPath("/account"), "/signin?error=pass-refunded&next=%2Faccount");
+  const authSrc = readFileSync("auth.ts", "utf8");
+  assert.match(authSrc, /if \(trigger !== "signIn" && trigger !== "signUp"\) return token;/);
+  assert.match(authSrc, /stampSessionEpoch\(token,/);
+  assert.match(authSrc, /rejectStaleSession\(session, token\)/);
+  const webhook = readFileSync("app/api/stripe/webhook/route.ts", "utf8");
+  const subBranch = webhook.slice(webhook.indexOf('ev.type.startsWith("customer.subscription.")'), webhook.indexOf('ev.type === "charge.refunded"'));
+  assert.doesNotMatch(subBranch, /applyDayPassRevoke|bumpSessionEpoch/);
+  const revokeFn = webhook.slice(webhook.indexOf("async function revokeDayPassEvent"));
+  assert.match(revokeFn, /applyDayPassRevoke\(/);
+  assert.match(readFileSync("lib/day-pass-revoke.ts", "utf8"), /bumpSessionEpochOnce\(email, opts\.paymentId\)/);
+  assert.match(readFileSync("app/api/ticket/route.ts", "utf8"), /passRefundedPayload\(s\)/);
+  assert.match(readFileSync("app/try/TryForm.tsx", "utf8"), /passRefundedSignInPath\("\/try"\)/);
+  assert.match(readFileSync("app/signin/page.tsx", "utf8"), /PASS_REFUNDED_MESSAGE/);
+  assert.match(readFileSync("app/account/page.tsx", "utf8"), /passRefundedSignInPath\("\/account"\)/);
+  assert.match(readFileSync("app/try/page.tsx", "utf8"), /passRefundedSignInPath\("\/try"\)/);
 }
 
 async function main() {
@@ -983,6 +1023,106 @@ print("coverage ok", rep["coverage_pct"], rep["units"])
   assert.equal(await claimRevoke(pi), true);
   assert.equal(await claimRevoke(pi), false);
   assert.equal(await claimRevoke(`pi_revoke_other_${now}`), true);
+}
+{
+  // Refund and dispute bump the epoch. The JWT keeps the epoch from sign-in.
+  // A replay does not take a second day off a stacked pass or bump again.
+  const now = Date.now();
+  const email = `epoch-${now}@example.com`;
+  assert.equal(await getSessionEpoch(email), 0);
+  assert.equal(await bumpSessionEpoch(email), 1);
+  assert.equal(await getSessionEpoch(email), 1);
+  assert.equal(await bumpSessionEpochOnce(email, `pi_once_${now}`), 2);
+  assert.equal(await bumpSessionEpochOnce(email, `pi_once_${now}`), 2);
+  assert.equal(await getSessionEpoch(email), 2);
+
+  const stacked = `stacked-${now}@example.com`;
+  await updateEnt(stacked, () => grantDayPass(grantDayPass({}, now), now));
+  const piA = `pi_epoch_a_${now}`;
+  const first = await applyDayPassRevoke({ email: stacked, plan: "paste_day", amount: 200, amountRefunded: 200, paymentId: piA });
+  assert.equal(first.ok, true);
+  assert.equal((await getEnt(stacked)).dayPassDecks, 5);
+  assert.equal(await getSessionEpoch(stacked), 1);
+  const replay = await applyDayPassRevoke({ email: stacked, plan: "paste_day", amount: 200, amountRefunded: 200, paymentId: piA });
+  assert.equal(replay.ok, false);
+  if (!replay.ok) assert.equal(replay.reason, "already");
+  assert.equal((await getEnt(stacked)).dayPassDecks, 5);
+  assert.equal(await getSessionEpoch(stacked), 1);
+  const piB = `pi_epoch_b_${now}`;
+  const second = await applyDayPassRevoke({ email: stacked, plan: "paste_day", amount: 200, amountRefunded: 200, paymentId: piB });
+  assert.equal(second.ok, true);
+  assert.equal((await getEnt(stacked)).dayPassUntil, undefined);
+  assert.equal(await getSessionEpoch(stacked), 2);
+
+  const partialEmail = `partial-${now}@example.com`;
+  await updateEnt(partialEmail, () => grantDayPass({ packPages: 4 }, now));
+  const piP = `pi_epoch_partial_${now}`;
+  const partial = await applyDayPassRevoke({ email: partialEmail, plan: "paste_day", amount: 200, amountRefunded: 50, paymentId: piP });
+  assert.equal(partial.ok, false);
+  if (!partial.ok) assert.equal(partial.reason, "partial");
+  assert.equal(await getSessionEpoch(partialEmail), 0);
+  assert.ok((await getEnt(partialEmail)).dayPassUntil);
+  const full = await applyDayPassRevoke({ email: partialEmail, plan: "paste_day", amount: 200, amountRefunded: 200, paymentId: piP });
+  assert.equal(full.ok, true);
+  assert.equal((await getEnt(partialEmail)).dayPassUntil, undefined);
+  assert.equal((await getEnt(partialEmail)).packPages, 4);
+  assert.equal(await getSessionEpoch(partialEmail), 1);
+
+  const disputeEmail = `dispute-${now}@example.com`;
+  const sub = { id: "sub_epoch", plan: "paste_month" as const, status: "active", periodStart: 1, periodEnd: now + 86400_000 };
+  await updateEnt(disputeEmail, () => grantDayPass({ sub }, now));
+  const disputed = await applyDayPassRevoke({ email: disputeEmail, plan: "paste_day", amount: 200, amountRefunded: 0, dispute: true, paymentId: `pi_epoch_dispute_${now}` });
+  assert.equal(disputed.ok, true);
+  assert.equal((await getEnt(disputeEmail)).dayPassUntil, undefined);
+  assert.equal((await getEnt(disputeEmail)).sub?.id, "sub_epoch");
+  assert.equal(await getSessionEpoch(disputeEmail), 1);
+
+  const packEmail = `pack-epoch-${now}@example.com`;
+  await updateEnt(packEmail, () => ({ packPages: 3, sub }));
+  const pack = await applyDayPassRevoke({ email: packEmail, plan: "pack_100", amount: 400, amountRefunded: 400, paymentId: `pi_epoch_pack_${now}` });
+  assert.equal(pack.ok, false);
+  if (!pack.ok) assert.equal(pack.reason, "not_day_pass");
+  assert.equal(await getSessionEpoch(packEmail), 0);
+  assert.equal((await getEnt(packEmail)).packPages, 3);
+  const month = await applyDayPassRevoke({ email: packEmail, plan: "paste_month", amount: 1200, amountRefunded: 1200, paymentId: `pi_epoch_month_${now}` });
+  assert.equal(month.ok, false);
+  if (!month.ok) assert.equal(month.reason, "not_day_pass");
+  assert.equal((await getEnt(packEmail)).sub?.status, "active");
+  const missing = await applyDayPassRevoke({ email: "  ", plan: "paste_day", amount: 200, amountRefunded: 200, paymentId: `pi_epoch_missing_${now}` });
+  assert.equal(missing.ok, false);
+  if (!missing.ok) assert.equal(missing.reason, "missing");
+
+  const issued = await stampSessionEpoch({ email: `User-${now}@Example.com`, name: "U" }, { userEmail: `User-${now}@Example.com`, signIn: true });
+  assert.equal(issued.email, `user-${now}@example.com`);
+  assert.equal(issued.sessionEpoch, 0);
+  const kept = await stampSessionEpoch(issued, { signIn: false });
+  assert.equal(kept.sessionEpoch, 0);
+  await bumpSessionEpoch(issued.email!);
+  const still = await stampSessionEpoch(kept, { signIn: false });
+  assert.equal(still.sessionEpoch, 0);
+  assert.equal(jwtEpochStale(still.sessionEpoch, await getSessionEpoch(issued.email!)), true);
+  const open = { user: { email: issued.email, name: "U", image: null }, expires: "soon" };
+  const rejected = await rejectStaleSession(open, still);
+  // Same merge as NextAuth auth(): `{ user: token, ...session }`. Session fields win.
+  const merged = Object.assign({ user: still }, rejected);
+  assert.equal(merged.error, PASS_REFUNDED_CODE);
+  assert.equal(merged.user?.email, null);
+  assert.equal(merged.user?.name, null);
+  const fresh = await stampSessionEpoch({ email: issued.email }, { userEmail: issued.email, signIn: true });
+  assert.equal(fresh.sessionEpoch, 1);
+  const accepted = await rejectStaleSession({ user: { email: fresh.email, name: "U", image: null }, expires: "soon" }, fresh);
+  assert.equal(accepted.error, undefined);
+  assert.equal(accepted.user?.email, fresh.email);
+  // Cookies issued before this deploy have no epoch. That is 0, so they stay
+  // valid until a refund bumps the store.
+  const untouched = `legacy-epoch-${now}@example.com`;
+  const legacyOk = await rejectStaleSession({ user: { email: untouched, name: "U", image: null }, expires: "soon" }, { email: untouched });
+  assert.equal(legacyOk.error, undefined);
+  assert.equal(legacyOk.user?.email, untouched);
+  await bumpSessionEpoch(untouched);
+  const legacyStale = await rejectStaleSession({ user: { email: untouched, name: "U", image: null }, expires: "soon" }, { email: untouched });
+  assert.equal(legacyStale.error, PASS_REFUNDED_CODE);
+  assert.equal(legacyStale.user?.email, null);
 }
 {
   // Paste monthly: 300,000 characters per billing period, over-limit decks rolled back, refunds give it back.

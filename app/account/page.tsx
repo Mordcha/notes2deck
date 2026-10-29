@@ -7,11 +7,14 @@ import { PASTE_CHARS_PER_MONTH } from "@/lib/plans";
 import { ContactLink, LegalLinks } from "../legal";
 import { LocalTime } from "../local-time";
 import { socialMeta } from "../site";
+import { isPassRefundedSession, passRefundedSignInPath } from "@/lib/pass-refunded";
 
 const ACCOUNT_DESC = "See your Notes2Deck plan, pages left, and manage billing.";
 export const metadata = { title: "Account", description: ACCOUNT_DESC, alternates: { canonical: "/account" }, robots: { index: false }, ...socialMeta("/account", "Account", ACCOUNT_DESC) };
 export default async function Account({ searchParams }: { searchParams: Promise<{ checkout?: string; billing?: string; needs?: string; payments?: string }> }) {
-  const s = await auth(); if (!s?.user?.email) redirect("/signin?next=/account");
+  const s = await auth();
+  if (isPassRefundedSession(s)) redirect(passRefundedSignInPath("/account"));
+  if (!s?.user?.email) redirect("/signin?next=/account");
   const sp = await searchParams;
   await refundStaleJobs(s.user.email);
   const e = await getEnt(s.user.email); const tier = tierOf(e);

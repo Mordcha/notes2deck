@@ -14,6 +14,7 @@ import { log } from "@/lib/log";
 import { openDocsJob, markJobAssembled, refundStaleJobs } from "@/lib/jobs";
 import { sameOrigin } from "@/lib/origin";
 import { promptsV1Enabled } from "@/lib/flags";
+import { passRefundedPayload } from "@/lib/pass-refunded";
 
 const err = (error: string, status: number) => NextResponse.json({ error }, { status });
 
@@ -40,7 +41,10 @@ async function issueTicket(req: Request) {
     return err("The generator isn't available right now.", 503);
   }
   const ip = clientIp(req.headers);
-  const s = await auth(); const email = s?.user?.email?.toLowerCase();
+  const s = await auth();
+  const refunded = passRefundedPayload(s);
+  if (refunded) return NextResponse.json(refunded, { status: 401 });
+  const email = s?.user?.email?.toLowerCase();
   if (email) await refundStaleJobs(email);
   const ent = email ? await getEnt(email) : {};
   const tier = tierOf(ent); const lim = TIERS[tier];

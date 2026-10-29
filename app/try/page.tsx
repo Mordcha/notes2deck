@@ -5,6 +5,8 @@ import { getEnt, tierOf, pagesLeft } from "@/lib/entitlements";
 import { TIERS, dollarsOf, DAY_PASS_DECKS } from "@/lib/plans";
 import { promptsV1Enabled } from "@/lib/flags";
 import { SITE_URL, NAME } from "../site";
+import { isPassRefundedSession, passRefundedSignInPath } from "@/lib/pass-refunded";
+import { redirect } from "next/navigation";
 
 const TRY_DESC = "Paste notes free, or upload a PDF or public Notion page on Full docs, and download an Anki .apkg of atomic, source-anchored flashcards.";
 const SOCIAL_IMAGE = { url: "/opengraph-image", width: 1200, height: 630, alt: "Notes2Deck: turn pasted notes into atomic Anki decks" };
@@ -31,6 +33,7 @@ export const metadata: Metadata = {
 export default async function Try({ searchParams }: { searchParams: Promise<{ payments?: string }> }) {
   const sp = await searchParams;
   const s = await auth();
+  if (isPassRefundedSession(s)) redirect(passRefundedSignInPath("/try"));
   const ent = s?.user?.email ? await getEnt(s.user.email) : {};
   const tier = s?.user?.email ? tierOf(ent) : ("free" as const);
   const max = TIERS[tier].maxChars;
