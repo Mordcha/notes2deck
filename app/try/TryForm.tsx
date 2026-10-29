@@ -3,10 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import { plainNotes, plainFocus } from "@/lib/text";
 import { pagesFor, planLine, TIERS, LEGACY_UPLOAD_BYTES, UPLOAD_LIMIT_BYTES, UPLOAD_LIMIT_MB, dollarsOf, DAY_PASS_DECKS } from "@/lib/plans";
 import { PASS_REFUNDED_CODE, PASS_REFUNDED_MESSAGE, passRefundedSignInPath } from "@/lib/pass-refunded";
-import { AnkiCard } from "@/components/AnkiCard";
 
 type Card = { type: "cloze" | "qa"; text?: string; front?: string; back?: string; source: string };
-type Result = { cards: Card[]; finalCards: number; notes?: number; coverage: number | null; url: string; filename: string; duplicates?: number; docName?: string };
+type Result = { cards: Card[]; finalCards: number; notes?: number; coverage: number | null; url: string; filename: string; duplicates?: number };
 type Tier = "free" | "paste" | "docs";
 declare global { interface Window { turnstile?: { render: (el: HTMLElement, o: object) => string; reset: (id?: string) => void } } }
 
@@ -18,6 +17,11 @@ const EXAMPLE = `Cell membrane notes
 - Na+/K+ pump moves 3 Na+ out and 2 K+ in per ATP`;
 const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
+function cloze(t: string) {
+  // Show each deletion as a blank, so one sentence with three facts does not look like the raw sentence three times.
+  return t.split(/(\{\{c\d+::.*?\}\})/).map((p, i) => p.startsWith("{{")
+    ? <mark key={i}>[{p.replace(/^\{\{c\d+::/, "").replace(/(::[^}]*)?\}\}$/, "")}]</mark> : p);
+}
 async function post<T>(url: string, body: unknown, tries = 1): Promise<T> {
   for (let a = 1; ; a++) {
     let r: Response;
@@ -87,9 +91,9 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
       if (SITE_KEY && window.turnstile) { window.turnstile.reset(tsId.current); tsToken.current = ""; }
       if (t.mode === "deck") {
         setStatus("Writing your cards… (usually under a minute)");
-        const j = await generate<{ cards: Card[]; summary: { final_cards: number; note_count?: number; coverage_pct: number }; apkg_base64: string; filename: string; doc_name?: string; pagesLeft?: number }>({ ...body, doc_name: docName, mode: "deck", ticket: t.ticket });
+        const j = await generate<{ cards: Card[]; summary: { final_cards: number; note_count?: number; coverage_pct: number }; apkg_base64: string; filename: string; pagesLeft?: number }>({ ...body, doc_name: docName, mode: "deck", ticket: t.ticket });
         notePages(j.pagesLeft);
-        setRes({ cards: j.cards, finalCards: j.summary.final_cards, notes: j.summary.note_count, coverage: j.summary.coverage_pct, url: toBlobUrl(j.apkg_base64), filename: j.filename, docName: j.doc_name || "" });
+        setRes({ cards: j.cards, finalCards: j.summary.final_cards, notes: j.summary.note_count, coverage: j.summary.coverage_pct, url: toBlobUrl(j.apkg_base64), filename: j.filename });
         void ackJob(t.job);
       } else {
         const n = t.chunks.length; const all: Card[][] = new Array(n); let done = 0; let cov = 0; let factN = 0; let factHit = 0; let sawFacts = false;
@@ -110,11 +114,11 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
         await Promise.all([worker(), worker(), worker()]);
         setStatus("Merging sections and removing duplicates…");
         const merged = all.flat();
-        const a = await generate<{ apkg_base64: string; filename: string; doc_name?: string; final_cards: number; note_count?: number; duplicates_removed: number; pagesLeft?: number }>({ mode: "assemble", job: t.job, cards: merged, doc_name: docName, ticket: t.assembleTicket });
+        const a = await generate<{ apkg_base64: string; filename: string; final_cards: number; note_count?: number; duplicates_removed: number; pagesLeft?: number }>({ mode: "assemble", job: t.job, cards: merged, doc_name: docName, ticket: t.assembleTicket });
         notePages(a.pagesLeft);
         const totalLen = t.chunks.reduce((s, c) => s + c.text.length, 0);
         const coverage = sawFacts ? (factN ? Math.round((1000 * factHit) / factN) / 10 : 0) : Math.round((cov / totalLen) * 10) / 10;
-        setRes({ cards: merged.slice(0, 60), finalCards: a.final_cards, notes: a.note_count, coverage, url: toBlobUrl(a.apkg_base64), filename: a.filename, duplicates: a.duplicates_removed, docName: a.doc_name || "" });
+        setRes({ cards: merged.slice(0, 60), finalCards: a.final_cards, notes: a.note_count, coverage, url: toBlobUrl(a.apkg_base64), filename: a.filename, duplicates: a.duplicates_removed });
         void ackJob(t.job);
       }
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); setStatus(""); }
@@ -205,7 +209,9 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
       <p><b>{res.finalCards} cards</b>{res.notes != null && res.notes !== res.finalCards && <> from {res.notes} notes</>}{res.coverage != null && <> · {res.coverage}% of {promptsV1 ? "fact lines" : "your lines"} covered</>}{res.duplicates ? <> · {res.duplicates} duplicates removed</> : null} · <a className="btn sm" href={res.url} download={res.filename}>Download .apkg</a></p>
       {res.cards.length < res.finalCards && <p className="small">Showing a preview of {res.cards.length} cards. The download has all of them.</p>}
       {res.finalCards === 0 && <p className="warn">No cards could be made from this text. Try notes with concrete facts (definitions, names, numbers).</p>}
-      <div className="cards">{res.cards.map((c, i) => <AnkiCard key={i} type={c.type} text={c.text} front={c.front} back={c.back} source={c.source} docName={res.docName} />)}</div>
+      <div className="cards">{res.cards.map((c, i) => <div className="card" key={i}>
+        <div className="q">{c.type === "cloze" ? cloze(c.text || "") : <><div>{c.front}</div><div>{c.back}</div></>}</div>
+        <div className="src">Source: “{c.source}”</div></div>)}</div>
     </div>}
   </div></>;
 }

@@ -636,8 +636,8 @@ def merge_semantic(kept, model, rep):
     return out
 
 def sid(s): return int(hashlib.sha1(s.encode()).hexdigest()[:8], 16)
-# Owner lock 2026-10-29. One stylesheet for Cloze and Basic. The site preview in
-# app/globals.css (.anki-preview) uses the same card, cloze, and extra rules.
+# Owner lock 2026-10-29. One stylesheet for Cloze and Basic export notetypes.
+# The website sample-card preview is separate marketing chrome and does not use this CSS.
 CARD_CSS = """/* Simple CSS Reset for consistency across browsers */
 * {
     margin: 0;
