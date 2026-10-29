@@ -465,7 +465,7 @@ def main():
                      "source_lines": ["L001"], "source_quote": sentence})
     bytrio = {"L001": ("L001", "", sentence)}
     for card in trio:
-        expect(p.validate_card(card, bytrio, "", {}) is None, "homepage sibling passes: " + card["cloze"] + " " + str(p.validate_card(card, bytrio, "", {})))
+        expect(p.validate_card(card, bytrio, "", {}) is None, "like-list sibling passes: " + card["cloze"] + " " + str(p.validate_card(card, bytrio, "", {})))
     kept_trio, removed_trio = p.dedupe_cards(trio)
     expect(len(kept_trio) == 3 and not removed_trio, "sibling trio survives dedupe")
     expect(p.line_budget(sentence) >= 3, "sibling trio fits the line budget")

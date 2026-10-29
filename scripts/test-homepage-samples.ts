@@ -1,7 +1,8 @@
 // Run: npx tsx scripts/test-homepage-samples.ts
-// Locks the homepage sample cards. The first three are the closed-list siblings
-// scripts/test_prompts_v1.py checks through validate_card, dedupe, and line_budget
-// (no paid generate). The rest stay the selected cloze_v1.6 / basic_v1.6 cards.
+// Locks the homepage sample cards. The first three are closed parenthetical siblings
+// of the sample note line "selectively permeable: small nonpolar molecules (O2, CO2, N2) cross easily".
+// scripts/test_prompts_v1.py accepts that shape through validate_card (no paid generate).
+// The rest stay the selected cloze_v1.6 / basic_v1.6 cards.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -13,9 +14,9 @@ assert.ok(block, "SAMPLES array missing from app/page.tsx");
 const body = block[1];
 
 const EXPECTED = [
-  { kind: "cloze" as const, text: "Small nonpolar molecules like {{oxygen}}, CO2, and N2 cross the plasma membrane freely.", source: "Small nonpolar molecules like oxygen, CO2, and N2 cross the plasma membrane freely." },
-  { kind: "cloze" as const, text: "Small nonpolar molecules like oxygen, {{CO2}}, and N2 cross the plasma membrane freely.", source: "Small nonpolar molecules like oxygen, CO2, and N2 cross the plasma membrane freely." },
-  { kind: "cloze" as const, text: "Small nonpolar molecules like oxygen, CO2, and {{N2}} cross the plasma membrane freely.", source: "Small nonpolar molecules like oxygen, CO2, and N2 cross the plasma membrane freely." },
+  { kind: "cloze" as const, text: "Small nonpolar molecules ({{O2}}, CO2, N2) cross the cell membrane easily.", source: "selectively permeable: small nonpolar molecules (O2, CO2, N2) cross easily" },
+  { kind: "cloze" as const, text: "Small nonpolar molecules (O2, {{CO2}}, N2) cross the cell membrane easily.", source: "selectively permeable: small nonpolar molecules (O2, CO2, N2) cross easily" },
+  { kind: "cloze" as const, text: "Small nonpolar molecules (O2, CO2, {{N2}}) cross the cell membrane easily.", source: "selectively permeable: small nonpolar molecules (O2, CO2, N2) cross easily" },
   { kind: "cloze" as const, text: "The fluid mosaic model was proposed by {{Singer and Nicolson}} in 1972.", source: "Singer and Nicolson in 1972" },
   { kind: "cloze" as const, text: "Aquaporins are water channels that were discovered by {{Peter Agre}}.", source: "discovered by Peter Agre" },
   { kind: "cloze" as const, text: "The Na+/K+ pump moves {{3 Na+ out}} and 2 K+ in per ATP.", source: "Na+/K+ pump moves 3 Na+ out and 2 K+ in per ATP" },
@@ -47,7 +48,7 @@ function blanks(t: string) {
   return t.split(/(\{\{.*?\}\})/).filter((p) => p.startsWith("{{")).map((p) => p.slice(2, -2));
 }
 assert.deepEqual(EXPECTED.flatMap((c) => c.kind === "cloze" ? [blanks(c.text)] : []), [
-  ["oxygen"],
+  ["O2"],
   ["CO2"],
   ["N2"],
   ["Singer and Nicolson"],
