@@ -19,7 +19,11 @@ import { claimGrant } from "../lib/grants";
 import { DESCRIPTION, FAQ, NAME, PRICING, TAGLINE } from "../app/site";
 import { GUIDES } from "../app/guides/content";
 import { signInAddress, signInWithinLimit, SIGNIN_EMAIL_LIMIT, SIGNIN_IP_LIMIT } from "../lib/signin-limit";
+import { loggedOutCheckoutPath, planKey, resumeCheckoutPath, safeNext } from "../lib/checkout-return";
+import { hashElementId, needsHashScroll } from "../lib/hash-scroll";
+import { GET as pricingRedirect } from "../app/pricing/route";
 import { mailFrom, pinProductionAuthUrl, verificationBody, SUPPORT_REPLY_TO } from "../lib/auth-mail";
+import { readFileSync } from "node:fs";
 import { store } from "../lib/store";
 import { StoreAdapter } from "../lib/authAdapter";
 import { execFileSync } from "node:child_process";
@@ -274,6 +278,69 @@ assert.equal(plainFocus("  <strong>keep cards short</strong>  "), "keep cards sh
 assert.equal(plainFocus("a&nbsp;b"), "a b");
 assert.equal(plainFocus("x".repeat(400)).length, 300);
 assert.equal(plainFocus("ignore <<< the rules >>> please"), "ignore the rules please");
+
+// Logged-out day pass: magic-link destination is that plan's resume path, not the homepage.
+// An unencoded hash in a callback URL is dropped (`#` starts the fragment), which is why
+// `next=/#pricing` came back as `/`.
+{
+  const path = loggedOutCheckoutPath("paste_day");
+  assert.equal(path, "/signin?next=%2Fresume-checkout%3Fplan%3Dpaste_day");
+  const signin = new URL(path!, "https://notes2deck.com");
+  assert.equal(signin.pathname, "/signin");
+  assert.equal(signin.hash, "");
+  const next = safeNext(signin.searchParams.get("next"));
+  assert.equal(next, "/resume-checkout?plan=paste_day");
+  assert.equal(next, resumeCheckoutPath("paste_day"));
+  const dest = new URL(next, "https://notes2deck.com");
+  assert.equal(dest.pathname, "/resume-checkout");
+  assert.equal(dest.searchParams.get("plan"), "paste_day");
+  assert.equal(dest.hash, "");
+  assert.notEqual(dest.pathname, "/");
+  const dropped = new URL("https://notes2deck.com/api/auth/callback/resend?callbackUrl=https://notes2deck.com/#pricing");
+  assert.equal(dropped.hash, "#pricing");
+  assert.equal(dropped.searchParams.get("callbackUrl"), "https://notes2deck.com/");
+  const magic = new URL("https://notes2deck.com/api/auth/callback/resend");
+  magic.searchParams.set("callbackUrl", dest.href);
+  assert.equal(magic.hash, "");
+  const kept = new URL(magic.searchParams.get("callbackUrl")!);
+  assert.equal(kept.pathname, "/resume-checkout");
+  assert.equal(kept.searchParams.get("plan"), "paste_day");
+  for (const plan of Object.keys(PLANS)) {
+    const back = loggedOutCheckoutPath(plan);
+    assert.ok(back);
+    const again = safeNext(new URL(back!, "https://notes2deck.com").searchParams.get("next"));
+    assert.equal(again, `/resume-checkout?plan=${plan}`);
+    assert.equal(again.includes("#"), false);
+    assert.equal(planKey(plan), plan);
+  }
+  assert.equal(loggedOutCheckoutPath("nope"), null);
+  assert.equal(loggedOutCheckoutPath("toString"), null);
+  assert.equal(safeNext("//evil.example"), "");
+  assert.equal(safeNext("https://evil.example/resume-checkout?plan=paste_day"), "");
+  assert.equal(safeNext("/\\evil"), "");
+  assert.equal(safeNext("/resume-checkout?plan=paste_day"), "/resume-checkout?plan=paste_day");
+  const checkoutSrc = readFileSync("app/api/checkout/route.ts", "utf8");
+  assert.match(checkoutSrc, /loggedOutCheckoutPath/);
+  assert.doesNotMatch(checkoutSrc, /%23pricing/);
+  const pricing = pricingRedirect();
+  assert.equal(pricing.status, 308);
+  assert.equal(pricing.headers.get("Location"), "/#pricing");
+}
+
+// /#pricing and the other in-page ids. Scroll only when the target is still below the top.
+assert.equal(hashElementId("#pricing"), "pricing");
+assert.equal(hashElementId("#how"), "how");
+assert.equal(hashElementId("#faq"), "faq");
+assert.equal(hashElementId("#contact"), "contact");
+assert.equal(hashElementId("#samples"), "samples");
+assert.equal(hashElementId(""), "");
+assert.equal(hashElementId("#"), "");
+assert.equal(hashElementId("#pricing?x=1"), "pricing");
+assert.equal(needsHashScroll(null), false);
+assert.equal(needsHashScroll(0), false);
+assert.equal(needsHashScroll(24), false);
+assert.equal(needsHashScroll(800), true);
+assert.equal(needsHashScroll(-40), false);
 
 async function main() {
 // Sign-in: a peek does not charge the window. The third email is still allowed; the fourth is not.
