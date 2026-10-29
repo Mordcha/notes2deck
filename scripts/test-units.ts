@@ -26,6 +26,10 @@ import { hashElementId, needsHashScroll } from "../lib/hash-scroll";
 import { GET as pricingRedirect } from "../app/pricing/route";
 import { mailFrom, pinProductionAuthUrl, verificationBody, SUPPORT_REPLY_TO } from "../lib/auth-mail";
 import { readFileSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { formatLocalTime, LOCAL_TIME_FORMAT } from "../lib/local-time";
+import { LocalTime } from "../app/local-time";
 import { store } from "../lib/store";
 import { StoreAdapter } from "../lib/authAdapter";
 import { execFileSync } from "node:child_process";
@@ -403,6 +407,34 @@ assert.doesNotMatch(N2D_JUMP_LABEL, /Back to top|Go to Top|Scroll to top|to-top|
   assert.equal(twice.dayPassDecks, undefined);
   const sub = { id: "sub", plan: "paste_month" as const, status: "active", periodStart: 1, periodEnd: 2 };
   assert.deepEqual(revokeDayPass({ ...bought, sub }, t0 + 1000).sub, sub);
+}
+
+// Account dates follow the runtime zone. The options omit timeZone on purpose.
+assert.equal(Object.hasOwn(LOCAL_TIME_FORMAT, "timeZone"), false);
+assert.equal(LOCAL_TIME_FORMAT.timeZoneName, "short");
+assert.equal(formatLocalTime(Date.UTC(2026, 9, 30, 7, 22)), new Intl.DateTimeFormat("en-US", LOCAL_TIME_FORMAT).format(Date.UTC(2026, 9, 30, 7, 22)));
+{
+  const norm = (s: string) => s.replace(/\u202f/g, " ").trim();
+  const inZone = (tz: string, ms: number) => norm(execFileSync(process.execPath, ["--input-type=module", "-e",
+    `import { formatLocalTime } from "./lib/local-time.ts"; process.stdout.write(formatLocalTime(${ms}));`],
+    { env: { ...process.env, TZ: tz }, encoding: "utf8" }));
+  const pass = Date.UTC(2026, 9, 30, 7, 22);
+  assert.equal(inZone("America/Denver", pass), "Oct 30, 2026, 1:22 AM MDT");
+  assert.equal(inZone("UTC", pass), "Oct 30, 2026, 7:22 AM UTC");
+  assert.match(inZone("Europe/Berlin", Date.UTC(2026, 6, 15, 12, 0)), /^Jul 15, 2026, 2:00 PM (CEST|GMT\+2)$/);
+  const html = renderToStaticMarkup(createElement(LocalTime, { ms: pass }));
+  assert.match(html, /dateTime="2026-10-30T07:22:00\.000Z"/);
+  assert.match(html, /…/);
+  assert.doesNotMatch(html, /UTC|MDT|AM|PM/);
+  const account = readFileSync("app/account/page.tsx", "utf8");
+  const localTimeSrc = readFileSync("app/local-time.tsx", "utf8");
+  assert.match(account, /<LocalTime ms=\{e\.sub\.periodEnd\} \/>/);
+  assert.match(account, /<LocalTime ms=\{e\.dayPassUntil\} \/>/);
+  assert.doesNotMatch(account, /timeZone:\s*"UTC"|function when\(/);
+  assert.match(localTimeSrc, /"use client"/);
+  assert.match(localTimeSrc, /useSyncExternalStore/);
+  assert.match(localTimeSrc, /suppressHydrationWarning/);
+  assert.doesNotMatch(localTimeSrc, /timeZone/);
 }
 
 async function main() {
