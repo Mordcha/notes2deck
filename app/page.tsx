@@ -89,7 +89,9 @@ export default function Home() {
       </section>
 
       <section id="faq"><h2>FAQ</h2>
-        {FAQ.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}
+        <div className="faq-list">
+          {FAQ.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}
+        </div>
       </section>
     </main>
   );

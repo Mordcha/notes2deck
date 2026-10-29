@@ -18,12 +18,15 @@ mark{background:#e0e7ff;color:#3730a3;padding:1px 6px;border-radius:4px;font-wei
 details{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin-bottom:10px}
 /* Pull the summary through the card padding so the whole row toggles, not just the question text. */
 summary{font-weight:600;cursor:pointer;box-sizing:content-box;margin:-14px -18px;padding:14px 18px}
+/* Two columns. start keeps each card only as tall as its question, so the summary still covers the whole field. */
+.faq-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+.faq-list details{margin:0;min-width:0}
 footer{text-align:center;padding:32px;color:var(--muted);font-size:14px}textarea,.input,select{background:var(--surface)}textarea{width:100%;padding:14px;font:15px/1.5 ui-monospace,monospace;border:1px solid var(--line);border-radius:12px}
 .focus{display:block;margin-top:10px}.focus textarea{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:64px}
 .row{display:flex;gap:14px;align-items:center;margin:12px 0;flex-wrap:wrap}.row .btn{margin-left:auto}.link{background:none;border:0;color:#4f46e5;cursor:pointer;font-size:15px}select{padding:8px;border-radius:8px}
 .error{color:#b91c1c}.warn{color:#b45309}.notice{background:#eef2ff;padding:10px 14px;border-radius:8px}.result{margin-top:24px}
 @media(max-width:720px){
-  .steps,.cards,.pricing{grid-template-columns:1fr}
+  .steps,.cards,.pricing,.faq-list{grid-template-columns:1fr}
   h1{font-size:32px}
   h2{font-size:26px}
   :root{--section-y:24px;--page-top:32px;--hero-top:36px;--heading-gap:12px}
