@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 import { SITE_URL, NAME, TAGLINE, DESCRIPTION } from "./site";
-import ScrollTop from "./scroll-top";
+import N2dJump from "./n2d-jump";
 import HashScroll from "./hash-scroll";
 import Logo from "@/components/Logo";
 
@@ -30,7 +30,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <nav><a href="/guides">Guides</a><a href="/#pricing">Pricing</a><a href="/#contact">Contact</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refunds">Refunds</a><a href="/status">Status</a></nav>
           <div>© 2026 Notes2Deck · Not affiliated with Anki, AnkiWeb, or Notion.</div>
         </footer>
-        <ScrollTop />
+        <N2dJump />
         <HashScroll />
         <Analytics />
       </body>

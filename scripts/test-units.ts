@@ -17,7 +17,7 @@ import { missingStripeCustomer, dropStaleBilling } from "../lib/stripe-customer"
 import { turnstileEnabled } from "../lib/turnstile";
 import { claimGrant, claimRevoke } from "../lib/grants";
 import { dayPassRevokeAction, isFullRefund } from "../lib/day-pass-revoke";
-import { scrollOffset, showScrollTop } from "../lib/scroll-top";
+import { N2D_JUMP_LABEL, pageOffset, showN2dJump } from "../lib/n2d-jump";
 import { DESCRIPTION, FAQ, NAME, PRICING, TAGLINE } from "../app/site";
 import { GUIDES } from "../app/guides/content";
 import { signInAddress, signInWithinLimit, SIGNIN_EMAIL_LIMIT, SIGNIN_IP_LIMIT } from "../lib/signin-limit";
@@ -344,18 +344,32 @@ assert.equal(needsHashScroll(24), false);
 assert.equal(needsHashScroll(800), true);
 assert.equal(needsHashScroll(-40), false);
 
-// Top pill: half a viewport, capped at 400px. Root scrollTop wins when window.scrollY is still 0.
-assert.equal(scrollOffset(480, 0, 0), 480);
-assert.equal(scrollOffset(0, 480, 0), 480);
-assert.equal(scrollOffset(0, 0, 480), 480);
-assert.equal(scrollOffset(0, 0, 0), 0);
-assert.equal(showScrollTop(0, 800), false);
-assert.equal(showScrollTop(399, 800), false);
-assert.equal(showScrollTop(400, 800), true);
-assert.equal(showScrollTop(400, 2000), true);
-assert.equal(showScrollTop(249, 500), false);
-assert.equal(showScrollTop(250, 500), true);
-assert.equal(showScrollTop(scrollOffset(0, 0, 900), 800), true);
+// Jump pill: half a viewport, capped at 400px. Root scrollTop wins when window.scrollY is still 0.
+assert.equal(pageOffset(480, 0, 0), 480);
+assert.equal(pageOffset(0, 480, 0), 480);
+assert.equal(pageOffset(0, 0, 480), 480);
+assert.equal(pageOffset(0, 0, 0), 0);
+assert.equal(showN2dJump(0, 800), false);
+assert.equal(showN2dJump(399, 800), false);
+assert.equal(showN2dJump(400, 800), true);
+assert.equal(showN2dJump(400, 2000), true);
+assert.equal(showN2dJump(249, 500), false);
+assert.equal(showN2dJump(250, 500), true);
+assert.equal(showN2dJump(pageOffset(0, 0, 900), 800), true);
+assert.equal(N2D_JUMP_LABEL, "Return to page start");
+assert.doesNotMatch(N2D_JUMP_LABEL, /Back to top|Go to Top|Scroll to top|to-top|scrolltop/i);
+{
+  const jumpSrc = readFileSync("app/n2d-jump.tsx", "utf8");
+  const jumpCss = readFileSync("app/n2d-jump.module.css", "utf8");
+  assert.match(jumpSrc, /className=\{styles\.n2dJump\}/);
+  assert.match(jumpSrc, /aria-label=\{N2D_JUMP_LABEL\}/);
+  assert.match(jumpSrc, /hidden=\{!on\}/);
+  assert.doesNotMatch(jumpSrc, /return null/);
+  assert.doesNotMatch(jumpSrc, /className="to-top"|aria-label="Back to top"|ScrollTop|scroll-top|to-top/);
+  assert.match(jumpCss, /\.n2dJump\{position:fixed;right:16px;bottom:16px;z-index:40;/);
+  assert.match(jumpCss, /\.n2dJump\[hidden\]\{display:none\}/);
+  assert.doesNotMatch(jumpCss, /to-top|scroll-to-top|back-to-top|gototop|scrolltop|scroll-top/);
+}
 
 // Full refund of a day pass revokes one grant. A partial refund does not. A dispute does.
 {
