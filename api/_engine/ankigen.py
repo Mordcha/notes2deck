@@ -636,14 +636,124 @@ def merge_semantic(kept, model, rep):
     return out
 
 def sid(s): return int(hashlib.sha1(s.encode()).hexdigest()[:8], 16)
-# Stock CSS from Anki rslib/src/notetype/styling.css, plus cloze_styling.css on the Cloze model.
-_CARD_CSS = ".card {\n    font-family: arial;\n    font-size: 20px;\n    line-height: 1.5;\n    text-align: center;\n    color: black;\n    background-color: white;\n}\n"
-_CLOZE_CSS = _CARD_CSS + ".cloze {\n    font-weight: bold;\n    color: blue;\n}\n.nightMode .cloze {\n    color: lightblue;\n}\n"
-# Stock templates (rslib notetype/stock.rs). Cloze's extra field stays Source, not Back Extra.
-QA = genanki.Model(sid("notes2deck-qa"), "Notes2Deck Basic", fields=[{"name": "Front"}, {"name": "Back"}, {"name": "Source"}],
-    templates=[{"name": "Card", "qfmt": "{{Front}}", "afmt": "{{FrontSide}}\n\n<hr id=answer>\n\n{{Back}}"}], css=_CARD_CSS)
-CL = genanki.Model(sid("notes2deck-cloze"), "Notes2Deck Cloze", fields=[{"name": "Text"}, {"name": "Source"}], model_type=genanki.Model.CLOZE,
-    templates=[{"name": "Cloze", "qfmt": "{{cloze:Text}}", "afmt": "{{cloze:Text}}<br>\n{{Source}}"}], css=_CLOZE_CSS)
+# Owner lock 2026-10-29. One stylesheet for Cloze and Basic. The site preview in
+# app/globals.css (.anki-preview) uses the same card, cloze, and extra rules.
+CARD_CSS = """/* Simple CSS Reset for consistency across browsers */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+:root {
+    /* CSS Variables for easy theme management */
+    --bg-color: #F0F0F0;
+    --text-color: #333333;
+    --cloze-color: #0077CC;
+    --highlight-color: lightgrey;
+    --border-color: #D3D3D3;
+}
+
+/* General Card Styling: Defines the visual appearance of Anki flashcards */
+.card {
+    /* Layout */
+    max-width: 600px;
+    margin: 0 auto;
+    text-align: center;
+    position: relative; /* Establish context for absolute positioning */
+
+    /* Visuals */
+    background: var(--bg-color);
+    color: var(--text-color);
+    border: none;
+    border-radius: 10px;
+    padding: 10px;
+
+    /* Text handling */
+    word-wrap: break-word;
+    white-space: normal;
+    
+    /* Allow scrolling for content that exceeds card's dimensions */
+    overflow-y: auto; /* Add vertical scroll if content overflows */
+}
+
+/* Cloze text styling */
+.cloze {
+    color: var(--cloze-color);
+    font-weight: bold;
+}
+
+/* Extra or highlighted text styling */
+.extra {
+    padding: 15px;
+    color: var(--highlight-color);
+    font-style: italic;
+    width: 100%; /* Force to full width of container */
+    box-sizing: border-box;
+    word-wrap: break-word;
+    overflow-wrap: break-word; /* For longer words */
+}
+
+/* Focus style for accessibility */
+.card:focus {
+    outline: 2px solid var(--highlight-color);
+}
+
+/* Mobile-specific Styling for AnkiDroid */
+.mobile .card {
+    max-width: 100%;
+    padding: 5px;
+    font-size: 16px;
+}
+
+.mobile .cloze {
+    font-size: 18px;
+}
+
+.mobile .extra {
+    font-size: 16px;
+    width: 100%;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .card {
+        max-width: 90%;
+        font-size: 16px;
+    }
+}
+
+/* Additional mobile optimizations */
+@media (max-width: 480px) {
+    .card {
+        padding: 3px;
+        font-size: 14px;
+    }
+    
+    .mobile .cloze {
+        font-size: 16px;
+    }
+    
+    .mobile .extra {
+        font-size: 14px;
+    }
+}
+"""
+_CARD_CSS = CARD_CSS
+_CLOZE_CSS = CARD_CSS
+# One template family. {{#DocName}} is empty for a paste deck, so Anki omits that line
+# and still shows the quoted Source. A PDF fills DocName with the submitted filename.
+_SOURCE_BLOCK = '<div class="extra">{{#DocName}}Source: {{DocName}}\n<br>{{/DocName}}"{{Source}}"</div>'
+_CLOZE_QFMT = '<div class="card">{{cloze:Text}}</div>'
+_CLOZE_AFMT = '<div class=card>{{cloze:Text}}</div>\n\n' + _SOURCE_BLOCK
+_BASIC_QFMT = '<div class="card">{{Front}}</div>'
+_BASIC_AFMT = '<div class="card">{{Front}}<br>{{Back}}</div>\n\n' + _SOURCE_BLOCK
+QA = genanki.Model(sid("notes2deck-qa"), "Notes2Deck Basic",
+    fields=[{"name": "Front"}, {"name": "Back"}, {"name": "Source"}, {"name": "DocName"}],
+    templates=[{"name": "Card", "qfmt": _BASIC_QFMT, "afmt": _BASIC_AFMT}], css=CARD_CSS)
+CL = genanki.Model(sid("notes2deck-cloze"), "Notes2Deck Cloze",
+    fields=[{"name": "Text"}, {"name": "Source"}, {"name": "DocName"}], model_type=genanki.Model.CLOZE,
+    templates=[{"name": "Cloze", "qfmt": _CLOZE_QFMT, "afmt": _CLOZE_AFMT}], css=CARD_CSS)
 
 FIELD_CAP = {"text": 800, "front": 400, "back": 200, "answer": 200, "source": 2000}
 _TAG_RE = re.compile(r"^[A-Za-z0-9:_-]{1,48}$")
@@ -715,14 +825,35 @@ def export_source(s):
     out = _LINE_TAG.sub("", s, count=1)
     return out if out.strip() else s
 
-def build(cards, deck_name, out):
+def sanitize_doc_name(name):
+    """Submitted filename or title. Empty for a paste, which has no document name."""
+    if not isinstance(name, str): return ""
+    name = name.replace("\\", "/").split("/")[-1]
+    name = strip_markup(name)
+    name = re.sub(r"[\x00-\x1f\x7f]+", " ", name)
+    name = name.replace("<<<", "").replace(">>>", "")
+    name = re.sub(r"\s+", " ", name).strip()
+    if not name or name in (".", ".."): return ""
+    return name[:120]
+
+def format_source_line(doc_name, quote):
+    """Text under the card. A document name is its own line; paste skips that line."""
+    name = sanitize_doc_name(doc_name)
+    quote = quote.strip() if isinstance(quote, str) else ""
+    lines = []
+    if name: lines.append("Source: " + name)
+    if quote: lines.append('"' + quote + '"')
+    return "\n".join(lines)
+
+def build(cards, deck_name, out, doc_name=""):
     d = genanki.Deck(sid(deck_name), deck_name)
+    doc = esc(sanitize_doc_name(doc_name))
     for raw in cards:
         c = accept_card(raw)
         if not c: continue
         src = esc(export_source(c.get("source", "")))
-        if c["type"] == "cloze": d.add_note(_anki_note(CL, [esc(c.get("text", "")), src], c))
-        else: d.add_note(_anki_note(QA, [esc(c.get("front", "")), esc(c.get("back", "")), src], c))
+        if c["type"] == "cloze": d.add_note(_anki_note(CL, [esc(c.get("text", "")), src, doc], c))
+        else: d.add_note(_anki_note(QA, [esc(c.get("front", "")), esc(c.get("back", "")), src, doc], c))
     genanki.Package(d).write_to_file(out)
 
 def v1_enabled():
@@ -734,7 +865,7 @@ def v1_enabled():
         return raw.strip().lower() in ("1", "true", "yes", "on")
     return os.environ.get("VERCEL_ENV") in ("preview", "production")
 
-def generate_deck(text, card_type="cloze", out_path=None, deck_name="Notes2Deck", model=MODEL, stub=None, focus=""):
+def generate_deck(text, card_type="cloze", out_path=None, deck_name="Notes2Deck", model=MODEL, stub=None, focus="", doc_name=""):
     """Importable entry point for a web backend. Returns (apkg_path, report_dict).
     report_dict["summary"] has counts, coverage, tokens and estimated cost; the rest lists kept/dropped/duplicate cards."""
     import tempfile
@@ -745,14 +876,14 @@ def generate_deck(text, card_type="cloze", out_path=None, deck_name="Notes2Deck"
         import prompts_v1
         if card_type == "both":
             raise prompts_v1.PromptV1Error("Cloze and Basic together is unavailable")
-        return prompts_v1.generate_deck_v1(text, card_type, out_path, deck_name, focus)
+        return prompts_v1.generate_deck_v1(text, card_type, out_path, deck_name, focus, doc_name)
     if card_type not in TYPE_RULES: raise ValueError("card_type must be cloze, qa or both (beta)")
     for k in USAGE: USAGE[k] = 0
     stub = (not os.environ.get("XAI_API_KEY")) if stub is None else stub
     m = "stub" if stub else model
     rep = run(text, card_type, m, stub, focus)
     out_path = out_path or tempfile.mkstemp(suffix=".apkg", prefix="notes2deck_")[1]
-    build(rep["kept"], deck_name, out_path)
+    build(rep["kept"], deck_name, out_path, doc_name=doc_name)
     pi, po = PRICES.get(m, (0, 0)); cost = (USAGE["in"] * pi + USAGE["out"] * po) / 1e6
     reasons = {}
     for c in rep["dropped"]: reasons[c["_reason"]] = reasons.get(c["_reason"], 0) + 1

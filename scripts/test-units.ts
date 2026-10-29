@@ -776,13 +776,16 @@ models = json.loads(conn.execute("select models from col").fetchone()[0])
 conn.close(); z.close(); os.remove(ap); os.remove(ap + ".db")
 by_name = {m["name"]: m for m in models.values()}
 basic, cloze = by_name["Notes2Deck Basic"], by_name["Notes2Deck Cloze"]
-assert basic["css"] == ankigen._CARD_CSS and "font-family: arial" in basic["css"] and "line-height: 1.5" in basic["css"]
-assert cloze["css"] == ankigen._CLOZE_CSS
-assert ".cloze" in cloze["css"] and "color: blue" in cloze["css"] and ".nightMode .cloze" in cloze["css"] and "lightblue" in cloze["css"]
-assert basic["tmpls"][0]["qfmt"] == "{{Front}}" and basic["tmpls"][0]["afmt"] == "{{FrontSide}}\\n\\n<hr id=answer>\\n\\n{{Back}}"
-assert cloze["tmpls"][0]["qfmt"] == "{{cloze:Text}}" and cloze["tmpls"][0]["afmt"] == "{{cloze:Text}}<br>\\n{{Source}}"
-assert [f["name"] for f in basic["flds"]] == ["Front", "Back", "Source"]
-assert [f["name"] for f in cloze["flds"]] == ["Text", "Source"]
+assert basic["css"] == ankigen.CARD_CSS == cloze["css"]
+assert "--cloze-color: #0077CC" in basic["css"] and ".extra" in basic["css"] and "nightMode" not in basic["css"]
+assert "font-family: arial" not in basic["css"] and "(PDF_name)" not in basic["css"]
+assert basic["tmpls"][0]["qfmt"] == ankigen._BASIC_QFMT and basic["tmpls"][0]["afmt"] == ankigen._BASIC_AFMT
+assert cloze["tmpls"][0]["qfmt"] == ankigen._CLOZE_QFMT and cloze["tmpls"][0]["afmt"] == ankigen._CLOZE_AFMT
+assert "{{#DocName}}Source: {{DocName}}" in ankigen._SOURCE_BLOCK and '"{{Source}}"' in ankigen._SOURCE_BLOCK
+assert "(PDF_name)" not in ankigen._CLOZE_AFMT and "(PDF_name)" not in ankigen._BASIC_AFMT
+assert ankigen._SOURCE_BLOCK in ankigen._CLOZE_AFMT and ankigen._SOURCE_BLOCK in ankigen._BASIC_AFMT
+assert [f["name"] for f in basic["flds"]] == ["Front", "Back", "Source", "DocName"]
+assert [f["name"] for f in cloze["flds"]] == ["Text", "Source", "DocName"]
 assert int(basic["id"]) == ankigen.sid("notes2deck-qa") and int(cloze["id"]) == ankigen.sid("notes2deck-cloze")
 def C(text, unit):
     return {"type":"cloze","text":text,"source":"src","_unit":unit}

@@ -23,10 +23,15 @@ def card_view(c):
     if n.get("tags"): out["tags"] = n["tags"]
     return out
 
-def apkg_b64(cards, deck_name):
+def doc_name_of(body):
+    raw = body.get("doc_name")
+    if not isinstance(raw, str): return ""
+    return ankigen.sanitize_doc_name(raw)
+
+def apkg_b64(cards, deck_name, doc_name=""):
     fd, path = tempfile.mkstemp(suffix=".apkg"); os.close(fd)
     try:
-        ankigen.build(cards, deck_name, path)
+        ankigen.build(cards, deck_name, path, doc_name=doc_name)
         with open(path, "rb") as f: return base64.b64encode(f.read()).decode()
     finally:
         os.remove(path)
@@ -46,12 +51,13 @@ class handler(BaseHTTPRequestHandler):
         if mode == "assemble": return self.assemble(body)
         text = (body.get("text") or "").strip(); card_type = body.get("card_type", "cloze")
         focus = body.get("focus") if isinstance(body.get("focus"), str) else ""
+        doc_name = doc_name_of(body)
         p, err = verify(body.get("ticket") or "", "gen", sha=sha(text), focus=focus)
         if err: return send(self, 403, {"error": err})
         if len(text) > p["maxChars"] or card_type not in p["cardTypes"] or len(focus) > 300:
             return send(self, 403, {"error": "ticket does not allow this request"})
         try:
-            path, rep = ankigen.generate_deck(text, card_type=card_type, out_path=None, deck_name=p.get("deck", "Notes2Deck"), focus=focus)
+            path, rep = ankigen.generate_deck(text, card_type=card_type, out_path=None, deck_name=p.get("deck", "Notes2Deck"), focus=focus, doc_name=doc_name)
         except Exception as e:
             # Provider status and a redacted body stay in the server log. The response below does not include them.
             extra = {}
@@ -80,12 +86,14 @@ class handler(BaseHTTPRequestHandler):
             if mode == "deck":
                 with open(path, "rb") as f: out["apkg_base64"] = base64.b64encode(f.read()).decode()
                 out["filename"] = "notes2deck.apkg"
+                out["doc_name"] = doc_name
         finally:
             os.remove(path)
         return send(self, 200, out)
 
     def assemble(self, body):
         cards = body.get("cards") or []
+        doc_name = doc_name_of(body)
         p, err = verify(body.get("ticket") or "", "assemble", job=body.get("job"))
         if err: return send(self, 403, {"error": err})
         if not isinstance(cards, list) or len(cards) > p.get("maxCards", 5000):
@@ -106,7 +114,8 @@ class handler(BaseHTTPRequestHandler):
             kept, removed = ankigen.dedupe(clean)
             kept = ankigen.merge_clozes(kept)
         log("assembled", job=p.get("job"), cards_in=len(clean), kept=len(kept), duplicates=len(removed))
-        out = {"apkg_base64": apkg_b64(kept, p.get("deck", "Notes2Deck")), "filename": "notes2deck.apkg",
+        out = {"apkg_base64": apkg_b64(kept, p.get("deck", "Notes2Deck"), doc_name), "filename": "notes2deck.apkg",
+               "doc_name": doc_name,
                "final_cards": ankigen.study_count(kept), "note_count": len(kept), "duplicates_removed": len(removed)}
         left = p.get("pagesLeft")
         if type(left) is int and left >= 0: out["pagesLeft"] = left

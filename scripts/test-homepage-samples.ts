@@ -2,13 +2,22 @@
 // Locks the homepage sample cards. The first three are closed parenthetical siblings
 // of the sample note line "selectively permeable: small nonpolar molecules (O2, CO2, N2) cross easily".
 // scripts/test_prompts_v1.py accepts that shape through validate_card (no paid generate).
-// The rest stay the selected cloze_v1.6 / basic_v1.6 cards.
+// The rest stay the selected cloze_v1.7 / basic_v1.7 cards.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { formatSource, sourceQuote } from "../components/AnkiCard";
 
-const page = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../app/page.tsx"), "utf8");
+const root = dirname(fileURLToPath(import.meta.url));
+const page = readFileSync(join(root, "../app/page.tsx"), "utf8");
+const css = readFileSync(join(root, "../app/globals.css"), "utf8");
+assert.match(css, /--bg-color:#F0F0F0/);
+assert.match(css, /--text-color:#333333/);
+assert.match(css, /--cloze-color:#0077CC/);
+assert.match(css, /--highlight-color:lightgrey/);
+assert.equal(css.includes("background:#e0e7ff"), false);
+assert.equal(css.includes(".src{"), false);
 const block = page.match(/const SAMPLES:[^\n]*\n([\s\S]*?)\n\];/);
 assert.ok(block, "SAMPLES array missing from app/page.tsx");
 const body = block[1];
@@ -42,8 +51,15 @@ for (const gone of [
   assert.equal(body.includes(gone), false, gone);
 }
 
-// Same splitter the homepage Cloze component uses. One blank per cloze card.
-assert.match(page, /t\.split\(\/\(\\\{\\\{.*?\\\}\\}\)\/\)/);
+assert.match(page, /<AnkiCard/);
+assert.equal(page.includes('className="src"'), false);
+assert.equal(sourceQuote("L008: high bleeding risk, meaning a major bleeding rate above 1.5%"), "high bleeding risk, meaning a major bleeding rate above 1.5%");
+assert.equal(sourceQuote("L043 L044: Risk rises above 140/90 mm Hg"), "Risk rises above 140/90 mm Hg");
+assert.equal(sourceQuote("L5: short id is not ours"), "L5: short id is not ours");
+assert.equal(formatSource("Singer and Nicolson in 1972", ""), '"Singer and Nicolson in 1972"');
+assert.equal(formatSource("L008: classed as high bleeding risk", "SIR.pdf"), 'Source: SIR.pdf\n"classed as high bleeding risk"');
+assert.equal(formatSource("aquaporins = water channels", "   "), '"aquaporins = water channels"');
+
 function blanks(t: string) {
   return t.split(/(\{\{.*?\}\})/).filter((p) => p.startsWith("{{")).map((p) => p.slice(2, -2));
 }
@@ -56,6 +72,4 @@ assert.deepEqual(EXPECTED.flatMap((c) => c.kind === "cloze" ? [blanks(c.text)] :
   ["3 Na+ out"],
   ["~7-8 nm thick"],
 ]);
-assert.match(page, /Source: “\{c\.source\}”/);
-
 console.log("homepage samples: 3 closed-list siblings plus 6 selected cards");
