@@ -273,6 +273,21 @@ assert.doesNotMatch(publicCopy, /Q\/A|Q&A|question-and-answer|question\/answer/i
     assert.ok(g.related.every((slug) => GUIDES.some((x) => x.slug === slug && x.slug !== g.slug)));
   }
 }
+// Homepage FAQ is two columns on wide viewports and one column with the other grids.
+// The summary still covers the row padding, so a click anywhere in the field toggles it.
+{
+  const page = readFileSync(new URL("../app/page.tsx", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+  const faq = page.match(/<section id="faq">([\s\S]*?)<\/section>/);
+  assert.ok(faq, "homepage FAQ section");
+  assert.match(faq[1], /className="faq-list"/);
+  assert.match(faq[1], /<details key=\{q\}><summary>\{q\}<\/summary><p>\{a\}<\/p><\/details>/);
+  assert.equal(faq[1].match(/<details /g)?.length, 1);
+  assert.match(css, /\.faq-list\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\);gap:10px;align-items:start\}/);
+  assert.match(css, /\.faq-list details\{margin:0;min-width:0\}/);
+  assert.match(css, /summary\{font-weight:600;cursor:pointer;box-sizing:content-box;margin:-14px -18px;padding:14px 18px\}/);
+  assert.match(css, /\.steps,\.cards,\.pricing,\.faq-list\{grid-template-columns:1fr\}/);
+}
 
 // pasted HTML is decoded and stripped before the character count. Comparisons stay literal.
 assert.equal(plainNotes("A&nbsp;<strong>B</strong>"), "A B");
