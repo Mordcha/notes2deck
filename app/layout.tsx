@@ -3,6 +3,7 @@ import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 import { SITE_URL, NAME, TAGLINE, DESCRIPTION } from "./site";
 import ScrollTop from "./scroll-top";
+import HashScroll from "./hash-scroll";
 import Logo from "@/components/Logo";
 
 export const metadata: Metadata = {
@@ -30,6 +31,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <div>© 2026 Notes2Deck · Not affiliated with Anki, AnkiWeb, or Notion.</div>
         </footer>
         <ScrollTop />
+        <HashScroll />
         <Analytics />
       </body>
     </html>

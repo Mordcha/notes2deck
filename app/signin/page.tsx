@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import Script from "next/script";
 import { signIn } from "@/auth";
+import { safeNext } from "@/lib/checkout-return";
 import { clientIp } from "@/lib/ip";
 import { signInWithinLimit } from "@/lib/signin-limit";
 import { verifyTurnstile } from "@/lib/turnstile";
@@ -10,10 +11,6 @@ import { socialMeta } from "../site";
 const SIGNIN_DESC = "Email yourself a one-time link to sign in to Notes2Deck. No password.";
 export const metadata = { title: "Sign in", description: SIGNIN_DESC, alternates: { canonical: "/signin" }, robots: { index: false }, ...socialMeta("/signin", "Sign in", SIGNIN_DESC) };
 
-function safeNext(n?: string) {
-  if (!n || !n.startsWith("/") || n.startsWith("//") || n.includes("\\")) return "";
-  return n;
-}
 function isNextRedirect(e: unknown) {
   return typeof e === "object" && e !== null && "digest" in e && String((e as { digest?: string }).digest).startsWith("NEXT_REDIRECT");
 }
