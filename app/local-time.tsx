@@ -1,5 +1,6 @@
 "use client";
 
+// `React` stays in scope so the unit suite can render this file with the classic JSX transform.
 import React, { useSyncExternalStore } from "react";
 import { formatLocalTime } from "@/lib/local-time";
 
