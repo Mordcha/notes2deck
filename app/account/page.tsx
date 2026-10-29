@@ -5,13 +5,11 @@ import { refundStaleJobs } from "@/lib/jobs";
 import { pasteCharsUsed, passDecksLeft, pastePeriod } from "@/lib/paste-caps";
 import { PASTE_CHARS_PER_MONTH } from "@/lib/plans";
 import { ContactLink, LegalLinks } from "../legal";
+import { LocalTime } from "../local-time";
 import { socialMeta } from "../site";
 
 const ACCOUNT_DESC = "See your Notes2Deck plan, pages left, and manage billing.";
 export const metadata = { title: "Account", description: ACCOUNT_DESC, alternates: { canonical: "/account" }, robots: { index: false }, ...socialMeta("/account", "Account", ACCOUNT_DESC) };
-function when(ms: number) {
-  return new Date(ms).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "UTC", timeZoneName: "short" });
-}
 export default async function Account({ searchParams }: { searchParams: Promise<{ checkout?: string; billing?: string; needs?: string; payments?: string }> }) {
   const s = await auth(); if (!s?.user?.email) redirect("/signin?next=/account");
   const sp = await searchParams;
@@ -25,8 +23,8 @@ export default async function Account({ searchParams }: { searchParams: Promise<
     {sp.payments === "soon" && <p className="notice">Checkout isn&apos;t available right now. The free demo still works. If this keeps happening, email <ContactLink />.</p>}
     <p>Signed in as <b>{s.user.email}</b></p>
     <p>Plan: <b>{tier === "docs" ? "Full docs" : tier === "paste" ? "Paste" : "Free demo"}</b>
-      {e.sub && <> · subscription {e.sub.status}, renews {when(e.sub.periodEnd)}</>}</p>
-    {e.dayPassUntil && e.dayPassUntil > Date.now() && <p>Day pass active until <b>{when(e.dayPassUntil)}</b>{!pastePeriod(e).monthly && <>, <b>{await passDecksLeft(s.user.email, e)}</b> decks left</>}.</p>}
+      {e.sub && <> · subscription {e.sub.status}, renews <LocalTime ms={e.sub.periodEnd} /></>}</p>
+    {e.dayPassUntil && e.dayPassUntil > Date.now() && <p>Day pass active until <b><LocalTime ms={e.dayPassUntil} /></b>{!pastePeriod(e).monthly && <>, <b>{await passDecksLeft(s.user.email, e)}</b> decks left</>}.</p>}
     {tier === "paste" && <p>Paste characters used this month: <b>{(await pasteCharsUsed(s.user.email, e)).toLocaleString()}</b> of {PASTE_CHARS_PER_MONTH.toLocaleString()}.</p>}
     {tier === "docs" && <p>Pages left this period (incl. packs): <b>{await pagesLeft(s.user.email, e)}</b></p>}
     <div className="row" style={{ justifyContent: "flex-start" }}>
