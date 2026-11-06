@@ -20,6 +20,12 @@ export async function startCheckout(plan: PlanKey, email: string) {
     ...(PLANS[plan].mode === "subscription" ? { subscription_data: { metadata: { plan, email } } } : {}),
     success_url: `${baseUrl()}/account?checkout=success`, cancel_url: `${baseUrl()}/#pricing`,
     allow_promotion_codes: true,
+    // Checkout collects the billing address Stripe Tax needs. A Customer is always
+    // passed and is created with an email only, so save that address and any name
+    // Checkout collects (subscription Checkout always collects one).
+    automatic_tax: { enabled: true },
+    billing_address_collection: "auto",
+    customer_update: { address: "auto", name: "auto" },
   }));
   return NextResponse.redirect(cs.url!, 303);
 }
