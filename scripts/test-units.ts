@@ -37,6 +37,95 @@ import { StoreAdapter } from "../lib/authAdapter";
 import { execFileSync } from "node:child_process";
 import { promptsV1Enabled } from "../lib/flags";
 import { baseUrl } from "../lib/stripe";
+import { scrubBreadcrumb, scrubSentryEvent } from "../lib/sentry-scrub";
+import { log } from "../lib/log";
+
+// Sentry scrubber: pasted notes, card text, prompts, and emails never survive.
+// Error type, stack frame, route, and status do.
+{
+  const NOTE = "The Krebs cycle starts with acetyl-CoA in the mitochondrial matrix.";
+  const EMAIL = "student@example.com";
+  const FAKE_DSN = "https://publickey@o123.ingest.us.sentry.io/456";
+  const event = {
+    message: "generate_failed",
+    transaction: `POST /api/generate?note=${NOTE}`,
+    platform: "node",
+    request: {
+      url: `https://notes2deck.com/api/generate?note=${NOTE}`,
+      method: "POST",
+      data: { text: NOTE, card_type: "cloze", prompt: `Write cards about ${NOTE}` },
+      headers: { cookie: "session=abc", authorization: "Bearer secret", "x-user": EMAIL },
+      cookies: { session: "abc" },
+      query_string: `note=${NOTE}`,
+      env: { SENTRY_DSN: FAKE_DSN },
+    },
+    user: { email: EMAIL, ip_address: "203.0.113.4", username: "student" },
+    extra: {
+      text: NOTE,
+      notes: NOTE,
+      prompt: `Write cards about ${NOTE}`,
+      cards: [{ front: NOTE, back: "matrix" }],
+      email: EMAIL,
+      chars: 88,
+      err: "RuntimeError",
+      status: 500,
+      detail: FAKE_DSN,
+    },
+    tags: { route: "/api/generate", log_event: "generate_failed" },
+    exception: { values: [{
+      type: "RuntimeError",
+      value: `failed while reading ${NOTE} for ${EMAIL}`,
+      stacktrace: { frames: [{
+        filename: "api/generate.py",
+        function: "do_POST",
+        lineno: 67,
+        in_app: true,
+        vars: { text: NOTE, body: { text: NOTE } },
+        context_line: NOTE,
+      }] },
+    }] },
+    breadcrumbs: [
+      { category: "console", message: NOTE, data: { text: NOTE } },
+      { category: "httplib", message: NOTE, data: { url: "https://api.x.ai/v1/chat/completions", status_code: 500, body: NOTE, method: "POST" } },
+    ],
+  };
+  const out = scrubSentryEvent(event);
+  assert.ok(out);
+  const blob = JSON.stringify(out);
+  assert.equal(blob.includes(NOTE), false);
+  assert.equal(blob.includes(EMAIL), false);
+  assert.equal(blob.includes("publickey"), false);
+  assert.equal(blob.includes("Bearer"), false);
+  assert.equal(blob.includes("session=abc"), false);
+  assert.equal(blob.includes("203.0.113.4"), false);
+  assert.equal(out.message, "generate_failed");
+  assert.equal(out.transaction, "POST /api/generate");
+  assert.equal(out.request.method, "POST");
+  assert.equal(out.request.url, "/api/generate");
+  assert.equal(out.request.data, "[scrubbed]");
+  assert.equal("user" in out, false);
+  assert.equal(out.extra.chars, 88);
+  assert.equal(out.extra.status, 500);
+  assert.equal(out.extra.err, "RuntimeError");
+  assert.equal(out.extra.text, "[scrubbed]");
+  assert.equal(out.tags.route, "/api/generate");
+  const ex = out.exception.values[0];
+  assert.equal(ex.type, "RuntimeError");
+  assert.equal(ex.value, "[scrubbed]");
+  const frame = ex.stacktrace.frames[0];
+  assert.equal(frame.filename, "api/generate.py");
+  assert.equal(frame.function, "do_POST");
+  assert.equal(frame.lineno, 67);
+  assert.equal(frame.vars, "[scrubbed]");
+  assert.equal(frame.context_line, "[scrubbed]");
+  assert.equal(out.breadcrumbs.length, 1);
+  assert.equal(out.breadcrumbs[0].category, "httplib");
+  assert.equal(out.breadcrumbs[0].data.status_code, 500);
+  assert.equal(out.breadcrumbs[0].data.url, "/v1/chat/completions");
+  assert.equal(out.breadcrumbs[0].message, "[scrubbed]");
+  assert.equal(scrubBreadcrumb({ category: "console", message: NOTE }), null);
+  log.error("unit_noop", new Error("unit_noop"));
+}
 
 // chunking: no chunk over max, nothing lost, lines never split
 const doc = Array.from({ length: 400 }, (_, i) => `- fact number ${i} is about topic ${i % 7}.` + (i % 10 === 9 ? "\n" : "")).join("\n");
@@ -1250,6 +1339,7 @@ print("extract ok")
 `], { encoding: "utf8" });
   assert.match(out, /extract ok/);
 }
+execFileSync("python3", ["scripts/test_sentry_scrub.py"], { stdio: "inherit" });
 execFileSync("python3", ["scripts/test_prompts_v1.py"], { stdio: "inherit" });
 console.log("unit tests passed");
 }

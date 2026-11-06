@@ -32,6 +32,9 @@ const securityHeaders = [
 const nextConfig = {
   // Browser source maps would ship server code to anyone who loads the site.
   productionBrowserSourceMaps: false,
+  // Sentry is initialized in instrumentation.ts. Do not wrap this config with
+  // withSentryConfig: that plugin uploads source maps and fails closed without
+  // SENTRY_AUTH_TOKEN, which this project does not have.
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

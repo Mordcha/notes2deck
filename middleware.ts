@@ -8,6 +8,8 @@ import { NextResponse, type NextRequest } from "next/server";
 // To bring the site back: set MAINTENANCE=0 in Vercel production env and redeploy, or revert this commit.
 
 const PASS = new Set(["/api/stripe/webhook", "/api/stripe/webhook/", "/favicon.ico"]);
+// Sentry smoke routes. Reachable during maintenance only when the test flag is on and this is not production.
+const SENTRY_TEST = new Set(["/api/sentry-test", "/api/sentry-test/", "/api/sentry_test", "/api/sentry_test/"]);
 
 const HTML = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -30,6 +32,7 @@ h1{font-size:24px;line-height:1.25;margin:0 0 12px}p{margin:0;color:#334155}a{co
 export function middleware(req: NextRequest) {
   if (process.env.MAINTENANCE === "0") return NextResponse.next();
   if (PASS.has(req.nextUrl.pathname)) return NextResponse.next();
+  if (process.env.SENTRY_TEST_ERROR === "1" && process.env.VERCEL_ENV !== "production" && SENTRY_TEST.has(req.nextUrl.pathname)) return NextResponse.next();
   return new NextResponse(req.method === "HEAD" ? null : HTML, {
     status: 503,
     headers: {
