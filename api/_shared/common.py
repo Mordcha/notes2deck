@@ -1,16 +1,70 @@
 """Shared helpers for the Python functions: ticket verification, single-use enforcement, JSON responses.
 Single-use tickets are recorded in Upstash Redis via its REST API (same env vars as the Next.js side);
 without Upstash env vars (local dev) they are recorded in process memory."""
-import base64, hashlib, hmac, json, os, sys, time, urllib.parse, urllib.request
+import base64, hashlib, hmac, json, os, re, sys, time, urllib.parse, urllib.request
 
 SECRET = os.environ.get("ENGINE_TICKET_SECRET") or ("" if os.environ.get("VERCEL") else "dev-only-ticket-secret")
 _URL = os.environ.get("UPSTASH_REDIS_REST_URL") or os.environ.get("KV_REST_API_URL")
 _TOKEN = os.environ.get("UPSTASH_REDIS_REST_TOKEN") or os.environ.get("KV_REST_API_TOKEN")
 _used_mem = {}
 
+def _dsn():
+    return (os.environ.get("SENTRY_DSN") or "").strip()
+
+def _init_sentry():
+    """No-op when SENTRY_DSN is unset. Never log the DSN or an init error (it can echo the DSN)."""
+    if not _dsn():
+        return
+    try:
+        import sentry_sdk
+        from _shared.sentry_scrub import before_breadcrumb, before_send
+        sentry_sdk.init(
+            dsn=_dsn(),
+            send_default_pii=False,
+            traces_sample_rate=0,
+            profiles_sample_rate=0,
+            include_local_variables=False,
+            include_source_context=False,
+            max_request_body_size="never",
+            max_breadcrumbs=20,
+            attach_stacktrace=True,
+            auto_session_tracking=False,
+            enable_logs=False,
+            enable_metrics=False,
+            environment=os.environ.get("VERCEL_ENV") or "development",
+            release=os.environ.get("VERCEL_GIT_COMMIT_SHA") or None,
+            before_send=before_send,
+            before_breadcrumb=before_breadcrumb,
+        )
+    except Exception:
+        return
+
+_init_sentry()
+
+def _capture(event, kw):
+    if not _dsn():
+        return
+    try:
+        import sentry_sdk
+        info = sys.exc_info()
+        ident = event if isinstance(event, str) and re.fullmatch(r"[A-Za-z0-9_.:-]{1,80}", event) else "error"
+        with sentry_sdk.new_scope() as scope:
+            scope.set_tag("log_event", ident)
+            for k, v in kw.items():
+                if k != "level":
+                    scope.set_extra(k, v)
+            if info[0] is not None:
+                sentry_sdk.capture_exception(info[1])
+            else:
+                sentry_sdk.capture_message(ident, level="error")
+        sentry_sdk.flush(timeout=2)
+    except Exception:
+        return
+
 def log(event, **kw):
-    # TODO(Sentry): forward level=error events to Sentry (sentry-sdk) once a DSN is approved.
     print(json.dumps({"event": event, "ts": int(time.time()), **kw}), file=sys.stderr if kw.get("level") in ("error", "warning") else sys.stdout, flush=True)
+    if kw.get("level") == "error":
+        _capture(event, kw)
 
 def mark_used(jti, ttl):
     """Atomically record a ticket id. Returns True the first time, False on replay."""
