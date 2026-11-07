@@ -36,6 +36,7 @@ export default function Privacy() {
       <li><b>Resend</b> sends sign-in emails.</li>
       <li><b>Upstash</b> stores account records, rate limits, and similar operational data.</li>
       <li><b>Vercel</b> hosts the site.</li>
+      <li>Sentry receives server error reports so we can fix bugs. A report includes the error type, where in our code it happened (file, function, and line), and the page or API path that failed. Our configuration is set not to send your notes, uploaded file contents, generated cards, prompts, email address, or IP address. We do not record session replays or performance traces, and Sentry does not run in your browser. Sentry processes these reports as our service provider. Retention depends on our Sentry plan (published defaults: 30 days on Developer, 90 days on Team and Business). The data region (US or EU) is set in our Sentry project and is not visible in our source code. See Sentry's privacy policy (<a href="https://sentry.io/privacy/">https://sentry.io/privacy/</a>).</li>
       {R2_UPLOADS && <li><b>Cloudflare R2</b> holds an uploaded PDF for the moment it takes to read it. The file is deleted as soon as its text is extracted, and any file left behind by a failed upload is removed automatically within a day.</li>}
     </ul>
     <p>If a bot check is turned on, Cloudflare Turnstile receives the check result, not your notes.</p>
