@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 export const ENTITY = "Notes2Deck";
 export const CONTACT = "support@notes2deck.com";
-export const UPDATED = "October 2026";
+export const UPDATED = "November 2026";
 
 export function ContactLink({ children }: { children?: ReactNode }) {
   return <a href={`mailto:${CONTACT}`}>{children ?? CONTACT}</a>;
