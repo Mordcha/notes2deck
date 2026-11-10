@@ -3,11 +3,20 @@ import { useEffect, useRef, useState } from "react";
 import { plainNotes, plainFocus } from "@/lib/text";
 import { pagesFor, planLine, TIERS, LEGACY_UPLOAD_BYTES, UPLOAD_LIMIT_BYTES, UPLOAD_LIMIT_MB, dollarsOf, DAY_PASS_DECKS } from "@/lib/plans";
 import { PASS_REFUNDED_CODE, PASS_REFUNDED_MESSAGE, passRefundedSignInPath } from "@/lib/pass-refunded";
+import { createTurnstileTokens, freshTurnstileToken } from "@/lib/turnstile-token";
 
 type Card = { type: "cloze" | "qa"; text?: string; front?: string; back?: string; source: string };
 type Result = { cards: Card[]; finalCards: number; notes?: number; coverage: number | null; url: string; filename: string; duplicates?: number };
 type Tier = "free" | "paste" | "docs";
-declare global { interface Window { turnstile?: { render: (el: HTMLElement, o: object) => string; reset: (id?: string) => void } } }
+declare global {
+  interface Window {
+    turnstile?: {
+      render: (el: HTMLElement, o: object) => string;
+      reset: (id?: string) => void;
+      remove?: (id: string) => void;
+    };
+  }
+}
 
 const EXAMPLE = `Cell membrane notes
 - fluid mosaic model proposed by Singer and Nicolson in 1972
@@ -70,25 +79,78 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
   const [docName, setDocName] = useState("");
   const [left, setLeft] = useState(pagesRemaining);
   const notePages = (n: unknown) => { if (typeof n === "number" && Number.isInteger(n) && n >= 0) setLeft(n); };
-  const tsBox = useRef<HTMLDivElement>(null); const tsId = useRef<string>(""); const tsToken = useRef<string>("");
+  const tsBox = useRef<HTMLDivElement>(null); const tsId = useRef<string>(""); const tokens = useRef(createTurnstileTokens());
 
   useEffect(() => {
     if (!SITE_KEY || tier !== "free") return;
-    const s = document.createElement("script");
-    s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"; s.async = true;
-    s.onload = () => { if (tsBox.current && window.turnstile) tsId.current = window.turnstile.render(tsBox.current, { sitekey: SITE_KEY, callback: (t: string) => { tsToken.current = t; } }); };
-    document.head.appendChild(s);
+    let cancelled = false;
+    let widgetId = "";
+    const opts = {
+      sitekey: SITE_KEY,
+      callback: (token: string) => { tokens.current.set(token); },
+      "expired-callback": () => { tokens.current.clear(); },
+      "error-callback": () => { tokens.current.fail(); },
+    };
+    const render = () => {
+      const box = tsBox.current;
+      const api = window.turnstile;
+      if (cancelled || widgetId || !box?.isConnected || !api) return;
+      try {
+        widgetId = api.render(box, opts);
+      } catch {
+        // A second render on the same node (strict mode, or the script's own pass) throws and leaves "Verification failed" with no checkbox.
+        box.replaceChildren();
+        try { widgetId = api.render(box, opts); } catch { tokens.current.fail(); return; }
+      }
+      tsId.current = widgetId;
+    };
+    // The Turnstile ready helper throws when api.js is loaded with async or defer. Render from the script's load event instead.
+    const src = "https://challenges.cloudflare.com/turnstile/v0/api.js";
+    let script = document.querySelector<HTMLScriptElement>(`script[src^="${src}"]`);
+    if (window.turnstile) render();
+    else {
+      if (!script) {
+        script = document.createElement("script");
+        script.src = `${src}?render=explicit`;
+        script.async = true;
+        // Listen before append. A cached script can fire load during appendChild.
+        script.addEventListener("load", render);
+        document.head.appendChild(script);
+      } else script.addEventListener("load", render);
+    }
+    return () => {
+      cancelled = true;
+      script?.removeEventListener("load", render);
+      if (widgetId) window.turnstile?.remove?.(widgetId);
+      if (tsId.current === widgetId) tsId.current = "";
+      tokens.current.clear();
+      tokens.current.arm();
+    };
   }, [tier]);
 
+  function resetTurnstile() {
+    if (window.turnstile && tsId.current) window.turnstile.reset(tsId.current);
+  }
+
   async function go() {
-    setBusy(true); setErr(""); setRes(null); setProgress(null); setStatus("Checking your plan…");
+    setBusy(true); setErr(""); setRes(null); setProgress(null);
+    setStatus(SITE_KEY && tier === "free" ? "Checking you're a person…" : "Checking your plan…");
     try {
       const notes = plainNotes(text).trim();
       const body = { text: notes, card_type: type, focus: plainFocus(focus) };
       type T = { mode: "deck"; ticket: string; job?: string } | { mode: "chunked"; job: string; chunks: { text: string; ticket: string }[]; assembleTicket: string };
-      const t = await post<T & { pagesLeft?: number }>("/api/ticket", { kind: "gen", ...body, turnstile: tsToken.current }, 1);
+      // The widget callback is async. Posting before it fires sends "" and the server asks for a bot check; the next click then works.
+      let turnstile = "";
+      if (SITE_KEY && tier === "free") turnstile = await freshTurnstileToken(tokens.current, resetTurnstile);
+      setStatus("Checking your plan…");
+      let t: T & { pagesLeft?: number };
+      try {
+        t = await post<T & { pagesLeft?: number }>("/api/ticket", { kind: "gen", ...body, turnstile }, 1);
+      } finally {
+        // Siteverify burns the token whether the ticket is issued or refused. Reset so the next click gets a new one.
+        if (turnstile) resetTurnstile();
+      }
       notePages(t.pagesLeft);
-      if (SITE_KEY && window.turnstile) { window.turnstile.reset(tsId.current); tsToken.current = ""; }
       if (t.mode === "deck") {
         setStatus("Writing your cards… (usually under a minute)");
         const j = await generate<{ cards: Card[]; summary: { final_cards: number; note_count?: number; coverage_pct: number }; apkg_base64: string; filename: string; pagesLeft?: number }>({ ...body, doc_name: docName, mode: "deck", ticket: t.ticket });
