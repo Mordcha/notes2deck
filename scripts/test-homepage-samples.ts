@@ -1,9 +1,8 @@
 // Run: npx tsx scripts/test-homepage-samples.ts
-// Locks the homepage sample row: one closed-list Cloze (O2 blanked, CO2 and N2 visible)
-// from "selectively permeable: small nonpolar molecules (O2, CO2, N2) cross easily",
-// plus the existing Basic "Who proposed the fluid mosaic model in 1972?".
-// Sibling Clozes and the Singer-and-Nicolson Cloze stay off this grid.
-// scripts/test_prompts_v1.py accepts that Cloze shape through validate_card (no paid generate).
+// Locks the homepage sample cards: the O2 list Cloze (CO2 and N2 visible), the selected
+// Peter Agre, Na+/K+, and membrane-thickness Clozes, and the two selected Basics.
+// The CO2 and N2 sibling Clozes and the Singer-and-Nicolson Cloze stay off this grid.
+// scripts/test_prompts_v1.py accepts the O2 Cloze shape through validate_card (no paid generate).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -27,7 +26,11 @@ const body = block[1];
 
 const EXPECTED = [
   { kind: "cloze" as const, text: "Small nonpolar molecules ({{O2}}, CO2, N2) cross the cell membrane easily.", source: "selectively permeable: small nonpolar molecules (O2, CO2, N2) cross easily" },
+  { kind: "cloze" as const, text: "Aquaporins are water channels that were discovered by {{Peter Agre}}.", source: "discovered by Peter Agre" },
+  { kind: "cloze" as const, text: "The Na+/K+ pump moves {{3 Na+ out}} and 2 K+ in per ATP.", source: "Na+/K+ pump moves 3 Na+ out and 2 K+ in per ATP" },
+  { kind: "cloze" as const, text: "The cell membrane is a phospholipid bilayer that is {{~7-8 nm thick}}.", source: "~7-8 nm thick" },
   { kind: "basic" as const, front: "Who proposed the fluid mosaic model in 1972?", back: "Singer and Nicolson", source: "Singer and Nicolson in 1972" },
+  { kind: "basic" as const, front: "What term equals water channels in cell membranes?", back: "aquaporins", source: "aquaporins = water channels" },
 ];
 
 function line(card: (typeof EXPECTED)[number]) {
@@ -46,9 +49,6 @@ for (const gone of [
   "{{CO2}}",
   "{{N2}}",
   "{{Singer and Nicolson}}",
-  "discovered by Peter Agre",
-  "~7-8 nm thick",
-  "aquaporins = water channels",
 ]) {
   assert.equal(body.includes(gone), false, gone);
 }
@@ -67,6 +67,9 @@ function blanks(t: string) {
 }
 assert.deepEqual(EXPECTED.flatMap((c) => c.kind === "cloze" ? [blanks(c.text)] : []), [
   ["O2"],
+  ["Peter Agre"],
+  ["3 Na+ out"],
+  ["~7-8 nm thick"],
 ]);
-assert.equal(EXPECTED.length, 2);
-console.log("homepage samples: one O2 list Cloze and one Basic");
+assert.equal(EXPECTED.length, 6);
+console.log("homepage samples: O2 list Cloze, three selected Clozes, two Basics");
