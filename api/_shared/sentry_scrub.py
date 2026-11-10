@@ -1,7 +1,11 @@
 """Privacy scrubber for Sentry events. Notes, documents, card text, prompts, and
 emails must never leave the process. Keep error type, stack frames, route, and status.
+Protocol fields (event id, timestamps, sdk, runtime/os, trace ids, exception type,
+mechanism, frame location) stay intact so ingest will accept the event. The exception
+message is replaced with the error type, or "Error", and never keeps note text.
 The TypeScript copy lives in lib/sentry-scrub.ts. Keep the two in sync."""
 import copy, re
+from datetime import datetime, timezone
 
 _IDENT = re.compile(r"^[A-Za-z0-9_.:-]{1,80}$")
 _URL = re.compile(r"^[a-z][a-z0-9+.-]*://", re.I)
@@ -61,6 +65,42 @@ def _keep_file(value):
     return value
 
 
+def _as_timestamp(value):
+    """Keep a numeric or ISO timestamp. datetime is the shape older hooks still pass."""
+    if isinstance(value, datetime):
+        if value.tzinfo is None:
+            value = value.replace(tzinfo=timezone.utc)
+        return value.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+    return value
+
+
+def _protocol_clock(key, parent):
+    """Event, breadcrumb, and span clocks are protocol. extra.timestamp is user content."""
+    if key is None and parent is None:
+        return True
+    if key == "breadcrumbs" and parent is None:
+        return True
+    if key == "values" and parent == "breadcrumbs":
+        return True
+    if key in ("spans", "span") and parent is None:
+        return True
+    return False
+
+
+def _safe_exception_value(entry):
+    kind = entry.get("type") if isinstance(entry, dict) else None
+    if isinstance(kind, str) and _IDENT.match(kind) and "@" not in kind:
+        return kind
+    return "Error"
+
+
+_TRACE_ID = re.compile(r"^[a-fA-F0-9]{32}$")
+_SPAN_ID = re.compile(r"^[a-fA-F0-9]{16}$")
+_TOP = ("event_id", "platform", "level", "release", "environment", "server_name")
+_SDK = ("name", "version", "integrations", "packages")
+_FRAME = ("filename", "function", "lineno")
+
+
 def _scrub_string(key, value, parent):
     lk = (key or "").lower()
     if lk in ("url", "path", "route", "routepath"):
@@ -88,10 +128,14 @@ def _walk(value, key, parent):
     if isinstance(value, list):
         return [_walk(item, key, parent) for item in value]
     if isinstance(value, dict):
+        keep_times = _protocol_clock(key, parent)
         out = {}
         for k, v in value.items():
             lk = str(k).lower()
             if lk == "user":
+                continue
+            if keep_times and lk in ("timestamp", "start_timestamp"):
+                out[k] = _as_timestamp(v)
                 continue
             if lk in _DROP or (key == "request" and lk in ("data", "env")):
                 out[k] = "[scrubbed]"
@@ -99,6 +143,89 @@ def _walk(value, key, parent):
             out[k] = _walk(v, k, key)
         return out
     return "[scrubbed]"
+
+
+def _copy_keys(src, dst, keys):
+    for k in keys:
+        if k in src:
+            dst[k] = copy.deepcopy(src[k])
+
+
+def _restore_frames(original, scrubbed):
+    if not isinstance(original, dict) or not isinstance(scrubbed, dict):
+        return
+    o_frames, s_frames = original.get("frames"), scrubbed.get("frames")
+    if not isinstance(o_frames, list) or not isinstance(s_frames, list):
+        return
+    for o, s in zip(o_frames, s_frames):
+        if isinstance(o, dict) and isinstance(s, dict):
+            _copy_keys(o, s, _FRAME)
+
+
+def _restore_exception(original, scrubbed):
+    if not isinstance(original, dict) or not isinstance(scrubbed, dict):
+        return
+    o_vals, s_vals = original.get("values"), scrubbed.get("values")
+    if not isinstance(o_vals, list) or not isinstance(s_vals, list):
+        return
+    for o, s in zip(o_vals, s_vals):
+        if not isinstance(o, dict) or not isinstance(s, dict):
+            continue
+        if "type" in o:
+            s["type"] = copy.deepcopy(o["type"])
+        if "mechanism" in o:
+            s["mechanism"] = copy.deepcopy(o["mechanism"])
+        s["value"] = _safe_exception_value(o)
+        _restore_frames(o.get("stacktrace"), s.get("stacktrace"))
+
+
+def _restore_trace(original, scrubbed):
+    if not isinstance(original, dict) or not isinstance(scrubbed, dict):
+        return
+    for k, pat in (("trace_id", _TRACE_ID), ("span_id", _SPAN_ID), ("parent_span_id", _SPAN_ID)):
+        if k not in original:
+            continue
+        v = original[k]
+        if v is None or (isinstance(v, str) and pat.match(v)):
+            scrubbed[k] = v
+    for k in ("op", "status", "origin"):
+        v = original.get(k)
+        if isinstance(v, str) and _IDENT.match(v) and "@" not in v:
+            scrubbed[k] = v
+
+
+def _restore_protocol(original, scrubbed):
+    if not isinstance(original, dict) or not isinstance(scrubbed, dict):
+        return
+    _copy_keys(original, scrubbed, _TOP)
+    for k in ("timestamp", "start_timestamp"):
+        if k in original:
+            scrubbed[k] = _as_timestamp(original[k])
+    sdk = original.get("sdk")
+    if isinstance(sdk, dict):
+        if not isinstance(scrubbed.get("sdk"), dict):
+            scrubbed["sdk"] = {}
+        _copy_keys(sdk, scrubbed["sdk"], _SDK)
+    contexts = original.get("contexts")
+    if isinstance(contexts, dict):
+        if not isinstance(scrubbed.get("contexts"), dict):
+            scrubbed["contexts"] = {}
+        for k in ("runtime", "os"):
+            if k in contexts:
+                scrubbed["contexts"][k] = copy.deepcopy(contexts[k])
+        if isinstance(contexts.get("trace"), dict):
+            if not isinstance(scrubbed["contexts"].get("trace"), dict):
+                scrubbed["contexts"]["trace"] = {}
+            _restore_trace(contexts["trace"], scrubbed["contexts"]["trace"])
+    _restore_exception(original.get("exception"), scrubbed.get("exception"))
+    threads = original.get("threads")
+    scrubbed_threads = scrubbed.get("threads")
+    if isinstance(threads, dict) and isinstance(scrubbed_threads, dict):
+        o_vals, s_vals = threads.get("values"), scrubbed_threads.get("values")
+        if isinstance(o_vals, list) and isinstance(s_vals, list):
+            for o, s in zip(o_vals, s_vals):
+                if isinstance(o, dict) and isinstance(s, dict):
+                    _restore_frames(o.get("stacktrace"), s.get("stacktrace"))
 
 
 def _drop_console(crumbs):
@@ -112,11 +239,14 @@ def _drop_console(crumbs):
 def scrub_event(event):
     """Return a scrubbed copy, or None if the event cannot be scrubbed (caller must drop it)."""
     try:
-        scrubbed = _walk(copy.deepcopy(event), None, None)
+        original = copy.deepcopy(event)
+        scrubbed = _walk(original, None, None)
     except Exception:
         return None
-    if isinstance(scrubbed, dict) and "breadcrumbs" in scrubbed:
-        scrubbed["breadcrumbs"] = _drop_console(scrubbed["breadcrumbs"])
+    if isinstance(scrubbed, dict):
+        _restore_protocol(original, scrubbed)
+        if "breadcrumbs" in scrubbed:
+            scrubbed["breadcrumbs"] = _drop_console(scrubbed["breadcrumbs"])
     return scrubbed
 
 

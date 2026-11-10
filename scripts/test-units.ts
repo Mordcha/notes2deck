@@ -48,8 +48,31 @@ import { log } from "../lib/log";
   const FAKE_DSN = "https://publickey@o123.ingest.us.sentry.io/456";
   const event = {
     message: "generate_failed",
+    event_id: "0123456789abcdef0123456789abcdef",
+    timestamp: "2026-11-09T15:04:05.123456Z",
+    start_timestamp: 1731161045.5,
+    level: "error",
+    release: "notes2deck@0123456789abcdef",
+    environment: "preview",
+    server_name: "web-1",
     transaction: `POST /api/generate?note=${NOTE}`,
     platform: "node",
+    sdk: {
+      name: "sentry.javascript.nextjs",
+      version: "11.11.0",
+      integrations: ["InboundFilters", "Http"],
+      packages: [{ name: "npm:@sentry/nextjs", version: "11.11.0" }],
+    },
+    contexts: {
+      runtime: { name: "node", version: "22.11.0", build: "node 22.11.0" },
+      os: { name: "Linux", version: "6.12.0" },
+      trace: {
+        trace_id: "bdc201e5aad749a2925751cb7a652579",
+        span_id: "a4f22c852636e4da",
+        parent_span_id: null,
+        description: NOTE,
+      },
+    },
     request: {
       url: `https://notes2deck.com/api/generate?note=${NOTE}`,
       method: "POST",
@@ -70,11 +93,13 @@ import { log } from "../lib/log";
       err: "RuntimeError",
       status: 500,
       detail: FAKE_DSN,
+      timestamp: NOTE,
     },
     tags: { route: "/api/generate", log_event: "generate_failed" },
     exception: { values: [{
       type: "RuntimeError",
       value: `failed while reading ${NOTE} for ${EMAIL}`,
+      mechanism: { type: "generic", handled: true },
       stacktrace: { frames: [{
         filename: "api/generate.py",
         function: "do_POST",
@@ -82,11 +107,15 @@ import { log } from "../lib/log";
         in_app: true,
         vars: { text: NOTE, body: { text: NOTE } },
         context_line: NOTE,
+      }, {
+        filename: "app/try/TryForm.tsx",
+        function: "<anonymous>",
+        lineno: 91,
       }] },
     }] },
     breadcrumbs: [
       { category: "console", message: NOTE, data: { text: NOTE } },
-      { category: "httplib", message: NOTE, data: { url: "https://api.x.ai/v1/chat/completions", status_code: 500, body: NOTE, method: "POST" } },
+      { category: "httplib", timestamp: "2026-11-09T15:04:06.000000Z", message: NOTE, data: { url: "https://api.x.ai/v1/chat/completions", status_code: 500, body: NOTE, method: "POST" } },
     ],
   };
   const out = scrubSentryEvent(event);
@@ -109,20 +138,59 @@ import { log } from "../lib/log";
   assert.equal(out.extra.err, "RuntimeError");
   assert.equal(out.extra.text, "[scrubbed]");
   assert.equal(out.tags.route, "/api/generate");
+  assert.equal(out.event_id, "0123456789abcdef0123456789abcdef");
+  assert.match(out.event_id, /^[0-9a-f]{32}$/);
+  assert.equal(out.timestamp, "2026-11-09T15:04:05.123456Z");
+  assert.equal(out.start_timestamp, 1731161045.5);
+  assert.equal(out.sdk.version, "11.11.0");
+  assert.equal(out.sdk.name, "sentry.javascript.nextjs");
+  assert.deepEqual(out.sdk.integrations, ["InboundFilters", "Http"]);
+  assert.equal(out.sdk.packages[0].version, "11.11.0");
+  assert.equal(out.release, "notes2deck@0123456789abcdef");
+  assert.equal(out.environment, "preview");
+  assert.equal(out.server_name, "web-1");
+  assert.equal(out.level, "error");
+  assert.equal(out.platform, "node");
+  assert.equal(out.contexts.runtime.version, "22.11.0");
+  assert.equal(out.contexts.os.version, "6.12.0");
+  assert.equal(out.contexts.trace.trace_id, "bdc201e5aad749a2925751cb7a652579");
+  assert.equal(out.contexts.trace.span_id, "a4f22c852636e4da");
+  assert.equal(out.contexts.trace.parent_span_id, null);
+  assert.equal(out.contexts.trace.description, "[scrubbed]");
+  assert.equal(out.extra.timestamp, "[scrubbed]");
   const ex = out.exception.values[0];
   assert.equal(ex.type, "RuntimeError");
-  assert.equal(ex.value, "[scrubbed]");
+  assert.equal(ex.value, "RuntimeError");
+  assert.equal(ex.value.includes(NOTE), false);
+  assert.deepEqual(ex.mechanism, { type: "generic", handled: true });
   const frame = ex.stacktrace.frames[0];
   assert.equal(frame.filename, "api/generate.py");
   assert.equal(frame.function, "do_POST");
   assert.equal(frame.lineno, 67);
   assert.equal(frame.vars, "[scrubbed]");
   assert.equal(frame.context_line, "[scrubbed]");
+  assert.equal(ex.stacktrace.frames[1].function, "<anonymous>");
+  assert.equal(ex.stacktrace.frames[1].filename, "app/try/TryForm.tsx");
+  assert.equal(ex.stacktrace.frames[1].lineno, 91);
   assert.equal(out.breadcrumbs.length, 1);
   assert.equal(out.breadcrumbs[0].category, "httplib");
   assert.equal(out.breadcrumbs[0].data.status_code, 500);
   assert.equal(out.breadcrumbs[0].data.url, "/v1/chat/completions");
   assert.equal(out.breadcrumbs[0].message, "[scrubbed]");
+  assert.equal(out.breadcrumbs[0].timestamp, "2026-11-09T15:04:06.000000Z");
+  const numeric = scrubSentryEvent({
+    event_id: "abcdefabcdefabcdefabcdefabcdefab",
+    timestamp: 1731161045.5,
+    sdk: { name: "sentry.javascript.nextjs", version: "11.11.0" },
+    exception: { values: [{ type: "not a type", value: NOTE }] },
+    extra: { text: NOTE },
+  });
+  assert.ok(numeric);
+  assert.match(numeric.event_id, /^[0-9a-f]{32}$/);
+  assert.equal(numeric.timestamp, 1731161045.5);
+  assert.equal(numeric.sdk.version, "11.11.0");
+  assert.equal(numeric.exception.values[0].value, "Error");
+  assert.equal(JSON.stringify(numeric).includes(NOTE), false);
   assert.equal(scrubBreadcrumb({ category: "console", message: NOTE }), null);
   log.error("unit_noop", new Error("unit_noop"));
 }
