@@ -15,6 +15,7 @@ import { plainNotes, plainFocus } from "../lib/text";
 import { allow, refundCharge, holdAttempt, signRelease, releaseFreeAttempt, signTicket, underLimit, reserveSpend, FREE_DAILY_CAP_USD, DAILY_CAP_USD } from "../lib/limits";
 import { missingStripeCustomer, dropStaleBilling } from "../lib/stripe-customer";
 import { turnstileEnabled } from "../lib/turnstile";
+import { createTurnstileTokens, freshTurnstileToken } from "../lib/turnstile-token";
 import { claimGrant, claimRevoke } from "../lib/grants";
 import { applyDayPassRevoke, dayPassRevokeAction, isFullRefund } from "../lib/day-pass-revoke";
 import { epochOf, getSessionEpoch, jwtEpochStale, bumpSessionEpoch, bumpSessionEpochOnce, stampSessionEpoch, rejectStaleSession } from "../lib/session-epoch";
@@ -322,6 +323,44 @@ assert.equal(missingStripeCustomer(null), false);
     process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = "site";
     assert.equal(turnstileEnabled(), true);
   } finally { restore(); }
+}
+
+// /try must not post a Turnstile token before the widget callback, and must not reuse one.
+async function turnstileTokenTests() {
+  const early = createTurnstileTokens();
+  let resets = 0;
+  const firstClick = freshTurnstileToken(early, () => { resets += 1; }, 1000);
+  early.set("token-early");
+  assert.equal(await firstClick, "token-early");
+  assert.equal(resets, 0, "a token that arrives after the click is used without a reset");
+  early.set("token-early");
+  await assert.rejects(freshTurnstileToken(early, () => { resets += 1; }, 20), /bot check/);
+
+  const expired = createTurnstileTokens();
+  expired.set("token-old");
+  expired.clear();
+  const refreshed = freshTurnstileToken(expired, () => { throw new Error("refresh should supply the next token"); }, 1000);
+  expired.set("token-new");
+  assert.equal(await refreshed, "token-new");
+
+  const stuck = createTurnstileTokens();
+  stuck.fail();
+  let recovered = 0;
+  const click = freshTurnstileToken(stuck, () => {
+    recovered += 1;
+    queueMicrotask(() => stuck.set("token-fresh"));
+  }, 1000);
+  assert.equal(await click, "token-fresh");
+  assert.equal(recovered, 1);
+
+  const dead = createTurnstileTokens();
+  await assert.rejects(freshTurnstileToken(dead, () => {}, 15), /bot check/);
+
+  const trySrc = readFileSync("app/try/TryForm.tsx", "utf8");
+  assert.match(trySrc, /freshTurnstileToken/);
+  assert.match(trySrc, /expired-callback/);
+  assert.match(trySrc, /error-callback/);
+  assert.equal(trySrc.includes("turnstile: tsToken.current"), false);
 }
 
 if (!process.env.XAI_FREE_DAILY_SPEND_CAP_USD) assert.equal(FREE_DAILY_CAP_USD, 1);
@@ -645,6 +684,7 @@ assert.deepEqual(passRefundedPayload({ error: PASS_REFUNDED_CODE }), { error: PA
 }
 
 async function main() {
+await turnstileTokenTests();
 // Sign-in: a peek does not charge the window. The third email is still allowed; the fourth is not.
 const sid = `signin-unit-${Date.now()}`;
 assert.equal(await underLimit(sid, 2, 3600), true);
