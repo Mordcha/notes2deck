@@ -11,7 +11,6 @@ type Tier = "free" | "paste" | "docs";
 declare global {
   interface Window {
     turnstile?: {
-      ready?: (fn: () => void) => void;
       render: (el: HTMLElement, o: object) => string;
       reset: (id?: string) => void;
       remove?: (id: string) => void;
@@ -105,28 +104,23 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
       }
       tsId.current = widgetId;
     };
-    const ready = () => {
-      const api = window.turnstile;
-      if (cancelled || !api) return;
-      if (typeof api.ready === "function") api.ready(render);
-      else render();
-    };
+    // The Turnstile ready helper throws when api.js is loaded with async or defer. Render from the script's load event instead.
     const src = "https://challenges.cloudflare.com/turnstile/v0/api.js";
     let script = document.querySelector<HTMLScriptElement>(`script[src^="${src}"]`);
-    if (window.turnstile) ready();
+    if (window.turnstile) render();
     else {
       if (!script) {
         script = document.createElement("script");
         script.src = `${src}?render=explicit`;
         script.async = true;
         // Listen before append. A cached script can fire load during appendChild.
-        script.addEventListener("load", ready);
+        script.addEventListener("load", render);
         document.head.appendChild(script);
-      } else script.addEventListener("load", ready);
+      } else script.addEventListener("load", render);
     }
     return () => {
       cancelled = true;
-      script?.removeEventListener("load", ready);
+      script?.removeEventListener("load", render);
       if (widgetId) window.turnstile?.remove?.(widgetId);
       if (tsId.current === widgetId) tsId.current = "";
       tokens.current.clear();

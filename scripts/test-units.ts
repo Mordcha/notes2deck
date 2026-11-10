@@ -360,7 +360,12 @@ async function turnstileTokenTests() {
   assert.match(trySrc, /freshTurnstileToken/);
   assert.match(trySrc, /expired-callback/);
   assert.match(trySrc, /error-callback/);
+  assert.match(trySrc, /render=explicit/);
   assert.equal(trySrc.includes("turnstile: tsToken.current"), false);
+  // turnstile.ready() throws "Remove async/defer from the Turnstile api.js script tag" when the tag is async.
+  const asyncScript = /\.async\s*=\s*true\b/.test(trySrc);
+  const callsReady = /\.ready\s*\(/.test(trySrc);
+  assert.equal(asyncScript && callsReady, false);
 }
 
 if (!process.env.XAI_FREE_DAILY_SPEND_CAP_USD) assert.equal(FREE_DAILY_CAP_USD, 1);
