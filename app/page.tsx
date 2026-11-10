@@ -7,14 +7,7 @@ import Icon from "@/components/Icon";
 
 const SAMPLES: ({ kind: "cloze"; text: string; source: string } | { kind: "basic"; front: string; back: string; source: string })[] = [
   { kind: "cloze", text: "Small nonpolar molecules ({{O2}}, CO2, N2) cross the cell membrane easily.", source: "selectively permeable: small nonpolar molecules (O2, CO2, N2) cross easily" },
-  { kind: "cloze", text: "Small nonpolar molecules (O2, {{CO2}}, N2) cross the cell membrane easily.", source: "selectively permeable: small nonpolar molecules (O2, CO2, N2) cross easily" },
-  { kind: "cloze", text: "Small nonpolar molecules (O2, CO2, {{N2}}) cross the cell membrane easily.", source: "selectively permeable: small nonpolar molecules (O2, CO2, N2) cross easily" },
-  { kind: "cloze", text: "The fluid mosaic model was proposed by {{Singer and Nicolson}} in 1972.", source: "Singer and Nicolson in 1972" },
-  { kind: "cloze", text: "Aquaporins are water channels that were discovered by {{Peter Agre}}.", source: "discovered by Peter Agre" },
-  { kind: "cloze", text: "The Na+/K+ pump moves {{3 Na+ out}} and 2 K+ in per ATP.", source: "Na+/K+ pump moves 3 Na+ out and 2 K+ in per ATP" },
-  { kind: "cloze", text: "The cell membrane is a phospholipid bilayer that is {{~7-8 nm thick}}.", source: "~7-8 nm thick" },
   { kind: "basic", front: "Who proposed the fluid mosaic model in 1972?", back: "Singer and Nicolson", source: "Singer and Nicolson in 1972" },
-  { kind: "basic", front: "What term equals water channels in cell membranes?", back: "aquaporins", source: "aquaporins = water channels" },
 ];
 
 function Cloze({ t }: { t: string }) {
