@@ -1,10 +1,11 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { plainNotes, plainFocus } from "@/lib/text";
 import { FIGURE_CAP, localFigureSrcs, safeImageSrc } from "@/lib/card-image";
 import { IMAGE_HELP } from "@/lib/image-help";
 import { parseCardTable } from "@/lib/card-table";
-import { pagesFor, planLine, TIERS, LEGACY_UPLOAD_BYTES, UPLOAD_LIMIT_BYTES, UPLOAD_LIMIT_MB, dollarsOf, DAY_PASS_DECKS } from "@/lib/plans";
+import { pagesFor, planLine, TIERS, LEGACY_UPLOAD_BYTES, UPLOAD_LIMIT_BYTES, UPLOAD_LIMIT_MB, dollarsOf, DAY_PASS_DECKS, DOCS_PAGES_PER_MONTH } from "@/lib/plans";
+import { LegalLinks } from "../legal";
 import { PASS_REFUNDED_CODE, PASS_REFUNDED_MESSAGE, passRefundedSignInPath } from "@/lib/pass-refunded";
 import { createTurnstileTokens, freshTurnstileToken } from "@/lib/turnstile-token";
 
@@ -29,6 +30,57 @@ const EXAMPLE = `Cell membrane notes
 - aquaporins = water channels, discovered by Peter Agre (Nobel Chem 2003)
 - Na+/K+ pump moves 3 Na+ out and 2 K+ in per ATP`;
 const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+const UPGRADE_KEY = "n2d-try-upgrade";
+
+function upgradeAlreadyShown() {
+  try { return sessionStorage.getItem(UPGRADE_KEY) === "1"; }
+  catch { return false; }
+}
+function markUpgradeShown() {
+  try { sessionStorage.setItem(UPGRADE_KEY, "1"); } catch { /* a private window still shows the panel once */ }
+}
+
+function PlanButton({ plan, className, children }: { plan: string; className: string; children: ReactNode }) {
+  return <form action="/api/checkout" method="post">
+    <input type="hidden" name="plan" value={plan} />
+    <button className={className} type="submit">{children}</button>
+  </form>;
+}
+
+function UpgradePanel({ kind, onHide }: { kind: "ready" | "cap"; onHide: () => void }) {
+  const free = TIERS.free.maxChars.toLocaleString();
+  const paste = TIERS.paste.maxChars.toLocaleString();
+  const day = dollarsOf("paste_day");
+  const monthly = dollarsOf("paste_month");
+  const docs = dollarsOf("docs_month");
+  const pages = TIERS.docs.maxPdfPages;
+  return <aside className="notice upgrade" aria-label="Upgrade">
+    {kind === "ready" ? <>
+      <div className="upgrade-full">
+        <p><b>Your deck is ready. Want the whole lecture?</b></p>
+        <p>The free demo stops at {free} characters. Paste takes up to {paste} characters a deck. Full docs adds PDF, .txt, .md and public Notion pages, up to {pages} pages a deck.</p>
+      </div>
+      <p className="upgrade-note"><b>Liked it?</b> Do the whole lecture: <PlanButton plan="paste_day" className="link">{day} day pass</PlanButton> or <PlanButton plan="docs_month" className="link">Full docs {docs}/month</PlanButton> (PDF upload).{" "}
+        <button className="link" type="button" onClick={onHide}>Not now</button></p>
+      <div className="upgrade-note"><LegalLinks /></div>
+    </> : <>
+      <p><b>That was only the first {free} characters.</b></p>
+      <p>A {day} day pass covers up to {paste} characters a deck for 24 hours ({DAY_PASS_DECKS} decks). Have it as a PDF or slides? Full docs takes PDFs up to {UPLOAD_LIMIT_MB} MB and {pages} pages.</p>
+    </>}
+    <div className={kind === "ready" ? "upgrade-full" : undefined}>
+      <div className="row">
+        <PlanButton plan="paste_day" className="btn">{day} day pass</PlanButton>
+        <PlanButton plan="docs_month" className="btn ghost">Full docs {docs}/month</PlanButton>
+      </div>
+      <p className="small">{day} day pass: 24 hours, {DAY_PASS_DECKS} decks. Full docs: {DOCS_PAGES_PER_MONTH} pages a month, PDF upload.</p>
+      <p className="small">{kind === "ready" && <>or <PlanButton plan="paste_month" className="link">Paste monthly, {monthly}/month</PlanButton>{" · "}</>}
+        <button className="link" type="button" onClick={onHide}>Not now</button>
+        {" · "}<a href="/#pricing">Pricing</a></p>
+      <p className="small">Cancel anytime from your account.</p>
+      <LegalLinks />
+    </div>
+  </aside>;
+}
 
 function CardTable({ html }: { html: string }) {
   const table = parseCardTable(html);
@@ -88,6 +140,7 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
   const [notionUrl, setNotionUrl] = useState("");
   const [docName, setDocName] = useState("");
   const [figures, setFigures] = useState<Figure[]>([]);
+  const [upgrade, setUpgrade] = useState<"ready" | "cap" | null>(null);
   const [left, setLeft] = useState(pagesRemaining);
   const notePages = (n: unknown) => { if (typeof n === "number" && Number.isInteger(n) && n >= 0) setLeft(n); };
   const tsBox = useRef<HTMLDivElement>(null); const tsId = useRef<string>(""); const tokens = useRef(createTurnstileTokens());
@@ -143,6 +196,12 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
     if (window.turnstile && tsId.current) window.turnstile.reset(tsId.current);
   }
 
+  function noteUpgrade(notesLen: number) {
+    if (tier !== "free" || upgradeAlreadyShown()) { setUpgrade(null); return; }
+    markUpgradeShown();
+    setUpgrade(notesLen >= MAX ? "cap" : "ready");
+  }
+
   async function go() {
     setBusy(true); setErr(""); setRes(null); setProgress(null);
     setStatus(SITE_KEY && tier === "free" ? "Checking you're a person…" : "Checking your plan…");
@@ -172,6 +231,7 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
           return image_src ? { ...c, image_src } : c;
         });
         setRes({ cards, finalCards: j.summary.final_cards, notes: j.summary.note_count, coverage: j.summary.coverage_pct, url: toBlobUrl(j.apkg_base64), filename: j.filename, imageNote: j.image_note || "" });
+        noteUpgrade(notes.length);
         void ackJob(t.job);
       } else {
         const n = t.chunks.length; const all: Card[][] = new Array(n); let done = 0; let cov = 0; let factN = 0; let factHit = 0; let sawFacts = false;
@@ -197,6 +257,7 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
         const totalLen = t.chunks.reduce((s, c) => s + c.text.length, 0);
         const coverage = sawFacts ? (factN ? Math.round((1000 * factHit) / factN) / 10 : 0) : Math.round((cov / totalLen) * 10) / 10;
         setRes({ cards: merged.slice(0, 60), finalCards: a.final_cards, notes: a.note_count, coverage, url: toBlobUrl(a.apkg_base64), filename: a.filename, duplicates: a.duplicates_removed, imageNote: a.image_note || "" });
+        noteUpgrade(notes.length);
         void ackJob(t.job);
       }
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); setStatus(""); }
@@ -287,6 +348,7 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
     {err && !(overFree && err.includes("free demo is capped")) && <p className="error" role="alert">{err}</p>}
     {res && <div className="result">
       <p><b>{res.finalCards} cards</b>{res.notes != null && res.notes !== res.finalCards && <> from {res.notes} notes</>}{res.coverage != null && <> · {res.coverage}% of {promptsV1 ? "fact lines" : "your lines"} covered</>}{res.duplicates ? <> · {res.duplicates} duplicates removed</> : null} · <a className="btn sm" href={res.url} download={res.filename}>Download .apkg</a></p>
+      {upgrade ? <UpgradePanel kind={upgrade} onHide={() => setUpgrade(null)} /> : null}
       {res.imageNote ? <p className="small">{res.imageNote}</p> : null}
       {res.cards.length < res.finalCards && <p className="small">Showing a preview of {res.cards.length} cards. The download has all of them.</p>}
       {res.finalCards === 0 && <p className="warn">No cards could be made from this text. Try notes with concrete facts (definitions, names, numbers).</p>}
