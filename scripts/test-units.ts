@@ -17,6 +17,7 @@ import { missingStripeCustomer, dropStaleBilling } from "../lib/stripe-customer"
 import { turnstileEnabled } from "../lib/turnstile";
 import { FIGURE_CAP, localFigureSrcs, MAX_IMAGE_BYTES, safeImageSrc } from "../lib/card-image";
 import { IMAGE_HELP } from "../lib/image-help";
+import { parseCardTable } from "../lib/card-table";
 import { createTurnstileTokens, freshTurnstileToken } from "../lib/turnstile-token";
 import { claimGrant, claimRevoke } from "../lib/grants";
 import { applyDayPassRevoke, dayPassRevokeAction, isFullRefund } from "../lib/day-pass-revoke";
@@ -395,7 +396,7 @@ assert.equal(missingStripeCustomer(null), false);
   } finally { restore(); }
 }
 
-// Card figures render only from a JPEG data URL we issued. Remote and script URLs stay off the preview.
+// Card figures render only from a JPEG, PNG, GIF, or WebP data URL we issued. Remote and script URLs stay off the preview.
 {
   const jpeg = "data:image/jpeg;base64," + "A".repeat(60);
   const png = "data:image/png;base64," + "A".repeat(60);
@@ -435,6 +436,17 @@ assert.equal(missingStripeCustomer(null), false);
   assert.match(readFileSync("app/try/TryForm.tsx", "utf8"), /IMAGE_HELP/);
   assert.match(readFileSync("app/guides/content.tsx", "utf8"), /Text inside an image is not read/);
   assert.match(readFileSync("app/guides/content.tsx", "utf8"), /IMAGE_HELP/);
+}
+// Generated-card tables render only from the engine's fixed HTML. Anything else stays off the preview.
+{
+  const html = '<table><thead><tr><th>Market</th><th>Barriers</th></tr></thead><tbody><tr><td>Oligopoly</td><td>High</td></tr></tbody></table>';
+  const parsed = parseCardTable(html);
+  assert.ok(parsed);
+  assert.deepEqual(parsed.headers, ["Market", "Barriers"]);
+  assert.deepEqual(parsed.rows, [["Oligopoly", "High"]]);
+  assert.equal(parseCardTable(html.replace("<th>", '<th onclick="alert(1)">')), null);
+  assert.equal(parseCardTable("<table><tr><td>x</td></tr></table>"), null);
+  assert.equal(readFileSync("app/page.tsx", "utf8").includes("parseCardTable"), false);
 }
 
 // /try must not post a Turnstile token before the widget callback, and must not reuse one.
@@ -1062,8 +1074,8 @@ assert cloze["tmpls"][0]["qfmt"] == ankigen._CLOZE_QFMT and cloze["tmpls"][0]["a
 assert "{{#DocName}}Source: {{DocName}}" in ankigen._SOURCE_BLOCK and '"{{Source}}"' in ankigen._SOURCE_BLOCK
 assert "(PDF_name)" not in ankigen._CLOZE_AFMT and "(PDF_name)" not in ankigen._BASIC_AFMT
 assert ankigen._SOURCE_BLOCK in ankigen._CLOZE_AFMT and ankigen._SOURCE_BLOCK in ankigen._BASIC_AFMT
-assert [f["name"] for f in basic["flds"]] == ["Front", "Back", "Source", "DocName", "Image"]
-assert [f["name"] for f in cloze["flds"]] == ["Text", "Source", "DocName", "Image"]
+assert [f["name"] for f in basic["flds"]] == ["Front", "Back", "Source", "DocName", "Table", "Image"]
+assert [f["name"] for f in cloze["flds"]] == ["Text", "Source", "DocName", "Table", "Image"]
 assert int(basic["id"]) == ankigen.sid("notes2deck-qa") and int(cloze["id"]) == ankigen.sid("notes2deck-cloze")
 def C(text, unit):
     return {"type":"cloze","text":text,"source":"src","_unit":unit}
@@ -1497,6 +1509,7 @@ print("extract ok")
   assert.match(out, /extract ok/);
 }
 execFileSync("python3", ["scripts/test_figures.py"], { stdio: "inherit" });
+execFileSync("python3", ["scripts/test_tables.py"], { stdio: "inherit" });
 execFileSync("python3", ["scripts/test_sentry_scrub.py"], { stdio: "inherit" });
 execFileSync("python3", ["scripts/test_prompts_v1.py"], { stdio: "inherit" });
 console.log("unit tests passed");

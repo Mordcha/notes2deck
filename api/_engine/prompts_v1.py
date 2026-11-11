@@ -1889,6 +1889,8 @@ def generate_deck_v1(text, card_type="cloze", out_path=None, deck_name="Notes2De
         raise PromptV1Error("XAI_API_KEY is required for prompts v1")
     rep = run_v1(text, kind, focus)
     from figures import attach_figures, media_for
+    from tables import attach_tables
+    attach_tables(rep["kept"], text)
     attach_figures(rep["kept"], figures or [])
     out_path = out_path or tempfile.mkstemp(suffix=".apkg", prefix="notes2deck_")[1]
     ankigen.build(rep["kept"], deck_name, out_path, doc_name=doc_name, media=media_for(rep["kept"], figures or []))

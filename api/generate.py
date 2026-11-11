@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.join(HERE, "_engine")); sys.path.insert(0, HERE)
 import ankigen  # noqa: E402
 from _shared.common import verify, sha, send, read_json, log, release_token, maintenance  # noqa: E402
 
-FIELDS = ("type", "text", "front", "back", "source", "answer")
+FIELDS = ("type", "text", "front", "back", "source", "answer", "table")
 SUMMARY_KEYS = ("final_cards", "note_count", "coverage_pct", "card_type", "model", "source_units",
                 "fact_lines", "fact_lines_covered", "prompt_version", "prompt_sha")
 def card_view(c):
