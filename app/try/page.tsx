@@ -5,6 +5,7 @@ import { getEnt, tierOf, pagesLeft } from "@/lib/entitlements";
 import { TIERS, dollarsOf, DAY_PASS_DECKS } from "@/lib/plans";
 import { promptsV1Enabled } from "@/lib/flags";
 import { SITE_URL, NAME } from "../site";
+import { tryAppJsonLd } from "../jsonld";
 import { isPassRefundedSession, passRefundedSignInPath } from "@/lib/pass-refunded";
 import { redirect } from "next/navigation";
 
@@ -38,7 +39,9 @@ export default async function Try({ searchParams }: { searchParams: Promise<{ pa
   const tier = s?.user?.email ? tierOf(ent) : ("free" as const);
   const max = TIERS[tier].maxChars;
   const left = tier === "docs" && s?.user?.email ? await pagesLeft(s.user.email, ent) : 0;
-  return <main><section><h1>{tier === "free" ? "Try Notes2Deck free" : "Make a deck"}</h1>
+  return <main><section>
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(tryAppJsonLd()) }} />
+    <h1>{tier === "free" ? "Try Notes2Deck free" : "Make a deck"}</h1>
     {sp.payments && <p className="notice">Paid plans are launching soon. The free demo is open now.</p>}
     <TryForm maxChars={max} tier={tier} pagesRemaining={left} promptsV1={promptsV1Enabled()} />
     {tier === "free" && <p className="small upsell">

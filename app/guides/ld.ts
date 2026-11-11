@@ -31,7 +31,7 @@ export function guideJsonLd(g: Guide) {
       "@context": "https://schema.org",
       "@type": "Article",
       headline: g.title,
-      description: g.description,
+      description: g.metaDescription ?? g.description,
       mainEntityOfPage: url,
       url,
       inLanguage: "en",

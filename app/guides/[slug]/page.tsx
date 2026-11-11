@@ -12,10 +12,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const g = guide((await params).slug);
   if (!g) return {};
   return {
-    title: g.title,
-    description: g.description,
+    title: g.metaTitle ?? g.title,
+    description: g.metaDescription ?? g.description,
     alternates: { canonical: `/guides/${g.slug}` },
-    ...socialMeta(`/guides/${g.slug}`, g.title, g.description, "article"),
+    ...socialMeta(`/guides/${g.slug}`, g.metaTitle ?? g.title, g.metaDescription ?? g.description, "article"),
   };
 }
 

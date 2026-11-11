@@ -1,19 +1,19 @@
 import type { Metadata } from "next";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
-import { SITE_URL, NAME, TAGLINE, DESCRIPTION } from "./site";
+import { SITE_URL, NAME, HOME_TITLE, DESCRIPTION } from "./site";
 import N2dJump from "./n2d-jump";
 import HashScroll from "./hash-scroll";
 import Logo from "@/components/Logo";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: `${NAME}: ${TAGLINE}`, template: `%s | ${NAME}` },
+  title: { default: HOME_TITLE, template: `%s | ${NAME}` },
   description: DESCRIPTION,
   keywords: ["Anki", "flashcards", "apkg", "notes to Anki", "cloze", "spaced repetition", "AI flashcard generator", "atomic flashcards"],
   alternates: { canonical: "/" },
-  openGraph: { type: "website", url: SITE_URL, siteName: NAME, title: `${NAME}: ${TAGLINE}`, description: DESCRIPTION },
-  twitter: { card: "summary_large_image", title: `${NAME}: ${TAGLINE}`, description: DESCRIPTION },
+  openGraph: { type: "website", url: SITE_URL, siteName: NAME, title: HOME_TITLE, description: DESCRIPTION },
+  twitter: { card: "summary_large_image", title: HOME_TITLE, description: DESCRIPTION },
   robots: { index: true, follow: true },
 };
 

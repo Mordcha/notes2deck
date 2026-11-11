@@ -1,5 +1,5 @@
-import { SITE_URL, NAME, DESCRIPTION, FAQ, PRICING } from "./site";
-import { PLANS } from "@/lib/plans";
+import { FAQ, PRICING } from "./site";
+import { homepageJsonLd } from "./jsonld";
 import { ContactLink, LegalLinks } from "./legal";
 import { GUIDES } from "./guides/content";
 import { GuideCard } from "./guides/ui";
@@ -19,25 +19,7 @@ function Cloze({ t }: { t: string }) {
 }
 
 export default function Home() {
-  const jsonLd = [
-    { "@context": "https://schema.org", "@type": "SoftwareApplication", name: NAME, url: SITE_URL, description: DESCRIPTION,
-      applicationCategory: "EducationalApplication", operatingSystem: "Web",
-      offers: [
-        { "@type": "Offer", name: "Paste day pass (24 hours, 5 decks)", price: (PLANS.paste_day.amount / 100).toFixed(2), priceCurrency: "USD" },
-        { "@type": "Offer", name: "Paste monthly", price: (PLANS.paste_month.amount / 100).toFixed(2), priceCurrency: "USD" },
-        { "@type": "Offer", name: "Full docs monthly (300 pages)", price: (PLANS.docs_month.amount / 100).toFixed(2), priceCurrency: "USD" },
-        { "@type": "Offer", name: "Page pack, 100 pages", price: (PLANS.pack_100.amount / 100).toFixed(2), priceCurrency: "USD" },
-        { "@type": "Offer", name: "Page pack, 500 pages", price: (PLANS.pack_500.amount / 100).toFixed(2), priceCurrency: "USD" },
-      ] },
-    { "@context": "https://schema.org", "@type": "FAQPage",
-      mainEntity: FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
-    { "@context": "https://schema.org", "@type": "HowTo", name: "Turn notes, a PDF, or a Notion page into an Anki deck",
-      step: [
-        "Paste your notes, or on Full docs upload a PDF, .txt or .md file or import a public Notion page",
-        "Choose Cloze or Basic cards",
-        "Download the .apkg and import it into Anki",
-      ].map((s, i) => ({ "@type": "HowToStep", position: i + 1, text: s })) },
-  ];
+  const jsonLd = homepageJsonLd();
   return (
     <main>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />

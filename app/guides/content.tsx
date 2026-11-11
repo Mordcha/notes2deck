@@ -28,6 +28,10 @@ export type Guide = {
   slug: string;
   title: string;
   description: string;
+  /** Document <title> only. The visible heading stays `title`. */
+  metaTitle?: string;
+  /** Meta description only. Guide cards and the page intro keep `description`. */
+  metaDescription?: string;
   minutes: number;
   icon: GuideIconName;
   intro: string;
@@ -99,6 +103,7 @@ export const GUIDES: Guide[] = [
   {
     slug: "study-guide-to-anki",
     title: "Study guide to Anki: upload a study guide PDF of up to 50 pages",
+    metaTitle: "Study guide to Anki: 50-page PDFs",
     description: "How to turn a study guide into an Anki deck: the 50-page upload limit, how to export and split a PDF, and what it costs on Full docs.",
     minutes: 7,
     icon: "pdf",
@@ -205,6 +210,7 @@ export const GUIDES: Guide[] = [
   {
     slug: "lecture-slides-to-anki",
     title: "Lecture slides to Anki: PowerPoint, Google Slides and Keynote",
+    metaTitle: "Lecture slides to Anki from PowerPoint",
     description: "Export PowerPoint, Google Slides or Keynote slides as a PDF, speaker notes included, and turn them into an Anki deck of one-fact cards.",
     minutes: 4,
     icon: "slides",
@@ -247,7 +253,9 @@ export const GUIDES: Guide[] = [
   {
     slug: "research-paper-to-anki",
     title: "Research paper to Anki: flashcards from a journal article PDF",
+    metaTitle: "Research paper to Anki from a PDF",
     description: "Turn a journal article PDF into Anki cards for key findings, numbers and definitions, each tied to the sentence in the paper. For medical, PA, NP, nursing, STEM, and other students.",
+    metaDescription: "Turn a journal article PDF into Anki cards for key findings, numbers, and definitions, each tied to a sentence in the paper.",
     minutes: 4,
     icon: "paper",
     intro: "A journal article is dense, and most of it is gone a week after you read it. Notes2Deck turns the article PDF into an Anki deck where each card tests one finding, number, or definition, and every card keeps the sentence from the paper it came from. You can check any card against the source in seconds, and nothing that is not in the paper is added.",
@@ -294,6 +302,7 @@ export const GUIDES: Guide[] = [
   {
     slug: "atomic-anki-cards",
     title: "How to make atomic Anki cards (one fact per card)",
+    metaTitle: "Atomic Anki cards: one fact per card",
     description: "What atomic flashcards are, why they beat multi-fact cards for spaced repetition, and a checklist for writing them.",
     minutes: 4,
     icon: "atom",
@@ -346,6 +355,7 @@ export const GUIDES: Guide[] = [
   {
     slug: "notion-to-anki",
     title: "Notion to Anki: turn a Notion page into flashcards",
+    metaTitle: "Notion to Anki: a public page to cards",
     description: "How to convert Notion notes into an Anki deck: export options, publishing a page, and keeping one fact per card.",
     minutes: 3,
     icon: "notion",
