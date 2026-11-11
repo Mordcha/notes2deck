@@ -24,7 +24,9 @@ import { applyDayPassRevoke, dayPassRevokeAction, isFullRefund } from "../lib/da
 import { epochOf, getSessionEpoch, jwtEpochStale, bumpSessionEpoch, bumpSessionEpochOnce, stampSessionEpoch, rejectStaleSession } from "../lib/session-epoch";
 import { PASS_REFUNDED_CODE, PASS_REFUNDED_MESSAGE, passRefundedPayload, passRefundedSignInPath } from "../lib/pass-refunded";
 import { JUMP_HOLD_SETTLE_MS, N2D_JUMP_LABEL, hasPageHash, holdN2dJump, jumpReachedTop, jumpScrollBehavior, locationWithoutHash, nextJumpHold, pageOffset, showN2dJump, showN2dJumpDuring } from "../lib/n2d-jump";
-import { DESCRIPTION, FAQ, NAME, PRICING, TAGLINE } from "../app/site";
+import { DESCRIPTION, FAQ, HOME_TITLE, NAME, PRICING, SITE_URL, TAGLINE } from "../app/site";
+import { homepageJsonLd, tryAppJsonLd } from "../app/jsonld";
+import sitemap from "../app/sitemap";
 import { GUIDES } from "../app/guides/content";
 import { signInAddress, signInWithinLimit, SIGNIN_EMAIL_LIMIT, SIGNIN_IP_LIMIT } from "../lib/signin-limit";
 import { loggedOutCheckoutPath, planKey, resumeCheckoutPath, safeNext } from "../lib/checkout-return";
@@ -503,6 +505,57 @@ assert.match(DESCRIPTION, /pasted notes/);
 assert.match(DESCRIPTION, /PDFs/);
 assert.match(DESCRIPTION, /public Notion pages/);
 assert.doesNotMatch(DESCRIPTION, /\$\d/);
+assert.ok(DESCRIPTION.length <= 155, `homepage description ${DESCRIPTION.length}`);
+assert.ok(HOME_TITLE.length <= 60, `homepage title ${HOME_TITLE.length}`);
+assert.match(HOME_TITLE, /^Notes2Deck: Anki/);
+{
+  const docTitle = (title: string) => title.includes("Notes2Deck") ? title : `${title} | Notes2Deck`;
+  for (const g of GUIDES) {
+    const title = docTitle(g.metaTitle ?? g.title);
+    const desc = g.metaDescription ?? g.description;
+    assert.ok(title.length <= 60, `${g.slug} title ${title.length}: ${title}`);
+    assert.ok(desc.length <= 155, `${g.slug} description ${desc.length}`);
+    assert.match(title, /Anki/);
+  }
+  const study = GUIDES.find((g) => g.slug === "study-guide-to-anki");
+  const slides = GUIDES.find((g) => g.slug === "lecture-slides-to-anki");
+  const paper = GUIDES.find((g) => g.slug === "research-paper-to-anki");
+  assert.equal(study?.title, "Study guide to Anki: upload a study guide PDF of up to 50 pages");
+  assert.equal(slides?.title, "Lecture slides to Anki: PowerPoint, Google Slides and Keynote");
+  assert.equal(paper?.title, "Research paper to Anki: flashcards from a journal article PDF");
+  assert.match(paper?.description ?? "", /medical, PA, NP, nursing, STEM/);
+  assert.ok((paper?.metaDescription ?? "").length <= 155);
+  for (const file of ["app/try/page.tsx", "app/guides/page.tsx", "app/privacy/page.tsx", "app/terms/page.tsx", "app/refunds/page.tsx", "app/account/page.tsx", "app/signin/page.tsx", "app/status/page.tsx"]) {
+    const src = readFileSync(file, "utf8");
+    const consts = [...src.matchAll(/const [A-Z0-9_]+ = "([^"]+)"/g)];
+    assert.ok(consts.length > 0, file);
+    for (const c of consts) assert.ok(c[1].length <= 155, `${file} ${c[1].length}: ${c[1]}`);
+    const titled = src.match(/title: "([^"]+)"/g) ?? [];
+    for (const raw of titled) {
+      const title = raw.slice(raw.indexOf('"') + 1, -1);
+      assert.ok(docTitle(title).length <= 60, `${file} title ${docTitle(title)}`);
+    }
+  }
+  const graph = JSON.parse(JSON.stringify(homepageJsonLd())) as { "@type": string; name?: string; logo?: string; url?: string }[];
+  assert.deepEqual(graph.map((n) => n["@type"]), ["WebSite", "Organization", "SoftwareApplication", "FAQPage", "HowTo"]);
+  const web = graph[0];
+  const org = graph[1];
+  const app = JSON.parse(JSON.stringify(tryAppJsonLd())) as { "@type": string; url: string; applicationCategory: string; operatingSystem: string; offers: { price: string }[] };
+  assert.equal(web["@type"], "WebSite");
+  assert.equal(web.name, "Notes2Deck");
+  assert.equal(web.url, SITE_URL);
+  assert.equal(org["@type"], "Organization");
+  assert.equal(org.logo, `${SITE_URL}/brand/logo-2b-icon.png`);
+  assert.equal(app["@type"], "WebApplication");
+  assert.equal(app.url, `${SITE_URL}/try`);
+  assert.equal(app.applicationCategory, "EducationalApplication");
+  assert.equal(app.operatingSystem, "Web");
+  assert.deepEqual(app.offers.map((o) => o.price), ["12.00", "3.00", "2.00"]);
+  const urls = sitemap();
+  assert.ok(urls.length >= 8);
+  assert.ok(urls.every((u) => u.lastModified instanceof Date && !Number.isNaN(u.lastModified.getTime())), "every sitemap URL has lastmod");
+  assert.ok(urls.some((u) => u.url.endsWith("/guides/research-paper-to-anki")));
+}
 const publicCopy = [...FAQ.flat(), ...PRICING.flatMap((p) => [p.name, ...p.features])].join("\n");
 assert.match(publicCopy, /Basic/);
 assert.doesNotMatch(publicCopy, /Q\/A|Q&A|question-and-answer|question\/answer/i);

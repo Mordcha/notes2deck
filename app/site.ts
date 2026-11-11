@@ -15,8 +15,10 @@ export function socialMeta(path: string, title: string, description: string, typ
 }
 export const NAME = "Notes2Deck";
 export const TAGLINE = "Anki decks from pasted notes, PDFs, and public Notion pages";
+// Document title only. The homepage heading is written in app/page.tsx and does not use this.
+export const HOME_TITLE = "Notes2Deck: Anki from notes, PDFs, Notion";
 export const DESCRIPTION =
-  "Notes2Deck turns pasted notes, PDFs, and public Notion pages into an Anki deck (.apkg) of truly atomic flashcards: one fact per card, each tied to a source line, no invented facts, full coverage of your document.";
+  "Notes2Deck turns pasted notes, PDFs, and public Notion pages into an Anki deck of atomic flashcards, each tied to a source line.";
 export const FAQ: [string, string][] = [
   ["What does Notes2Deck do?", "You give it pasted notes, a PDF, or a public Notion page and get an Anki .apkg of Cloze or Basic flashcards. Each card tests one fact and cites the line it came from."],
   ["What does \"atomic\" mean?", "Each card tests exactly one fact. List items become separate Cloze cards that keep the full sentence with one item blanked. A Basic card asks for one short answer."],
