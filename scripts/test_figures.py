@@ -85,6 +85,28 @@ finally:
     os.remove(path)
     if os.path.exists(path + ".db"): os.remove(path + ".db")
 
+from figures import MAX_BYTES, MAX_FIGURES
+capped = from_request([{"mime": "image/jpeg", "near": near, "data_base64": base64.b64encode(JPEG).decode()} for _ in range(MAX_FIGURES + 1)])
+assert len(capped) == MAX_FIGURES == 15 and capped[-1]["name"] == "n2d-14.jpg"
+
+def _packed(n, i):
+    return b"\xff\xd8" + bytes((i * 17 + k) & 255 for k in range(n - 2))
+media, deck_cards = [], []
+for i in range(MAX_FIGURES):
+    name = f"n2d-{i}.jpg"
+    media.append((name, _packed(MAX_BYTES, i)))
+    deck_cards.append({"type": "cloze", "text": f"Pump {i} moves {{{{c1::ions}}}} out.", "source": quote, "image": name})
+fd, big = tempfile.mkstemp(suffix=".apkg"); os.close(fd)
+try:
+    ankigen.build(deck_cards, "Notes2Deck", big, media=media)
+    raw = os.path.getsize(big)
+finally:
+    os.remove(big)
+# 15 images of 180 KB. The file itself stays well under the ~4.5 MB response limit.
+# Base64 adds about a third; this card set still leaves headroom for the JSON around it.
+assert raw < 3_200_000, raw
+assert (raw + 2) // 3 * 4 < 4_200_000, raw
+
 import extract, struct, zlib
 text, pages = extract.pdf_text(open("scripts/fixtures/wiki-mitochondrion.pdf", "rb").read(), 50, 150000)[:2]
 assert pages == 3 and "Mitochondrion" in text

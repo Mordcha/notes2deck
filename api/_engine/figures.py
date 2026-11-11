@@ -9,7 +9,7 @@ and the card is still produced.
 """
 import base64, io, re, struct, zlib
 
-MAX_FIGURES = 8
+MAX_FIGURES = 15
 MAX_BYTES = 180_000
 MIN_PX = 48
 _NAME = re.compile(r"^n2d-\d+\.(?:jpg|png|gif|webp)$")

@@ -16,14 +16,14 @@ from _shared.common import verify, sha, send, read_json, log, release_token, mai
 FIELDS = ("type", "text", "front", "back", "source", "answer")
 SUMMARY_KEYS = ("final_cards", "note_count", "coverage_pct", "card_type", "model", "source_units",
                 "fact_lines", "fact_lines_covered", "prompt_version", "prompt_sha")
-def card_view(c, srcs=None):
+def card_view(c):
     # Preview and assemble input: known fields only, markup stripped, length-capped. Anki HTML is escaped in build().
+    # The image field is the filename only. The bytes travel once, inside the .apkg. Repeating them as data URLs
+    # on the cards would put a 15-image deck over the response limit.
     n = ankigen.accept_card(c) or {}
     out = {k: n[k] for k in FIELDS if n.get(k)}
     if n.get("tags"): out["tags"] = n["tags"]
     if n.get("image"): out["image"] = n["image"]
-    src = (srcs or {}).get(n.get("image"))
-    if src: out["image_src"] = src
     return out
 
 def doc_name_of(body):
@@ -81,14 +81,7 @@ class handler(BaseHTTPRequestHandler):
             reasoning_tokens=s.get("reasoning_tokens") or 0, calls=s.get("llm_calls") or 0, model=s.get("model"), chars=len(text))
         log("generated", mode=mode, cards=s.get("final_cards"), chars=len(text), est_cost_usd=s.get("est_cost_usd"),
             model=s.get("model"), secs=round(time.time() - t0, 1), job=p.get("job"))
-        srcs = {}
-        for f in rep.get("figures") or []:
-            data = f.get("data")
-            if isinstance(data, (bytes, bytearray)) and f.get("name"):
-                mime = f.get("mime") if f.get("mime") in ("image/jpeg", "image/png", "image/gif", "image/webp") else None
-                if mime:
-                    srcs[f["name"]] = "data:" + mime + ";base64," + base64.b64encode(data).decode()
-        out = {"cards": [card_view(c, srcs) for c in rep["kept"]],
+        out = {"cards": [card_view(c) for c in rep["kept"]],
                "summary": {k: s.get(k) for k in SUMMARY_KEYS if s.get(k) is not None}}
         # Signed at charge time so the page can replace "N pages left" without a reload.
         left = p.get("pagesLeft")

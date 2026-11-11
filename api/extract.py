@@ -50,6 +50,7 @@ def pdf_text(data, max_pages, max_chars=DEFAULT_MAX_CHARS):
         try:
             n = len(doc)
             if n > max_pages: raise ValueError(f"pages:{n}")
+            from _engine.figures import MAX_FIGURES, page_figures
             parts, total, figures = [], 0, []
             for i in range(n):
                 page = doc[i]
@@ -57,10 +58,9 @@ def pdf_text(data, max_pages, max_chars=DEFAULT_MAX_CHARS):
                     tp = page.get_textpage()
                     try: t = (tp.get_text_bounded() or "").replace("\r\n", "\n").replace("\r", "\n").strip()
                     finally: tp.close()
-                    if t and len(figures) < 8:
+                    if t and len(figures) < MAX_FIGURES:
                         try:
-                            from _engine.figures import page_figures
-                            figures.extend(page_figures(page, t, i, 8 - len(figures)))
+                            figures.extend(page_figures(page, t, i, MAX_FIGURES - len(figures)))
                         except Exception:
                             pass
                 finally: page.close()

@@ -1,12 +1,13 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { plainNotes, plainFocus } from "@/lib/text";
-import { safeImageSrc } from "@/lib/card-image";
+import { FIGURE_CAP, localFigureSrcs, safeImageSrc } from "@/lib/card-image";
+import { IMAGE_HELP } from "@/lib/image-help";
 import { pagesFor, planLine, TIERS, LEGACY_UPLOAD_BYTES, UPLOAD_LIMIT_BYTES, UPLOAD_LIMIT_MB, dollarsOf, DAY_PASS_DECKS } from "@/lib/plans";
 import { PASS_REFUNDED_CODE, PASS_REFUNDED_MESSAGE, passRefundedSignInPath } from "@/lib/pass-refunded";
 import { createTurnstileTokens, freshTurnstileToken } from "@/lib/turnstile-token";
 
-type Card = { type: "cloze" | "qa"; text?: string; front?: string; back?: string; source: string; image_src?: string };
+type Card = { type: "cloze" | "qa"; text?: string; front?: string; back?: string; source: string; image?: string; image_src?: string };
 type Figure = { id: string; page: number; near: string; mime: string; data_base64: string };
 type Result = { cards: Card[]; finalCards: number; notes?: number; coverage: number | null; url: string; filename: string; duplicates?: number };
 type Tier = "free" | "paste" | "docs";
@@ -158,7 +159,12 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
         setStatus("Writing your cards… (usually under a minute)");
         const j = await generate<{ cards: Card[]; summary: { final_cards: number; note_count?: number; coverage_pct: number }; apkg_base64: string; filename: string; pagesLeft?: number }>({ ...body, doc_name: docName, mode: "deck", ticket: t.ticket });
         notePages(j.pagesLeft);
-        setRes({ cards: j.cards, finalCards: j.summary.final_cards, notes: j.summary.note_count, coverage: j.summary.coverage_pct, url: toBlobUrl(j.apkg_base64), filename: j.filename });
+        const srcs = localFigureSrcs(notes, figures);
+        const cards = j.cards.map((c) => {
+          const image_src = c.image ? srcs.get(c.image) : undefined;
+          return image_src ? { ...c, image_src } : c;
+        });
+        setRes({ cards, finalCards: j.summary.final_cards, notes: j.summary.note_count, coverage: j.summary.coverage_pct, url: toBlobUrl(j.apkg_base64), filename: j.filename });
         void ackJob(t.job);
       } else {
         const n = t.chunks.length; const all: Card[][] = new Array(n); let done = 0; let cov = 0; let factN = 0; let factHit = 0; let sawFacts = false;
@@ -218,7 +224,7 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
       setStatus("Reading your PDF…");
       const j = await post<{ text: string; pdf_pages: number; figures?: Figure[] }>("/api/extract", body, 1);
       setDocName(f.name);
-      setFigures(Array.isArray(j.figures) ? j.figures.slice(0, 8) : []);
+      setFigures(Array.isArray(j.figures) ? j.figures.slice(0, FIGURE_CAP) : []);
       setText(j.text.slice(0, MAX));
       if (j.text.length > MAX) setErr(`Extracted ${j.text.length.toLocaleString()} characters from ${j.pdf_pages} PDF pages; trimmed to ${MAX.toLocaleString()} per deck.`);
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); setStatus(""); }
@@ -253,6 +259,7 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
       <button className="btn ghost sm" disabled={busy || !notionUrl} onClick={importNotion}>Import</button>
     </div>}
     <textarea aria-label="Your notes" value={text} maxLength={Math.max(MAX, 100_000) + 10_000} onChange={(e) => { setText(e.target.value); if (!e.target.value.trim()) { setDocName(""); setFigures([]); } }} placeholder="Paste your notes here…" rows={12} disabled={busy} />
+    <p className="small">{IMAGE_HELP}</p>
     <label className="focus">
       <span className="small">Anything to focus on? Optional.</span>
       <textarea aria-label="Anything to focus on?" value={focus} maxLength={300} rows={2} disabled={busy} placeholder="e.g. definitions, formulas, or key names; keep cards short" onChange={(e) => setFocus(e.target.value)} />
