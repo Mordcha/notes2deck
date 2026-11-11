@@ -85,7 +85,9 @@ class handler(BaseHTTPRequestHandler):
         for f in rep.get("figures") or []:
             data = f.get("data")
             if isinstance(data, (bytes, bytearray)) and f.get("name"):
-                srcs[f["name"]] = "data:image/jpeg;base64," + base64.b64encode(data).decode()
+                mime = f.get("mime") if f.get("mime") in ("image/jpeg", "image/png", "image/gif", "image/webp") else None
+                if mime:
+                    srcs[f["name"]] = "data:" + mime + ";base64," + base64.b64encode(data).decode()
         out = {"cards": [card_view(c, srcs) for c in rep["kept"]],
                "summary": {k: s.get(k) for k in SUMMARY_KEYS if s.get(k) is not None}}
         # Signed at charge time so the page can replace "N pages left" without a reload.

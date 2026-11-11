@@ -397,7 +397,11 @@ assert.equal(missingStripeCustomer(null), false);
 // Card figures render only from a JPEG data URL we issued. Remote and script URLs stay off the preview.
 {
   const jpeg = "data:image/jpeg;base64," + "A".repeat(60);
+  const png = "data:image/png;base64," + "A".repeat(60);
   assert.equal(safeImageSrc(jpeg), jpeg);
+  assert.equal(safeImageSrc(png), png);
+  assert.equal(safeImageSrc("data:image/gif;base64," + "A".repeat(60)), "data:image/gif;base64," + "A".repeat(60));
+  assert.equal(safeImageSrc("data:image/webp;base64," + "A".repeat(60)), "data:image/webp;base64," + "A".repeat(60));
   assert.equal(safeImageSrc("https://evil.test/a.jpg"), null);
   assert.equal(safeImageSrc("data:image/svg+xml;base64," + "A".repeat(60)), null);
   assert.equal(safeImageSrc("data:image/jpeg;base64," + "A".repeat(20)), null);
