@@ -738,21 +738,26 @@ CARD_CSS = """/* Simple CSS Reset for consistency across browsers */
         font-size: 14px;
     }
 }
+
+/* Export-only. The site preview does not use this sheet. */
+.n2d-table table { border-collapse: collapse; margin: 8px auto; }
+.n2d-table th, .n2d-table td { border: 1px solid var(--border-color); padding: 2px 6px; text-align: left; }
 """
 _CARD_CSS = CARD_CSS
 _CLOZE_CSS = CARD_CSS
 # One template family. {{#DocName}} is empty for a paste deck, so Anki omits that line
 # and still shows the quoted Source. A PDF fills DocName with the submitted filename.
 _SOURCE_BLOCK = '<div class="extra">{{#DocName}}Source: {{DocName}}\n<br>{{/DocName}}"{{Source}}"</div>'
+_TABLE_BLOCK = '{{#Table}}<div class="n2d-table">{{Table}}</div>{{/Table}}'
 _CLOZE_QFMT = '<div class="card">{{cloze:Text}}</div>'
-_CLOZE_AFMT = '<div class=card>{{cloze:Text}}</div>\n\n' + _SOURCE_BLOCK
+_CLOZE_AFMT = '<div class=card>{{cloze:Text}}</div>\n' + _TABLE_BLOCK + '\n\n' + _SOURCE_BLOCK
 _BASIC_QFMT = '<div class="card">{{Front}}</div>'
-_BASIC_AFMT = '<div class="card">{{Front}}<br>{{Back}}</div>\n\n' + _SOURCE_BLOCK
+_BASIC_AFMT = '<div class="card">{{Front}}<br>{{Back}}</div>\n' + _TABLE_BLOCK + '\n\n' + _SOURCE_BLOCK
 QA = genanki.Model(sid("notes2deck-qa"), "Notes2Deck Basic",
-    fields=[{"name": "Front"}, {"name": "Back"}, {"name": "Source"}, {"name": "DocName"}],
+    fields=[{"name": "Front"}, {"name": "Back"}, {"name": "Source"}, {"name": "DocName"}, {"name": "Table"}],
     templates=[{"name": "Card", "qfmt": _BASIC_QFMT, "afmt": _BASIC_AFMT}], css=CARD_CSS)
 CL = genanki.Model(sid("notes2deck-cloze"), "Notes2Deck Cloze",
-    fields=[{"name": "Text"}, {"name": "Source"}, {"name": "DocName"}], model_type=genanki.Model.CLOZE,
+    fields=[{"name": "Text"}, {"name": "Source"}, {"name": "DocName"}, {"name": "Table"}], model_type=genanki.Model.CLOZE,
     templates=[{"name": "Cloze", "qfmt": _CLOZE_QFMT, "afmt": _CLOZE_AFMT}], css=CARD_CSS)
 
 FIELD_CAP = {"text": 800, "front": 400, "back": 200, "answer": 200, "source": 2000}
@@ -804,6 +809,9 @@ def accept_card(c):
     if c.get("inseparable") is True: out["inseparable"] = True
     tags = card_tags(c)
     if tags: out["tags"] = tags
+    from tables import safe_table
+    table = c.get("table")
+    if isinstance(table, str) and safe_table(table): out["table"] = table
     if not out.get("source"): return None
     if typ == "cloze" and "{{c1::" not in out.get("text", "") and not out.get("text"): return None
     if typ == "cloze" and not out.get("text"): return None
@@ -852,8 +860,9 @@ def build(cards, deck_name, out, doc_name=""):
         c = accept_card(raw)
         if not c: continue
         src = esc(export_source(c.get("source", "")))
-        if c["type"] == "cloze": d.add_note(_anki_note(CL, [esc(c.get("text", "")), src, doc], c))
-        else: d.add_note(_anki_note(QA, [esc(c.get("front", "")), esc(c.get("back", "")), src, doc], c))
+        table = c.get("table") or ""
+        if c["type"] == "cloze": d.add_note(_anki_note(CL, [esc(c.get("text", "")), src, doc, table], c))
+        else: d.add_note(_anki_note(QA, [esc(c.get("front", "")), esc(c.get("back", "")), src, doc, table], c))
     genanki.Package(d).write_to_file(out)
 
 def v1_enabled():
@@ -882,6 +891,8 @@ def generate_deck(text, card_type="cloze", out_path=None, deck_name="Notes2Deck"
     stub = (not os.environ.get("XAI_API_KEY")) if stub is None else stub
     m = "stub" if stub else model
     rep = run(text, card_type, m, stub, focus)
+    from tables import attach_tables
+    attach_tables(rep["kept"], text)
     out_path = out_path or tempfile.mkstemp(suffix=".apkg", prefix="notes2deck_")[1]
     build(rep["kept"], deck_name, out_path, doc_name=doc_name)
     pi, po = PRICES.get(m, (0, 0)); cost = (USAGE["in"] * pi + USAGE["out"] * po) / 1e6

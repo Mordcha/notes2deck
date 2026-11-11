@@ -1,11 +1,12 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { plainNotes, plainFocus } from "@/lib/text";
+import { parseCardTable } from "@/lib/card-table";
 import { pagesFor, planLine, TIERS, LEGACY_UPLOAD_BYTES, UPLOAD_LIMIT_BYTES, UPLOAD_LIMIT_MB, dollarsOf, DAY_PASS_DECKS } from "@/lib/plans";
 import { PASS_REFUNDED_CODE, PASS_REFUNDED_MESSAGE, passRefundedSignInPath } from "@/lib/pass-refunded";
 import { createTurnstileTokens, freshTurnstileToken } from "@/lib/turnstile-token";
 
-type Card = { type: "cloze" | "qa"; text?: string; front?: string; back?: string; source: string };
+type Card = { type: "cloze" | "qa"; text?: string; front?: string; back?: string; source: string; table?: string };
 type Result = { cards: Card[]; finalCards: number; notes?: number; coverage: number | null; url: string; filename: string; duplicates?: number };
 type Tier = "free" | "paste" | "docs";
 declare global {
@@ -26,6 +27,12 @@ const EXAMPLE = `Cell membrane notes
 - Na+/K+ pump moves 3 Na+ out and 2 K+ in per ATP`;
 const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
+function CardTable({ html }: { html: string }) {
+  const table = parseCardTable(html);
+  if (!table) return null;
+  return <table><thead><tr>{table.headers.map((h, i) => <th key={i}>{h}</th>)}</tr></thead>
+    <tbody>{table.rows.map((row, r) => <tr key={r}>{row.map((cell, c) => <td key={c}>{cell}</td>)}</tr>)}</tbody></table>;
+}
 function cloze(t: string) {
   // Show each deletion as a blank, so one sentence with three facts does not look like the raw sentence three times.
   return t.split(/(\{\{c\d+::.*?\}\})/).map((p, i) => p.startsWith("{{")
@@ -273,6 +280,7 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
       {res.finalCards === 0 && <p className="warn">No cards could be made from this text. Try notes with concrete facts (definitions, names, numbers).</p>}
       <div className="cards">{res.cards.map((c, i) => <div className="card" key={i}>
         <div className="q">{c.type === "cloze" ? cloze(c.text || "") : <><div>{c.front}</div><div>{c.back}</div></>}</div>
+        {c.table ? <CardTable html={c.table} /> : null}
         <div className="src">Source: “{c.source}”</div></div>)}</div>
     </div>}
   </div></>;

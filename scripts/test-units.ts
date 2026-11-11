@@ -15,6 +15,7 @@ import { plainNotes, plainFocus } from "../lib/text";
 import { allow, refundCharge, holdAttempt, signRelease, releaseFreeAttempt, signTicket, underLimit, reserveSpend, FREE_DAILY_CAP_USD, DAILY_CAP_USD } from "../lib/limits";
 import { missingStripeCustomer, dropStaleBilling } from "../lib/stripe-customer";
 import { turnstileEnabled } from "../lib/turnstile";
+import { parseCardTable } from "../lib/card-table";
 import { createTurnstileTokens, freshTurnstileToken } from "../lib/turnstile-token";
 import { claimGrant, claimRevoke } from "../lib/grants";
 import { applyDayPassRevoke, dayPassRevokeAction, isFullRefund } from "../lib/day-pass-revoke";
@@ -391,6 +392,18 @@ assert.equal(missingStripeCustomer(null), false);
     process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = "site";
     assert.equal(turnstileEnabled(), true);
   } finally { restore(); }
+}
+
+// Generated-card tables render only from the engine's fixed HTML. Anything else stays off the preview.
+{
+  const html = '<table><thead><tr><th>Market</th><th>Barriers</th></tr></thead><tbody><tr><td>Oligopoly</td><td>High</td></tr></tbody></table>';
+  const parsed = parseCardTable(html);
+  assert.ok(parsed);
+  assert.deepEqual(parsed.headers, ["Market", "Barriers"]);
+  assert.deepEqual(parsed.rows, [["Oligopoly", "High"]]);
+  assert.equal(parseCardTable(html.replace("<th>", '<th onclick="alert(1)">')), null);
+  assert.equal(parseCardTable("<table><tr><td>x</td></tr></table>"), null);
+  assert.equal(readFileSync("app/page.tsx", "utf8").includes("parseCardTable"), false);
 }
 
 // /try must not post a Turnstile token before the widget callback, and must not reuse one.
@@ -1018,8 +1031,8 @@ assert cloze["tmpls"][0]["qfmt"] == ankigen._CLOZE_QFMT and cloze["tmpls"][0]["a
 assert "{{#DocName}}Source: {{DocName}}" in ankigen._SOURCE_BLOCK and '"{{Source}}"' in ankigen._SOURCE_BLOCK
 assert "(PDF_name)" not in ankigen._CLOZE_AFMT and "(PDF_name)" not in ankigen._BASIC_AFMT
 assert ankigen._SOURCE_BLOCK in ankigen._CLOZE_AFMT and ankigen._SOURCE_BLOCK in ankigen._BASIC_AFMT
-assert [f["name"] for f in basic["flds"]] == ["Front", "Back", "Source", "DocName"]
-assert [f["name"] for f in cloze["flds"]] == ["Text", "Source", "DocName"]
+assert [f["name"] for f in basic["flds"]] == ["Front", "Back", "Source", "DocName", "Table"]
+assert [f["name"] for f in cloze["flds"]] == ["Text", "Source", "DocName", "Table"]
 assert int(basic["id"]) == ankigen.sid("notes2deck-qa") and int(cloze["id"]) == ankigen.sid("notes2deck-cloze")
 def C(text, unit):
     return {"type":"cloze","text":text,"source":"src","_unit":unit}
@@ -1452,6 +1465,7 @@ print("extract ok")
 `], { encoding: "utf8" });
   assert.match(out, /extract ok/);
 }
+execFileSync("python3", ["scripts/test_tables.py"], { stdio: "inherit" });
 execFileSync("python3", ["scripts/test_sentry_scrub.py"], { stdio: "inherit" });
 execFileSync("python3", ["scripts/test_prompts_v1.py"], { stdio: "inherit" });
 console.log("unit tests passed");
