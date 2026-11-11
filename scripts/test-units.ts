@@ -505,6 +505,10 @@ assert.match(DESCRIPTION, /pasted notes/);
 assert.match(DESCRIPTION, /PDFs/);
 assert.match(DESCRIPTION, /public Notion pages/);
 assert.doesNotMatch(DESCRIPTION, /\$\d/);
+assert.match(readFileSync("app/privacy/page.tsx", "utf8"), /<b>Sentry<\/b> receives/);
+assert.doesNotMatch(readFileSync("app/guides/content.tsx", "utf8"), /title: "[^"]+\."/);
+assert.match(readFileSync("app/site.ts", "utf8"), /\/month\)/);
+assert.doesNotMatch(readFileSync("app/site.ts", "utf8"), /\/mo\)/);
 assert.ok(DESCRIPTION.length <= 155, `homepage description ${DESCRIPTION.length}`);
 assert.ok(HOME_TITLE.length <= 60, `homepage title ${HOME_TITLE.length}`);
 assert.match(HOME_TITLE, /^Notes2Deck: Anki/);
@@ -1480,7 +1484,7 @@ print("coverage ok", rep["coverage_pct"], rep["units"])
   assert.equal(await pasteCharsUsed(email, e, now), 300_000);
   const over = await chargePaste(email, e, 40, now);
   assert.equal(over.ok, false);
-  if (!over.ok) { assert.equal(over.status, 402); assert.match(over.error, /used your 300,000 Paste characters/); assert.match(over.error, /\$12\/mo/); }
+  if (!over.ok) { assert.equal(over.status, 402); assert.match(over.error, /used your 300,000 Paste characters/); assert.match(over.error, /\$12\/month/); }
   assert.equal(await pasteCharsUsed(email, e, now), 300_000);
   // Partial: 19,000 left, a 20,000-char deck is refused with the remaining count.
   const email2 = `month2-${now}@example.com`;

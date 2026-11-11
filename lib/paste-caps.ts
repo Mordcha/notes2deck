@@ -42,7 +42,7 @@ export async function chargePaste(email: string, e: Ent, chars: number, now = Da
     const used = await store.incrby(key, 1, Math.ceil(((e.dayPassUntil || now) - now) / 1000) + 2 * 86400);
     if (used > granted) {
       await store.incrby(key, -1);
-      return { ok: false, status: 402, error: `You've used all ${granted} decks on your day pass. Get another day pass (${dollarsOf("paste_day")} for ${DAY_PASS_DECKS} more decks) or Paste monthly (${dollarsOf("paste_month")}/mo).` };
+      return { ok: false, status: 402, error: `You've used all ${granted} decks on your day pass. Get another day pass (${dollarsOf("paste_day")} for ${DAY_PASS_DECKS} more decks) or Paste monthly (${dollarsOf("paste_month")}/month).` };
     }
     charge.push({ key, n: 1 });
   }
@@ -56,7 +56,7 @@ export async function chargePaste(email: string, e: Ent, chars: number, now = Da
     const cap = PASTE_CHARS_PER_MONTH.toLocaleString();
     return { ok: false, status: 402, error: left > 0
       ? `This deck is ${chars.toLocaleString()} characters and you have ${left.toLocaleString()} of your ${cap} monthly Paste characters left. Shorten the notes, or wait until ${resets} when it resets.`
-      : `You've used your ${cap} Paste characters for this month. It resets on ${resets}. Full docs (${dollarsOf("docs_month")}/mo) includes 300 pages.` };
+      : `You've used your ${cap} Paste characters for this month. It resets on ${resets}. Full docs (${dollarsOf("docs_month")}/month) includes 300 pages.` };
   }
   charge.push({ key: ckey, n: chars });
   return { ok: true, charge };
