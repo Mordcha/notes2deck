@@ -742,6 +742,7 @@ CARD_CSS = """/* Simple CSS Reset for consistency across browsers */
 /* Export-only. The site preview does not use this sheet. */
 .n2d-table table { border-collapse: collapse; margin: 8px auto; }
 .n2d-table th, .n2d-table td { border: 1px solid var(--border-color); padding: 2px 6px; text-align: left; }
+.n2d-fig img { max-width: 100%; height: auto; }
 """
 _CARD_CSS = CARD_CSS
 _CLOZE_CSS = CARD_CSS
@@ -749,15 +750,17 @@ _CLOZE_CSS = CARD_CSS
 # and still shows the quoted Source. A PDF fills DocName with the submitted filename.
 _SOURCE_BLOCK = '<div class="extra">{{#DocName}}Source: {{DocName}}\n<br>{{/DocName}}"{{Source}}"</div>'
 _TABLE_BLOCK = '{{#Table}}<div class="n2d-table">{{Table}}</div>{{/Table}}'
+_FIG_BLOCK = '{{#Image}}<div class="n2d-fig"><img src="{{Image}}"></div>{{/Image}}'
+_ANSWER_EXTRAS = _TABLE_BLOCK + '\n' + _FIG_BLOCK
 _CLOZE_QFMT = '<div class="card">{{cloze:Text}}</div>'
-_CLOZE_AFMT = '<div class=card>{{cloze:Text}}</div>\n' + _TABLE_BLOCK + '\n\n' + _SOURCE_BLOCK
+_CLOZE_AFMT = '<div class=card>{{cloze:Text}}</div>\n' + _ANSWER_EXTRAS + '\n\n' + _SOURCE_BLOCK
 _BASIC_QFMT = '<div class="card">{{Front}}</div>'
-_BASIC_AFMT = '<div class="card">{{Front}}<br>{{Back}}</div>\n' + _TABLE_BLOCK + '\n\n' + _SOURCE_BLOCK
+_BASIC_AFMT = '<div class="card">{{Front}}<br>{{Back}}</div>\n' + _ANSWER_EXTRAS + '\n\n' + _SOURCE_BLOCK
 QA = genanki.Model(sid("notes2deck-qa"), "Notes2Deck Basic",
-    fields=[{"name": "Front"}, {"name": "Back"}, {"name": "Source"}, {"name": "DocName"}, {"name": "Table"}],
+    fields=[{"name": "Front"}, {"name": "Back"}, {"name": "Source"}, {"name": "DocName"}, {"name": "Table"}, {"name": "Image"}],
     templates=[{"name": "Card", "qfmt": _BASIC_QFMT, "afmt": _BASIC_AFMT}], css=CARD_CSS)
 CL = genanki.Model(sid("notes2deck-cloze"), "Notes2Deck Cloze",
-    fields=[{"name": "Text"}, {"name": "Source"}, {"name": "DocName"}, {"name": "Table"}], model_type=genanki.Model.CLOZE,
+    fields=[{"name": "Text"}, {"name": "Source"}, {"name": "DocName"}, {"name": "Table"}, {"name": "Image"}], model_type=genanki.Model.CLOZE,
     templates=[{"name": "Cloze", "qfmt": _CLOZE_QFMT, "afmt": _CLOZE_AFMT}], css=CARD_CSS)
 
 FIELD_CAP = {"text": 800, "front": 400, "back": 200, "answer": 200, "source": 2000}
@@ -812,6 +815,9 @@ def accept_card(c):
     from tables import safe_table
     table = c.get("table")
     if isinstance(table, str) and safe_table(table): out["table"] = table
+    from figures import valid_name
+    image = c.get("image")
+    if valid_name(image): out["image"] = image
     if not out.get("source"): return None
     if typ == "cloze" and "{{c1::" not in out.get("text", "") and not out.get("text"): return None
     if typ == "cloze" and not out.get("text"): return None
@@ -853,7 +859,8 @@ def format_source_line(doc_name, quote):
     if quote: lines.append('"' + quote + '"')
     return "\n".join(lines)
 
-def build(cards, deck_name, out, doc_name=""):
+def build(cards, deck_name, out, doc_name="", media=None):
+    import tempfile
     d = genanki.Deck(sid(deck_name), deck_name)
     doc = esc(sanitize_doc_name(doc_name))
     for raw in cards:
@@ -861,9 +868,26 @@ def build(cards, deck_name, out, doc_name=""):
         if not c: continue
         src = esc(export_source(c.get("source", "")))
         table = c.get("table") or ""
-        if c["type"] == "cloze": d.add_note(_anki_note(CL, [esc(c.get("text", "")), src, doc, table], c))
-        else: d.add_note(_anki_note(QA, [esc(c.get("front", "")), esc(c.get("back", "")), src, doc, table], c))
-    genanki.Package(d).write_to_file(out)
+        image = c.get("image") or ""
+        if c["type"] == "cloze": d.add_note(_anki_note(CL, [esc(c.get("text", "")), src, doc, table, image], c))
+        else: d.add_note(_anki_note(QA, [esc(c.get("front", "")), esc(c.get("back", "")), src, doc, table, image], c))
+    pkg = genanki.Package(d)
+    tmp = tempfile.mkdtemp(prefix="n2d-media-")
+    try:
+        files = []
+        for name, data in media or []:
+            if not isinstance(name, str) or not isinstance(data, (bytes, bytearray)): continue
+            path = os.path.join(tmp, os.path.basename(name))
+            with open(path, "wb") as f: f.write(data)
+            files.append(path)
+        if files: pkg.media_files = files
+        pkg.write_to_file(out)
+    finally:
+        for fn in os.listdir(tmp):
+            try: os.remove(os.path.join(tmp, fn))
+            except OSError: pass
+        try: os.rmdir(tmp)
+        except OSError: pass
 
 def v1_enabled():
     """PROMPTS_V1 selects the locked basic_v1 / cloze_v1 pipeline. An explicit value wins
@@ -874,18 +898,20 @@ def v1_enabled():
         return raw.strip().lower() in ("1", "true", "yes", "on")
     return os.environ.get("VERCEL_ENV") in ("preview", "production")
 
-def generate_deck(text, card_type="cloze", out_path=None, deck_name="Notes2Deck", model=MODEL, stub=None, focus="", doc_name=""):
+def generate_deck(text, card_type="cloze", out_path=None, deck_name="Notes2Deck", model=MODEL, stub=None, focus="", doc_name="", figures=None):
     """Importable entry point for a web backend. Returns (apkg_path, report_dict).
     report_dict["summary"] has counts, coverage, tokens and estimated cost; the rest lists kept/dropped/duplicate cards."""
     import tempfile
     if card_type == "basic": card_type = "qa"
     # Import the locked pipeline only when the flag is on, so a prompt-file problem
     # cannot take down the legacy path when it is selected.
+    from figures import prepare, attach_figures, media_for
+    text, figs = prepare(text, figures)
     if v1_enabled():
         import prompts_v1
         if card_type == "both":
             raise prompts_v1.PromptV1Error("Cloze and Basic together is unavailable")
-        return prompts_v1.generate_deck_v1(text, card_type, out_path, deck_name, focus, doc_name)
+        return prompts_v1.generate_deck_v1(text, card_type, out_path, deck_name, focus, doc_name, figs)
     if card_type not in TYPE_RULES: raise ValueError("card_type must be cloze, qa or both (beta)")
     for k in USAGE: USAGE[k] = 0
     stub = (not os.environ.get("XAI_API_KEY")) if stub is None else stub
@@ -893,8 +919,10 @@ def generate_deck(text, card_type="cloze", out_path=None, deck_name="Notes2Deck"
     rep = run(text, card_type, m, stub, focus)
     from tables import attach_tables
     attach_tables(rep["kept"], text)
+    attach_figures(rep["kept"], figs)
+    rep["figures"] = figs
     out_path = out_path or tempfile.mkstemp(suffix=".apkg", prefix="notes2deck_")[1]
-    build(rep["kept"], deck_name, out_path, doc_name=doc_name)
+    build(rep["kept"], deck_name, out_path, doc_name=doc_name, media=media_for(rep["kept"], figs))
     pi, po = PRICES.get(m, (0, 0)); cost = (USAGE["in"] * pi + USAGE["out"] * po) / 1e6
     reasons = {}
     for c in rep["dropped"]: reasons[c["_reason"]] = reasons.get(c["_reason"], 0) + 1

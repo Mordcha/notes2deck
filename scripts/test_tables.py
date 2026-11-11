@@ -58,7 +58,7 @@ try:
     conn.close(); z.close()
     assert any("<table>" in n and "Oligopoly" in n for n in notes)
     by_name = {m["name"]: m for m in models.values()}
-    assert by_name["Notes2Deck Basic"]["flds"][-1]["name"] == "Table"
+    assert [f["name"] for f in by_name["Notes2Deck Basic"]["flds"]][-2:] == ["Table", "Image"]
     assert "{{#Table}}" in by_name["Notes2Deck Cloze"]["tmpls"][0]["afmt"]
     assert "{{Table}}" not in by_name["Notes2Deck Cloze"]["tmpls"][0]["qfmt"]
     assert ".n2d-table" in by_name["Notes2Deck Basic"]["css"]

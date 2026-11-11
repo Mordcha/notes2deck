@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { TIERS, DOCS_PAGES_PER_MONTH, PASTE_CHARS_PER_MONTH, DAY_PASS_DECKS, CHARS_PER_PAGE, UPLOAD_LIMIT_MB, dollarsOf } from "@/lib/plans";
 import { CONTACT } from "./legal";
+import { IMAGE_HELP } from "../lib/image-help";
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://notes2deck.com";
 export const SOCIAL_IMAGE = { url: "/opengraph-image", width: 1200, height: 630, alt: "Notes2Deck: turn pasted notes into atomic Anki decks" };
 
@@ -26,6 +27,7 @@ export const FAQ: [string, string][] = [
   ["What are the plan limits?", `Free demo: ${TIERS.free.maxChars.toLocaleString()} characters per deck, ${TIERS.free.perDay} decks a day. Paste: ${TIERS.paste.maxChars.toLocaleString()} characters per deck and ${TIERS.paste.perDay} decks a day; a day pass includes ${DAY_PASS_DECKS} decks, and the monthly plan includes ${PASTE_CHARS_PER_MONTH.toLocaleString()} characters a month. Full docs: ${DOCS_PAGES_PER_MONTH} pages a month (plus any page packs), ${TIERS.docs.maxChars.toLocaleString()} characters (${Math.ceil(TIERS.docs.maxChars / CHARS_PER_PAGE)} pages) per deck, ${TIERS.docs.perDay} decks a day, and PDF uploads up to ${UPLOAD_LIMIT_MB} MB and ${TIERS.docs.maxPdfPages} pages. Split longer documents into parts.`],
   ["Is there a free trial?", "Yes. The free demo on the Try page converts up to about 1,500 characters, with a small hourly limit."],
   ["What can I put in?", "Paste text on every plan. Full docs also accepts a PDF with selectable text, a .txt or .md file, or a link to a Notion page published to the web. Scanned PDFs and private Notion workspaces aren't supported yet."],
+  ["Are images included?", IMAGE_HELP],
   ["What card styles are there?", "Cloze (fill-in-the-blank) and Basic. Every card keeps the source line it came from."],
   ["How long can my document be?", `Up to ${TIERS.free.maxChars.toLocaleString()} characters free, ${TIERS.paste.maxChars.toLocaleString()} characters per deck on Paste, and ${TIERS.docs.maxChars.toLocaleString()} characters (${Math.ceil(TIERS.docs.maxChars / CHARS_PER_PAGE)} pages) per deck on Full docs. A PDF can be up to ${UPLOAD_LIMIT_MB} MB and ${TIERS.docs.maxPdfPages} pages; split longer documents into parts. Long documents are processed in sections and merged into one deck.`],
   ["Do you keep my notes or use them for training?", "No. Notes are processed only to make your deck. They are not used to train models, and they are not kept beyond what's needed to generate that deck."],

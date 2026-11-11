@@ -15,6 +15,8 @@ import { plainNotes, plainFocus } from "../lib/text";
 import { allow, refundCharge, holdAttempt, signRelease, releaseFreeAttempt, signTicket, underLimit, reserveSpend, FREE_DAILY_CAP_USD, DAILY_CAP_USD } from "../lib/limits";
 import { missingStripeCustomer, dropStaleBilling } from "../lib/stripe-customer";
 import { turnstileEnabled } from "../lib/turnstile";
+import { FIGURE_CAP, localFigureSrcs, MAX_IMAGE_BYTES, safeImageSrc } from "../lib/card-image";
+import { IMAGE_HELP } from "../lib/image-help";
 import { parseCardTable } from "../lib/card-table";
 import { createTurnstileTokens, freshTurnstileToken } from "../lib/turnstile-token";
 import { claimGrant, claimRevoke } from "../lib/grants";
@@ -394,6 +396,47 @@ assert.equal(missingStripeCustomer(null), false);
   } finally { restore(); }
 }
 
+// Card figures render only from a JPEG, PNG, GIF, or WebP data URL we issued. Remote and script URLs stay off the preview.
+{
+  const jpeg = "data:image/jpeg;base64," + "A".repeat(60);
+  const png = "data:image/png;base64," + "A".repeat(60);
+  assert.equal(safeImageSrc(jpeg), jpeg);
+  assert.equal(safeImageSrc(png), png);
+  assert.equal(safeImageSrc("data:image/gif;base64," + "A".repeat(60)), "data:image/gif;base64," + "A".repeat(60));
+  assert.equal(safeImageSrc("data:image/webp;base64," + "A".repeat(60)), "data:image/webp;base64," + "A".repeat(60));
+  assert.equal(safeImageSrc("https://evil.test/a.jpg"), null);
+  assert.equal(safeImageSrc("data:image/svg+xml;base64," + "A".repeat(60)), null);
+  assert.equal(safeImageSrc("data:image/jpeg;base64," + "A".repeat(20)), null);
+  assert.equal(FIGURE_CAP, 15);
+  assert.equal(MAX_IMAGE_BYTES, 180_000);
+  assert.match(readFileSync("api/_engine/figures.py", "utf8"), /MAX_FIGURES = 15/);
+  assert.match(readFileSync("api/_engine/figures.py", "utf8"), /MAX_BYTES = 180_000/);
+  assert.doesNotMatch(readFileSync("api/generate.py", "utf8"), /image_src/);
+  const jpegBytes = Buffer.from([0xff, 0xd8, ...Array(40).fill(7)]);
+  const pngBytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...Array(40).fill(8)]);
+  const jpegB64 = jpegBytes.toString("base64");
+  const pngB64 = pngBytes.toString("base64");
+  const named = localFigureSrcs("Pump diagram. data:image/jpeg;base64," + jpegB64 + " end", [{ mime: "image/png", data_base64: pngB64 }]);
+  assert.deepEqual([...named.keys()], ["n2d-0.jpg", "n2d-1.png"]);
+  assert.equal(named.get("n2d-0.jpg"), "data:image/jpeg;base64," + jpegB64);
+  const tooMany = Array.from({ length: 16 }, () => " data:image/jpeg;base64," + jpegB64).join("");
+  assert.equal(localFigureSrcs(tooMany, []).size, 15);
+  assert.match(IMAGE_HELP, /matching card's answer/);
+  assert.match(IMAGE_HELP, /Anki download/);
+  assert.match(IMAGE_HELP, /JPEG and PNG/);
+  assert.match(IMAGE_HELP, /JPEG, PNG, GIF, and WebP/);
+  assert.match(IMAGE_HELP, /15 images per deck/);
+  assert.match(IMAGE_HELP, /shrunk automatically to fit/);
+  assert.match(IMAGE_HELP, /skipped/);
+  assert.match(IMAGE_HELP, /not sent to the AI/);
+  assert.doesNotMatch(IMAGE_HELP, /\$\d/);
+  assert.match(readFileSync("app/try/TryForm.tsx", "utf8"), /imageNote/);
+  assert.match(readFileSync("requirements.txt", "utf8"), /pillow==11\.3\.0/);
+  assert.equal(FAQ.find(([q]) => q === "Are images included?")?.[1], IMAGE_HELP);
+  assert.match(readFileSync("app/try/TryForm.tsx", "utf8"), /IMAGE_HELP/);
+  assert.match(readFileSync("app/guides/content.tsx", "utf8"), /Text inside an image is not read/);
+  assert.match(readFileSync("app/guides/content.tsx", "utf8"), /IMAGE_HELP/);
+}
 // Generated-card tables render only from the engine's fixed HTML. Anything else stays off the preview.
 {
   const html = '<table><thead><tr><th>Market</th><th>Barriers</th></tr></thead><tbody><tr><td>Oligopoly</td><td>High</td></tr></tbody></table>';
@@ -1031,8 +1074,8 @@ assert cloze["tmpls"][0]["qfmt"] == ankigen._CLOZE_QFMT and cloze["tmpls"][0]["a
 assert "{{#DocName}}Source: {{DocName}}" in ankigen._SOURCE_BLOCK and '"{{Source}}"' in ankigen._SOURCE_BLOCK
 assert "(PDF_name)" not in ankigen._CLOZE_AFMT and "(PDF_name)" not in ankigen._BASIC_AFMT
 assert ankigen._SOURCE_BLOCK in ankigen._CLOZE_AFMT and ankigen._SOURCE_BLOCK in ankigen._BASIC_AFMT
-assert [f["name"] for f in basic["flds"]] == ["Front", "Back", "Source", "DocName", "Table"]
-assert [f["name"] for f in cloze["flds"]] == ["Text", "Source", "DocName", "Table"]
+assert [f["name"] for f in basic["flds"]] == ["Front", "Back", "Source", "DocName", "Table", "Image"]
+assert [f["name"] for f in cloze["flds"]] == ["Text", "Source", "DocName", "Table", "Image"]
 assert int(basic["id"]) == ankigen.sid("notes2deck-qa") and int(cloze["id"]) == ankigen.sid("notes2deck-cloze")
 def C(text, unit):
     return {"type":"cloze","text":text,"source":"src","_unit":unit}
@@ -1093,7 +1136,7 @@ try:
 except ValueError as e:
     assert str(e) == "unreadable", e
 wiki = open("scripts/fixtures/wiki-mitochondrion.pdf", "rb").read()
-text, pages = extract.pdf_text(wiki, 300)
+text, pages = extract.pdf_text(wiki, 300)[:2]
 assert pages == 3 and "Mitochondrion" in text and len(text) > 1000, (pages, len(text))
 assert "1Password" not in text and "ology.org" not in text and "Nucleolus" not in text
 assert "Carl Benda" in text and "animals, plants and fungi" in text
@@ -1118,7 +1161,7 @@ sys.path.insert(0, "api")
 sys.path.insert(0, "api/_engine")
 import extract, ankigen
 wiki = open("scripts/fixtures/wiki-mitochondrion.pdf", "rb").read()
-text, pages = extract.pdf_text(wiki, 300)
+text, pages = extract.pdf_text(wiki, 300)[:2]
 rep = ankigen.run(text, stub=True)
 assert pages == 3 and rep["coverage_pct"] >= 90, (pages, rep["coverage_pct"], rep["units"])
 assert rep["uncovered"] == [], rep["uncovered"][:3]
@@ -1465,6 +1508,7 @@ print("extract ok")
 `], { encoding: "utf8" });
   assert.match(out, /extract ok/);
 }
+execFileSync("python3", ["scripts/test_figures.py"], { stdio: "inherit" });
 execFileSync("python3", ["scripts/test_tables.py"], { stdio: "inherit" });
 execFileSync("python3", ["scripts/test_sentry_scrub.py"], { stdio: "inherit" });
 execFileSync("python3", ["scripts/test_prompts_v1.py"], { stdio: "inherit" });

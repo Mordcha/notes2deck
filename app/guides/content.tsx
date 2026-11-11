@@ -1,4 +1,5 @@
 import { UPLOAD_LIMIT_MB, TIERS, CHARS_PER_PAGE, DOCS_PAGES_PER_MONTH, dollarsOf } from "@/lib/plans";
+import { IMAGE_HELP } from "@/lib/image-help";
 
 const uploadMb = `${UPLOAD_LIMIT_MB} MB`;
 const pdfPages = TIERS.docs.maxPdfPages;
@@ -287,7 +288,7 @@ export const GUIDES: Guide[] = [
     faq: [
       ["Will it make up facts from the paper?", "No. Each card keeps the sentence it came from, and cards whose answer is not in that sentence are dropped."],
       ["Can I upload a paper longer than 50 pages?", `Split it into parts. Each upload can be up to ${pdfPages} PDF pages and ${deckChars} characters.`],
-      ["Does it read figures?", "No. Text in images is not read. Facts stated in the text and tables are."],
+      ["Does it read figures?", `No. Text inside an image is not read. Facts stated in the text and tables are. ${IMAGE_HELP}`],
     ],
   },
   {
