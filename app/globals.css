@@ -25,6 +25,7 @@ footer{text-align:center;padding:32px;color:var(--muted);font-size:14px}textarea
 .focus{display:block;margin-top:10px}.focus textarea{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:64px}
 .row{display:flex;gap:14px;align-items:center;margin:12px 0;flex-wrap:wrap}.row .btn{margin-left:auto}.link{background:none;border:0;color:#4f46e5;cursor:pointer;font-size:15px}select{padding:8px;border-radius:8px}
 .error{color:#b91c1c}.warn{color:#b45309}.notice{background:#eef2ff;padding:10px 14px;border-radius:8px}.result{margin-top:24px}
+.result img{max-width:100%;height:auto;display:block;margin-top:8px}
 @media(max-width:720px){
   .steps,.cards,.pricing,.faq-list{grid-template-columns:1fr}
   h1{font-size:32px}

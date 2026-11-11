@@ -16,11 +16,14 @@ from _shared.common import verify, sha, send, read_json, log, release_token, mai
 FIELDS = ("type", "text", "front", "back", "source", "answer")
 SUMMARY_KEYS = ("final_cards", "note_count", "coverage_pct", "card_type", "model", "source_units",
                 "fact_lines", "fact_lines_covered", "prompt_version", "prompt_sha")
-def card_view(c):
+def card_view(c, srcs=None):
     # Preview and assemble input: known fields only, markup stripped, length-capped. Anki HTML is escaped in build().
     n = ankigen.accept_card(c) or {}
     out = {k: n[k] for k in FIELDS if n.get(k)}
     if n.get("tags"): out["tags"] = n["tags"]
+    if n.get("image"): out["image"] = n["image"]
+    src = (srcs or {}).get(n.get("image"))
+    if src: out["image_src"] = src
     return out
 
 def doc_name_of(body):
@@ -28,10 +31,10 @@ def doc_name_of(body):
     if not isinstance(raw, str): return ""
     return ankigen.sanitize_doc_name(raw)
 
-def apkg_b64(cards, deck_name, doc_name=""):
+def apkg_b64(cards, deck_name, doc_name="", media=None):
     fd, path = tempfile.mkstemp(suffix=".apkg"); os.close(fd)
     try:
-        ankigen.build(cards, deck_name, path, doc_name=doc_name)
+        ankigen.build(cards, deck_name, path, doc_name=doc_name, media=media)
         with open(path, "rb") as f: return base64.b64encode(f.read()).decode()
     finally:
         os.remove(path)
@@ -52,12 +55,13 @@ class handler(BaseHTTPRequestHandler):
         text = (body.get("text") or "").strip(); card_type = body.get("card_type", "cloze")
         focus = body.get("focus") if isinstance(body.get("focus"), str) else ""
         doc_name = doc_name_of(body)
+        figures = body.get("figures")
         p, err = verify(body.get("ticket") or "", "gen", sha=sha(text), focus=focus)
         if err: return send(self, 403, {"error": err})
         if len(text) > p["maxChars"] or card_type not in p["cardTypes"] or len(focus) > 300:
             return send(self, 403, {"error": "ticket does not allow this request"})
         try:
-            path, rep = ankigen.generate_deck(text, card_type=card_type, out_path=None, deck_name=p.get("deck", "Notes2Deck"), focus=focus, doc_name=doc_name)
+            path, rep = ankigen.generate_deck(text, card_type=card_type, out_path=None, deck_name=p.get("deck", "Notes2Deck"), focus=focus, doc_name=doc_name, figures=figures)
         except Exception as e:
             # Provider status and a redacted body stay in the server log. The response below does not include them.
             extra = {}
@@ -77,7 +81,12 @@ class handler(BaseHTTPRequestHandler):
             reasoning_tokens=s.get("reasoning_tokens") or 0, calls=s.get("llm_calls") or 0, model=s.get("model"), chars=len(text))
         log("generated", mode=mode, cards=s.get("final_cards"), chars=len(text), est_cost_usd=s.get("est_cost_usd"),
             model=s.get("model"), secs=round(time.time() - t0, 1), job=p.get("job"))
-        out = {"cards": [card_view(c) for c in rep["kept"]],
+        srcs = {}
+        for f in rep.get("figures") or []:
+            data = f.get("data")
+            if isinstance(data, (bytes, bytearray)) and f.get("name"):
+                srcs[f["name"]] = "data:image/jpeg;base64," + base64.b64encode(data).decode()
+        out = {"cards": [card_view(c, srcs) for c in rep["kept"]],
                "summary": {k: s.get(k) for k in SUMMARY_KEYS if s.get(k) is not None}}
         # Signed at charge time so the page can replace "N pages left" without a reload.
         left = p.get("pagesLeft")
@@ -113,8 +122,11 @@ class handler(BaseHTTPRequestHandler):
         else:
             kept, removed = ankigen.dedupe(clean)
             kept = ankigen.merge_clozes(kept)
+        from _engine.figures import from_request, attach_figures, media_for
+        figs = from_request(body.get("figures"))
+        attach_figures(kept, figs)
         log("assembled", job=p.get("job"), cards_in=len(clean), kept=len(kept), duplicates=len(removed))
-        out = {"apkg_base64": apkg_b64(kept, p.get("deck", "Notes2Deck"), doc_name), "filename": "notes2deck.apkg",
+        out = {"apkg_base64": apkg_b64(kept, p.get("deck", "Notes2Deck"), doc_name, media_for(kept, figs)), "filename": "notes2deck.apkg",
                "doc_name": doc_name,
                "final_cards": ankigen.study_count(kept), "note_count": len(kept), "duplicates_removed": len(removed)}
         left = p.get("pagesLeft")

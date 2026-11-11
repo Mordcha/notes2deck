@@ -15,6 +15,7 @@ import { plainNotes, plainFocus } from "../lib/text";
 import { allow, refundCharge, holdAttempt, signRelease, releaseFreeAttempt, signTicket, underLimit, reserveSpend, FREE_DAILY_CAP_USD, DAILY_CAP_USD } from "../lib/limits";
 import { missingStripeCustomer, dropStaleBilling } from "../lib/stripe-customer";
 import { turnstileEnabled } from "../lib/turnstile";
+import { safeImageSrc } from "../lib/card-image";
 import { createTurnstileTokens, freshTurnstileToken } from "../lib/turnstile-token";
 import { claimGrant, claimRevoke } from "../lib/grants";
 import { applyDayPassRevoke, dayPassRevokeAction, isFullRefund } from "../lib/day-pass-revoke";
@@ -391,6 +392,15 @@ assert.equal(missingStripeCustomer(null), false);
     process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = "site";
     assert.equal(turnstileEnabled(), true);
   } finally { restore(); }
+}
+
+// Card figures render only from a JPEG data URL we issued. Remote and script URLs stay off the preview.
+{
+  const jpeg = "data:image/jpeg;base64," + "A".repeat(60);
+  assert.equal(safeImageSrc(jpeg), jpeg);
+  assert.equal(safeImageSrc("https://evil.test/a.jpg"), null);
+  assert.equal(safeImageSrc("data:image/svg+xml;base64," + "A".repeat(60)), null);
+  assert.equal(safeImageSrc("data:image/jpeg;base64," + "A".repeat(20)), null);
 }
 
 // /try must not post a Turnstile token before the widget callback, and must not reuse one.
@@ -1018,8 +1028,8 @@ assert cloze["tmpls"][0]["qfmt"] == ankigen._CLOZE_QFMT and cloze["tmpls"][0]["a
 assert "{{#DocName}}Source: {{DocName}}" in ankigen._SOURCE_BLOCK and '"{{Source}}"' in ankigen._SOURCE_BLOCK
 assert "(PDF_name)" not in ankigen._CLOZE_AFMT and "(PDF_name)" not in ankigen._BASIC_AFMT
 assert ankigen._SOURCE_BLOCK in ankigen._CLOZE_AFMT and ankigen._SOURCE_BLOCK in ankigen._BASIC_AFMT
-assert [f["name"] for f in basic["flds"]] == ["Front", "Back", "Source", "DocName"]
-assert [f["name"] for f in cloze["flds"]] == ["Text", "Source", "DocName"]
+assert [f["name"] for f in basic["flds"]] == ["Front", "Back", "Source", "DocName", "Image"]
+assert [f["name"] for f in cloze["flds"]] == ["Text", "Source", "DocName", "Image"]
 assert int(basic["id"]) == ankigen.sid("notes2deck-qa") and int(cloze["id"]) == ankigen.sid("notes2deck-cloze")
 def C(text, unit):
     return {"type":"cloze","text":text,"source":"src","_unit":unit}
@@ -1080,7 +1090,7 @@ try:
 except ValueError as e:
     assert str(e) == "unreadable", e
 wiki = open("scripts/fixtures/wiki-mitochondrion.pdf", "rb").read()
-text, pages = extract.pdf_text(wiki, 300)
+text, pages = extract.pdf_text(wiki, 300)[:2]
 assert pages == 3 and "Mitochondrion" in text and len(text) > 1000, (pages, len(text))
 assert "1Password" not in text and "ology.org" not in text and "Nucleolus" not in text
 assert "Carl Benda" in text and "animals, plants and fungi" in text
@@ -1105,7 +1115,7 @@ sys.path.insert(0, "api")
 sys.path.insert(0, "api/_engine")
 import extract, ankigen
 wiki = open("scripts/fixtures/wiki-mitochondrion.pdf", "rb").read()
-text, pages = extract.pdf_text(wiki, 300)
+text, pages = extract.pdf_text(wiki, 300)[:2]
 rep = ankigen.run(text, stub=True)
 assert pages == 3 and rep["coverage_pct"] >= 90, (pages, rep["coverage_pct"], rep["units"])
 assert rep["uncovered"] == [], rep["uncovered"][:3]
@@ -1452,6 +1462,7 @@ print("extract ok")
 `], { encoding: "utf8" });
   assert.match(out, /extract ok/);
 }
+execFileSync("python3", ["scripts/test_figures.py"], { stdio: "inherit" });
 execFileSync("python3", ["scripts/test_sentry_scrub.py"], { stdio: "inherit" });
 execFileSync("python3", ["scripts/test_prompts_v1.py"], { stdio: "inherit" });
 console.log("unit tests passed");

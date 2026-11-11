@@ -50,13 +50,19 @@ def pdf_text(data, max_pages, max_chars=DEFAULT_MAX_CHARS):
         try:
             n = len(doc)
             if n > max_pages: raise ValueError(f"pages:{n}")
-            parts, total = [], 0
+            parts, total, figures = [], 0, []
             for i in range(n):
                 page = doc[i]
                 try:
                     tp = page.get_textpage()
                     try: t = (tp.get_text_bounded() or "").replace("\r\n", "\n").replace("\r", "\n").strip()
                     finally: tp.close()
+                    if t and len(figures) < 8:
+                        try:
+                            from _engine.figures import page_figures
+                            figures.extend(page_figures(page, t, i, 8 - len(figures)))
+                        except Exception:
+                            pass
                 finally: page.close()
                 if not t: continue
                 total += len(t)
@@ -64,7 +70,7 @@ def pdf_text(data, max_pages, max_chars=DEFAULT_MAX_CHARS):
                 parts.append(t)
             text = clean_document("\n\n".join(parts))
             if len(text) > max_chars: raise ValueError(f"chars:{len(text)}")
-            return text, n
+            return text, n, figures
         finally:
             doc.close()
     try:
@@ -140,7 +146,7 @@ class handler(BaseHTTPRequestHandler):
     def _extract(self, data, max_pages, max_chars):
         split = SPLIT.format(pages=max_pages, chars=f"{max_chars:,}")
         try:
-            text, pages = pdf_text(data, max_pages, max_chars)
+            text, pages, figures = pdf_text(data, max_pages, max_chars)
         except ValueError as e:
             msg = str(e)
             if msg.startswith("pages:"):
@@ -157,5 +163,9 @@ class handler(BaseHTTPRequestHandler):
             return (422, {"error": "Could not read this PDF."})
         if len(text.strip()) < 40:
             return (422, {"error": "No selectable text found. Scanned PDFs (images) aren't supported yet."})
-        log("extracted", pdf_pages=pages, chars=len(text))
-        return (200, {"text": text, "pdf_pages": pages, "chars": len(text)})
+        log("extracted", pdf_pages=pages, chars=len(text), figures=len(figures))
+        out = {"text": text, "pdf_pages": pages, "chars": len(text)}
+        if figures:
+            out["figures"] = [{"id": f"f{n}", "page": f["page"], "near": f["near"], "mime": "image/jpeg",
+                               "data_base64": base64.b64encode(f["data"]).decode()} for n, f in enumerate(figures)]
+        return (200, out)
