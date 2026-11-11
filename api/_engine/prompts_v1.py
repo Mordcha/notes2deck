@@ -1888,6 +1888,8 @@ def generate_deck_v1(text, card_type="cloze", out_path=None, deck_name="Notes2De
     if not os.environ.get("XAI_API_KEY"):
         raise PromptV1Error("XAI_API_KEY is required for prompts v1")
     rep = run_v1(text, kind, focus)
+    from tables import attach_tables
+    attach_tables(rep["kept"], text)
     out_path = out_path or tempfile.mkstemp(suffix=".apkg", prefix="notes2deck_")[1]
     ankigen.build(rep["kept"], deck_name, out_path, doc_name=doc_name)
     pi, po = ankigen.PRICES.get(MODEL, (0, 0))

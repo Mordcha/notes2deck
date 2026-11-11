@@ -389,11 +389,12 @@ def main():
         os.makedirs(named_dir)
         with zipfile.ZipFile(out2) as z: z.extract("collection.anki2", named_dir)
         named = [r[0].split("\x1f") for r in sqlite3.connect(os.path.join(named_dir, "collection.anki2")).execute("select flds from notes")]
-    srcs = sorted(r[-2] for r in rows)
-    expect(all(r[-1] == "" for r in rows), "paste deck leaves DocName empty: %r" % rows)
+    srcs = sorted(r[-3] for r in rows)
+    expect(all(r[-2] == "" for r in rows), "paste deck leaves DocName empty: %r" % rows)
+    expect(all(r[-1] == "" for r in rows), "these cards have no table: %r" % rows)
     expect(srcs == sorted(["1%-6% of all ED patients will present with severe hypertension", "presence of end-organ damage defines disease",
                            "aquaporins = water channels"]), "apkg Source fields have no line tags: %r" % srcs)
-    expect(named[0][-1] == "SIR bleeding-risk.pdf" and named[0][-2].startswith("1%-6%"), "pdf name is its own field: %r" % named)
+    expect(named[0][-2] == "SIR bleeding-risk.pdf" and named[0][-3].startswith("1%-6%"), "pdf name is its own field: %r" % named)
     expect(ankigen.format_source_line("", "classed as high bleeding risk") == '"classed as high bleeding risk"', "paste source has no name line")
     expect(ankigen.format_source_line("SIR bleeding-risk.pdf", "classed as high bleeding risk") == 'Source: SIR bleeding-risk.pdf\n"classed as high bleeding risk"', "pdf source names the file")
     expect(ankigen.sanitize_doc_name("C:/Users/a/SIR.pdf") == "SIR.pdf" and ankigen.sanitize_doc_name("  ") == "", "doc name is a basename")
