@@ -148,13 +148,13 @@ export const GUIDES: Guide[] = [
       },
     ],
     steps: [
-      { title: "Pick one section.", text: "Choose a unit, a chapter, or the part of the guide for one exam. Smaller decks are easier to review and easier to fix." },
-      { title: "Trim what you will not study.", text: "Save only the pages you need. Leave out the cover, the table of contents, and answer keys you do not want as cards." },
-      { title: "Upload the PDF on Full docs.", text: "On the [Try page](/try), choose Upload PDF / .txt / .md. The counter shows the page cost before you make the deck." },
-      { title: "Add a focus if you want one.", text: "The optional focus box takes a short hint, such as “definitions and formulas only” or “skip the practice questions”." },
-      { title: "Choose Cloze or Basic.", text: "Cloze blanks a word or phrase in a sentence. Basic asks a short question. If you are not sure, read [Cloze vs Basic cards](/guides/cloze-vs-basic-cards)." },
-      { title: "Make the deck and read the coverage line.", text: "It shows how many cards you got and what share of your lines got at least one card. Headers, page numbers, and blank prompts often stay uncovered. That gap is expected." },
-      { title: "Import the .apkg.", text: "Double-click the file with Anki open, or use File → Import. AnkiDroid and AnkiMobile open .apkg files too." },
+      { title: "Pick one section", text: "Choose a unit, a chapter, or the part of the guide for one exam. Smaller decks are easier to review and easier to fix." },
+      { title: "Trim what you will not study", text: "Save only the pages you need. Leave out the cover, the table of contents, and answer keys you do not want as cards." },
+      { title: "Upload the PDF on Full docs", text: "On the [Try page](/try), choose Upload PDF / .txt / .md. The counter shows the page cost before you make the deck." },
+      { title: "Add a focus if you want one", text: "The optional focus box takes a short hint, such as “definitions and formulas only” or “skip the practice questions”." },
+      { title: "Choose Cloze or Basic", text: "Cloze blanks a word or phrase in a sentence. Basic asks a short question. If you are not sure, read [Cloze vs Basic cards](/guides/cloze-vs-basic-cards)." },
+      { title: "Make the deck and read the coverage line", text: "It shows how many cards you got and what share of your lines got at least one card. Headers, page numbers, and blank prompts often stay uncovered. That gap is expected." },
+      { title: "Import the .apkg", text: "Double-click the file with Anki open, or use File → Import. AnkiDroid and AnkiMobile open .apkg files too." },
     ],
     sections: [
       {
