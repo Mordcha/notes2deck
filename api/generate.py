@@ -5,7 +5,7 @@
 Wraps the Notes2Deck engine (vendored copy of proto/ankigen.py in api/_engine; refresh with `npm run sync-engine`).
 Plan, rate limits, page quota and spend cap are enforced by the Next.js route /api/ticket, which signs single-use,
 2-minute tickets bound to the exact text (or job). XAI_API_KEY stays server-side."""
-import base64, os, sys, tempfile, time
+import base64, json, os, sys, tempfile, time
 from http.server import BaseHTTPRequestHandler
 
 HERE = os.path.dirname(__file__)
@@ -38,6 +38,19 @@ def apkg_b64(cards, deck_name, doc_name="", media=None):
         with open(path, "rb") as f: return base64.b64encode(f.read()).decode()
     finally:
         os.remove(path)
+
+def pack_download(cards, figs, deck_name, doc_name, extra):
+    """Fit images so the base64 .apkg stays under the response budget, then encode it."""
+    from _engine.figures import fit_for_response, media_for
+    def measure(media):
+        fd, path = tempfile.mkstemp(suffix=".apkg"); os.close(fd)
+        try:
+            ankigen.build(cards, deck_name, path, doc_name=doc_name, media=media)
+            return os.path.getsize(path)
+        finally:
+            os.remove(path)
+    note = fit_for_response(cards, figs, measure, extra)
+    return apkg_b64(cards, deck_name, doc_name, media_for(cards, figs)), note
 
 class handler(BaseHTTPRequestHandler):
     def do_GET(self):
@@ -81,18 +94,24 @@ class handler(BaseHTTPRequestHandler):
             reasoning_tokens=s.get("reasoning_tokens") or 0, calls=s.get("llm_calls") or 0, model=s.get("model"), chars=len(text))
         log("generated", mode=mode, cards=s.get("final_cards"), chars=len(text), est_cost_usd=s.get("est_cost_usd"),
             model=s.get("model"), secs=round(time.time() - t0, 1), job=p.get("job"))
-        out = {"cards": [card_view(c) for c in rep["kept"]],
-               "summary": {k: s.get(k) for k in SUMMARY_KEYS if s.get(k) is not None}}
+        kept = rep["kept"]
+        figs = rep.get("figures") or []
         # Signed at charge time so the page can replace "N pages left" without a reload.
         left = p.get("pagesLeft")
-        if type(left) is int and left >= 0: out["pagesLeft"] = left
         try:
             if mode == "deck":
-                with open(path, "rb") as f: out["apkg_base64"] = base64.b64encode(f.read()).decode()
-                out["filename"] = "notes2deck.apkg"
-                out["doc_name"] = doc_name
+                extra = len(json.dumps([card_view(c) for c in kept], separators=(",", ":")).encode()) + 1200
+                b64, note = pack_download(kept, figs, p.get("deck", "Notes2Deck"), doc_name, extra)
+                out = {"cards": [card_view(c) for c in kept],
+                       "summary": {k: s.get(k) for k in SUMMARY_KEYS if s.get(k) is not None},
+                       "apkg_base64": b64, "filename": "notes2deck.apkg", "doc_name": doc_name}
+                if note: out["image_note"] = note
+            else:
+                out = {"cards": [card_view(c) for c in kept],
+                       "summary": {k: s.get(k) for k in SUMMARY_KEYS if s.get(k) is not None}}
         finally:
             os.remove(path)
+        if type(left) is int and left >= 0: out["pagesLeft"] = left
         return send(self, 200, out)
 
     def assemble(self, body):
@@ -117,13 +136,15 @@ class handler(BaseHTTPRequestHandler):
         else:
             kept, removed = ankigen.dedupe(clean)
             kept = ankigen.merge_clozes(kept)
-        from _engine.figures import from_request, attach_figures, media_for
+        from _engine.figures import from_request, attach_figures
         figs = from_request(body.get("figures"))
         attach_figures(kept, figs)
         log("assembled", job=p.get("job"), cards_in=len(clean), kept=len(kept), duplicates=len(removed))
-        out = {"apkg_base64": apkg_b64(kept, p.get("deck", "Notes2Deck"), doc_name, media_for(kept, figs)), "filename": "notes2deck.apkg",
+        b64, note = pack_download(kept, figs, p.get("deck", "Notes2Deck"), doc_name, 2000)
+        out = {"apkg_base64": b64, "filename": "notes2deck.apkg",
                "doc_name": doc_name,
                "final_cards": ankigen.study_count(kept), "note_count": len(kept), "duplicates_removed": len(removed)}
+        if note: out["image_note"] = note
         left = p.get("pagesLeft")
         if type(left) is int and left >= 0: out["pagesLeft"] = left
         return send(self, 200, out)

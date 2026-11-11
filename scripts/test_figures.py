@@ -3,7 +3,7 @@ import base64, os, sqlite3, sys, tempfile, zipfile
 sys.path.insert(0, "api")
 sys.path.insert(0, "api/_engine")
 import ankigen
-from figures import attach_figures, bitmap_to_png, encode_png, from_request, media_for, prepare, split_data_uris
+from figures import attach_figures, bitmap_to_png, encode_png, fit_for_response, fit_image, from_request, image_note, media_for, prepare, split_data_uris, MAX_BYTES, TARGET_RESPONSE, _b64_len
 
 JPEG = bytes.fromhex("ffd8ffe000104a46494600010100000100010000ffdb004300") + b"\x00" * 64 + bytes.fromhex("ffd9")
 assert JPEG[:2] == b"\xff\xd8" and len(JPEG) <= 180_000
@@ -146,4 +146,62 @@ ida = flate.index(b"IDAT")
 pixels = zlib.decompress(flate[ida + 4:ida + 4 + struct.unpack(">I", flate[ida - 4:ida])[0]])
 assert pixels[1:5] == bytes([255, 0, 0, 255]) and pixels[1 + 24 * 4:5 + 24 * 4] == bytes([255, 0, 0, 128])
 assert "sodium pump" in flate_figs[0]["near"]
+
+assert image_note(1, 0) == "1 image was reduced to fit the download."
+assert image_note(2, 1) == "2 images were reduced to fit the download. 1 image was left out so the download could be sent."
+assert image_note(0, 0) == ""
+
+from PIL import Image
+import io, random
+rnd = random.Random(3)
+photo = Image.frombytes("RGB", (640, 480), bytes(rnd.randrange(256) for _ in range(640 * 480 * 3)))
+buf = io.BytesIO(); photo.save(buf, "JPEG", quality=95)
+big_jpeg = buf.getvalue()
+assert len(big_jpeg) > MAX_BYTES
+shrunk = fit_image(big_jpeg)
+assert shrunk and shrunk[1] == "image/jpeg" and shrunk[2] is True and MAX_BYTES >= len(shrunk[0]) > 32
+same = fit_image(shrunk[0])
+assert same[0] == shrunk[0] and same[2] is False
+kept = from_request([{"mime": "image/jpeg", "near": near, "data_base64": base64.b64encode(big_jpeg).decode()}])
+assert len(kept) == 1 and kept[0]["name"].endswith(".jpg") and kept[0]["reduced"] and len(kept[0]["data"]) <= MAX_BYTES
+uri_text, uri_figs = split_data_uris("Pump figure. data:image/jpeg;base64," + base64.b64encode(big_jpeg).decode())
+assert "base64" not in uri_text and uri_figs[0]["reduced"] and uri_figs[0]["mime"] == "image/jpeg"
+
+noise = bytes(rnd.randrange(256) if i % 4 != 3 else (40 if (i // 4) % 2 == 0 else 255) for i in range(320 * 240 * 4))
+diagram = Image.frombytes("RGBA", (320, 240), noise)
+buf = io.BytesIO(); diagram.save(buf, "PNG")
+big_png = buf.getvalue()
+assert len(big_png) > MAX_BYTES
+png_fit = fit_image(big_png)
+assert png_fit and png_fit[1] == "image/png" and len(png_fit[0]) <= MAX_BYTES
+re = Image.open(io.BytesIO(png_fit[0])).convert("RGBA")
+assert re.getpixel((2, 1))[3] < 255 and re.getpixel((1, 1))[3] == 255
+
+buf = io.BytesIO(); photo.save(buf, "GIF")
+big_gif = buf.getvalue()
+assert len(big_gif) > MAX_BYTES and fit_image(big_gif)[1] in ("image/jpeg", "image/png")
+buf = io.BytesIO(); photo.save(buf, "WEBP", quality=90)
+big_webp = buf.getvalue()
+assert len(big_webp) > MAX_BYTES and fit_image(big_webp)[1] == "image/jpeg"
+assert fit_image(b"this is not an image at all, really") is None
+
+pack_figs, pack_cards = [], []
+for i in range(4):
+    pack_figs.append({"name": f"n2d-{i}.jpg", "mime": "image/jpeg", "data": shrunk[0], "original": big_jpeg, "reduced": True, "pixels": 640 * 480})
+    pack_cards.append({"type": "cloze", "text": f"Pump {i} moves {{{{c1::ions}}}} out.", "source": quote, "image": f"n2d-{i}.jpg"})
+def measure(media, base):
+    return base + sum(len(b) for _, b in media)
+note = fit_for_response(pack_cards, pack_figs, lambda media: measure(media, 2_600_000), 0)
+size = _b64_len(measure(media_for(pack_cards, pack_figs), 2_600_000))
+assert size <= TARGET_RESPONSE, (note, size)
+assert "reduced" in note and all(c.get("image") for c in pack_cards)
+
+drop_figs, drop_cards = [], []
+for i in range(3):
+    drop_figs.append({"name": f"n2d-{i}.jpg", "mime": "image/jpeg", "data": shrunk[0], "original": big_jpeg, "reduced": False, "pixels": (i + 1) * 1000})
+    drop_cards.append({"type": "cloze", "text": f"Pump {i} moves {{{{c1::ions}}}} out.", "source": quote, "image": f"n2d-{i}.jpg"})
+# Cards alone already fill the budget, so shrinking cannot save the download. The smallest picture is left out first.
+drop_note = fit_for_response(drop_cards, drop_figs, lambda media: measure(media, 3_200_000), 0)
+assert "left out" in drop_note and "could be sent" not in drop_note
+assert drop_cards[0].get("image") in (None, "") and drop_figs[0].get("dropped")
 print("figures ok")

@@ -167,5 +167,6 @@ class handler(BaseHTTPRequestHandler):
         out = {"text": text, "pdf_pages": pages, "chars": len(text)}
         if figures:
             out["figures"] = [{"id": f"f{n}", "page": f["page"], "near": f["near"], "mime": f["mime"],
+                               "reduced": bool(f.get("reduced")),
                                "data_base64": base64.b64encode(f["data"]).decode()} for n, f in enumerate(figures)]
         return (200, out)

@@ -9,7 +9,7 @@ import { createTurnstileTokens, freshTurnstileToken } from "@/lib/turnstile-toke
 
 type Card = { type: "cloze" | "qa"; text?: string; front?: string; back?: string; source: string; image?: string; image_src?: string };
 type Figure = { id: string; page: number; near: string; mime: string; data_base64: string };
-type Result = { cards: Card[]; finalCards: number; notes?: number; coverage: number | null; url: string; filename: string; duplicates?: number };
+type Result = { cards: Card[]; finalCards: number; notes?: number; coverage: number | null; url: string; filename: string; duplicates?: number; imageNote?: string };
 type Tier = "free" | "paste" | "docs";
 declare global {
   interface Window {
@@ -157,14 +157,14 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
       notePages(t.pagesLeft);
       if (t.mode === "deck") {
         setStatus("Writing your cards… (usually under a minute)");
-        const j = await generate<{ cards: Card[]; summary: { final_cards: number; note_count?: number; coverage_pct: number }; apkg_base64: string; filename: string; pagesLeft?: number }>({ ...body, doc_name: docName, mode: "deck", ticket: t.ticket });
+        const j = await generate<{ cards: Card[]; summary: { final_cards: number; note_count?: number; coverage_pct: number }; apkg_base64: string; filename: string; pagesLeft?: number; image_note?: string }>({ ...body, doc_name: docName, mode: "deck", ticket: t.ticket });
         notePages(j.pagesLeft);
         const srcs = localFigureSrcs(notes, figures);
         const cards = j.cards.map((c) => {
           const image_src = c.image ? srcs.get(c.image) : undefined;
           return image_src ? { ...c, image_src } : c;
         });
-        setRes({ cards, finalCards: j.summary.final_cards, notes: j.summary.note_count, coverage: j.summary.coverage_pct, url: toBlobUrl(j.apkg_base64), filename: j.filename });
+        setRes({ cards, finalCards: j.summary.final_cards, notes: j.summary.note_count, coverage: j.summary.coverage_pct, url: toBlobUrl(j.apkg_base64), filename: j.filename, imageNote: j.image_note || "" });
         void ackJob(t.job);
       } else {
         const n = t.chunks.length; const all: Card[][] = new Array(n); let done = 0; let cov = 0; let factN = 0; let factHit = 0; let sawFacts = false;
@@ -185,11 +185,11 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
         await Promise.all([worker(), worker(), worker()]);
         setStatus("Merging sections and removing duplicates…");
         const merged = all.flat();
-        const a = await generate<{ apkg_base64: string; filename: string; final_cards: number; note_count?: number; duplicates_removed: number; pagesLeft?: number }>({ mode: "assemble", job: t.job, cards: merged, doc_name: docName, ticket: t.assembleTicket, ...(figures.length ? { figures } : {}) });
+        const a = await generate<{ apkg_base64: string; filename: string; final_cards: number; note_count?: number; duplicates_removed: number; pagesLeft?: number; image_note?: string }>({ mode: "assemble", job: t.job, cards: merged, doc_name: docName, ticket: t.assembleTicket, ...(figures.length ? { figures } : {}) });
         notePages(a.pagesLeft);
         const totalLen = t.chunks.reduce((s, c) => s + c.text.length, 0);
         const coverage = sawFacts ? (factN ? Math.round((1000 * factHit) / factN) / 10 : 0) : Math.round((cov / totalLen) * 10) / 10;
-        setRes({ cards: merged.slice(0, 60), finalCards: a.final_cards, notes: a.note_count, coverage, url: toBlobUrl(a.apkg_base64), filename: a.filename, duplicates: a.duplicates_removed });
+        setRes({ cards: merged.slice(0, 60), finalCards: a.final_cards, notes: a.note_count, coverage, url: toBlobUrl(a.apkg_base64), filename: a.filename, duplicates: a.duplicates_removed, imageNote: a.image_note || "" });
         void ackJob(t.job);
       }
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); setStatus(""); }
@@ -280,6 +280,7 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
     {err && !(overFree && err.includes("free demo is capped")) && <p className="error" role="alert">{err}</p>}
     {res && <div className="result">
       <p><b>{res.finalCards} cards</b>{res.notes != null && res.notes !== res.finalCards && <> from {res.notes} notes</>}{res.coverage != null && <> · {res.coverage}% of {promptsV1 ? "fact lines" : "your lines"} covered</>}{res.duplicates ? <> · {res.duplicates} duplicates removed</> : null} · <a className="btn sm" href={res.url} download={res.filename}>Download .apkg</a></p>
+      {res.imageNote ? <p className="small">{res.imageNote}</p> : null}
       {res.cards.length < res.finalCards && <p className="small">Showing a preview of {res.cards.length} cards. The download has all of them.</p>}
       {res.finalCards === 0 && <p className="warn">No cards could be made from this text. Try notes with concrete facts (definitions, names, numbers).</p>}
       <div className="cards">{res.cards.map((c, i) => <div className="card" key={i}>
