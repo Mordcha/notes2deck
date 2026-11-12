@@ -21,7 +21,7 @@ const tryForm: GuideFigure = { src: "/guides/try-form-desktop.webp", alt: "Notes
 const tryPreview: GuideFigure = { src: "/guides/try-preview-desktop.webp", alt: "Deck result with coverage line and Download .apkg button", width: 1280, height: 693 };
 const sampleCards: GuideFigure = { src: "/guides/sample-cards-desktop.webp", alt: "Sample Cloze and Basic cards from biology notes", width: 710, height: 460 };
 const notionPublish: GuideFigure = { src: "/guides/notion-publish-desktop.webp", alt: "Notion Share Publish tab with Publish to web panel", width: 545, height: 345 };
-const ankiImport: GuideFigure = { src: "/guides/anki-import-desktop.webp", alt: "How it works step 3: Import into Anki", width: 690, height: 190 };
+const ankiImport: GuideFigure = { src: "/guides/import-apkg.svg", alt: "Import an .apkg file into Anki desktop (double-click or File → Import), AnkiDroid, or AnkiMobile.", width: 1280, height: 693 };
 export type GuidePart = { kind: "p"; text: string } | { kind: "ul"; items: string[] };
 export type GuideBlock = { heading: string; text: string; parts?: GuidePart[] };
 export type Guide = {
@@ -84,7 +84,7 @@ export const GUIDES: Guide[] = [
     ],
     tip: "Cut what you will not study. Reference lists, appendices, and title pages add characters but not useful cards.",
     examples: [
-      { kind: "cloze", text: "The Na+/K+ pump moves {{c1::3 Na+ out and 2 K+ in}} per ATP.", source: "Na+/K+ pump moves 3 Na+ out and 2 K+ in per ATP" },
+      { kind: "cloze", text: "The Na+/K+ pump moves {{c1::3}} Na+ out of the cell per ATP.", source: "Na+/K+ pump moves 3 Na+ out and 2 K+ in per ATP" },
       { kind: "basic", front: "Who discovered aquaporins?", back: "Peter Agre", source: "aquaporins = water channels, discovered by Peter Agre (Nobel Chem 2003)" },
     ],
     snippet: "result",
@@ -189,7 +189,7 @@ export const GUIDES: Guide[] = [
       },
     ],
     examples: [
-      { kind: "cloze", text: "The Na+/K+ pump moves {{c1::3 Na+ out and 2 K+ in}} per ATP.", source: "Na+/K+ pump moves 3 Na+ out and 2 K+ in per ATP" },
+      { kind: "cloze", text: "The Na+/K+ pump moves {{c1::3}} Na+ out of the cell per ATP.", source: "Na+/K+ pump moves 3 Na+ out and 2 K+ in per ATP" },
       { kind: "basic", front: "Who discovered aquaporins?", back: "Peter Agre", source: "aquaporins = water channels, discovered by Peter Agre (Nobel Chem 2003)" },
     ],
     snippet: "result",
@@ -234,7 +234,7 @@ export const GUIDES: Guide[] = [
     ],
     tip: "Diagrams are not read. If a slide is only a picture, add a line in the speaker notes that states the fact, then export with notes.",
     examples: [
-      { kind: "cloze", text: "The fluid mosaic model was proposed by {{c1::Singer and Nicolson}} in 1972.", source: "fluid mosaic model proposed by Singer and Nicolson in 1972" },
+      { kind: "cloze", text: "The fluid mosaic model was proposed by {{c1::Singer and Nicolson}}.", source: "fluid mosaic model proposed by Singer and Nicolson in 1972" },
       { kind: "basic", front: "What is an aquaporin?", back: "A water channel", source: "aquaporins = water channels, discovered by Peter Agre (Nobel Chem 2003)" },
     ],
     snippet: "result",
@@ -283,8 +283,8 @@ export const GUIDES: Guide[] = [
     ],
     tip: "Numbers stay exact. A card is kept only if its answer appears in the source sentence.",
     examples: [
-      { kind: "cloze", text: "Small nonpolar molecules ({{c1::O2}}, CO2, N2) cross the plasma membrane easily.", source: "selectively permeable: small nonpolar molecules (O2, CO2, N2) cross easily" },
-      { kind: "basic", front: "What does the Na+/K+ pump move per ATP?", back: "3 Na+ out and 2 K+ in", source: "Na+/K+ pump moves 3 Na+ out and 2 K+ in per ATP" },
+      { kind: "cloze", text: "The cell membrane is {{c1::selectively permeable}} to small molecules such as O2.", source: "selectively permeable: small nonpolar molecules (O2, CO2, N2) cross easily" },
+      { kind: "basic", front: "How many K+ ions does the Na+/K+ pump move in per ATP?", back: "2", source: "Na+/K+ pump moves 3 Na+ out and 2 K+ in per ATP" },
     ],
     snippet: "result",
     close: `Copy the abstract into the free demo, which takes about ${freeChars} characters, and see what the cards look like. For the full paper, Full docs adds PDF upload.`,
@@ -317,8 +317,8 @@ export const GUIDES: Guide[] = [
     ],
     tip: "A list of three molecules is three cards that share the same context, not one card whose back is “O2, CO2, N2”.",
     examples: [
-      { kind: "basic", front: "Who proposed the fluid mosaic model, and in what year?", back: "Singer and Nicolson, 1972", source: "fluid mosaic model proposed by Singer and Nicolson in 1972" },
-      { kind: "cloze", text: "Small nonpolar molecules like {{c1::oxygen}}, CO2, and N2 cross the plasma membrane freely.", source: "Small nonpolar molecules like oxygen, CO2, and N2 cross the plasma membrane freely." },
+      { kind: "basic", front: "In what year was the fluid mosaic model proposed?", back: "1972", source: "fluid mosaic model proposed by Singer and Nicolson in 1972" },
+      { kind: "cloze", text: "Oxygen is a small {{c1::nonpolar}} molecule.", source: "Small nonpolar molecules like oxygen, CO2, and N2 cross the plasma membrane freely." },
     ],
     exampleFigure: sampleCards,
     related: ["cloze-vs-basic-cards", "lecture-notes-to-anki"],
@@ -336,14 +336,14 @@ export const GUIDES: Guide[] = [
     intro: "Anki’s Cloze note type hides part of a sentence. Anki’s Basic note type shows a front and asks for the back. Notes2Deck writes both, and the deck names them Notes2Deck Cloze and Notes2Deck Basic.",
     steps: [
       { title: "Choose Cloze for a sentence-shaped fact", text: "Definitions, dates, numbers, and names already sit in a sentence. A deletion keeps the wording you want to remember, such as a formula like MR = MC." },
-      { title: "Choose Basic for a cue that is not in the sentence", text: "“What does the Na+/K+ pump move per ATP?” is a question you wrote. The notes never asked it. That is a Basic front, with a short back." },
+      { title: "Choose Basic for a cue that is not in the sentence", text: "“How many Na+ ions does the Na+/K+ pump move out per ATP?” is a question you wrote. The notes never asked it. That is a Basic front, with a short back." },
       { title: "Pick the card type on the Try page", text: "Cloze is the default. Basic is the other choice in the card-type menu. Paid plans can request both note types in one deck. That option is marked beta." },
       { title: "Expect one card from a Basic note", text: "Notes2Deck Basic has a single card template. It does not add the reversed “Back → Front” card that Anki’s “Basic (and reversed card)” note type adds. A Cloze note with c1 and c2 produces two cards." },
     ],
     tip: "Three different deletions on one note (c1, c2, c3) are three sibling cards, still one sentence studied three ways. For one fact, use a single deletion. The same cloze number, repeated, hides every copy on one card.",
     examples: [
       { kind: "cloze", text: "Aquaporins were discovered by {{c1::Peter Agre}}.", source: "aquaporins = water channels, discovered by Peter Agre (Nobel Chem 2003)" },
-      { kind: "basic", front: "What does the Na+/K+ pump move per ATP?", back: "3 Na+ out and 2 K+ in", source: "Na+/K+ pump moves 3 Na+ out and 2 K+ in per ATP" },
+      { kind: "basic", front: "How many Na+ ions does the Na+/K+ pump move out per ATP?", back: "3", source: "Na+/K+ pump moves 3 Na+ out and 2 K+ in per ATP" },
     ],
     exampleFigure: sampleCards,
     snippet: "cardtype",
@@ -368,7 +368,7 @@ export const GUIDES: Guide[] = [
     ],
     tip: "A to-do is imported as a bullet, so remove checklist items you do not want to study. Images, files, and embeds are skipped. Each card still keeps the line it came from.",
     examples: [
-      { kind: "cloze", text: "The fluid mosaic model was proposed by {{c1::Singer and Nicolson}} in 1972.", source: "fluid mosaic model proposed by Singer and Nicolson in 1972" },
+      { kind: "cloze", text: "The fluid mosaic model was proposed by {{c1::Singer and Nicolson}}.", source: "fluid mosaic model proposed by Singer and Nicolson in 1972" },
       { kind: "basic", front: "What is an aquaporin?", back: "A water channel", source: "aquaporins = water channels, discovered by Peter Agre (Nobel Chem 2003)" },
     ],
     snippet: "notion",
@@ -393,7 +393,7 @@ export const GUIDES: Guide[] = [
     ],
     tip: "Notes2Deck Cloze and Notes2Deck Basic keep the same note type each time you import, so Anki does not add a second copy of those note types.",
     examples: [
-      { kind: "cloze", text: "The Na+/K+ pump moves {{c1::3 Na+ out and 2 K+ in}} per ATP.", source: "Na+/K+ pump moves 3 Na+ out and 2 K+ in per ATP" },
+      { kind: "cloze", text: "The Na+/K+ pump moves {{c1::3}} Na+ out of the cell per ATP.", source: "Na+/K+ pump moves 3 Na+ out and 2 K+ in per ATP" },
       { kind: "basic", front: "Who discovered aquaporins?", back: "Peter Agre", source: "aquaporins = water channels, discovered by Peter Agre (Nobel Chem 2003)" },
     ],
     snippet: "result",

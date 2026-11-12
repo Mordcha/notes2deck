@@ -1,8 +1,6 @@
 // Run: npx tsx scripts/test-homepage-samples.ts
-// Locks the homepage sample cards: the O2 list Cloze (CO2 and N2 visible), the selected
-// Peter Agre, Na+/K+, and membrane-thickness Clozes, and the two selected Basics.
-// The CO2 and N2 sibling Clozes and the Singer-and-Nicolson Cloze stay off this grid.
-// scripts/test_prompts_v1.py accepts the O2 Cloze shape through validate_card (no paid generate).
+// Locks the homepage sample cards. Each Cloze sentence tests one fact, and the
+// source quote stays the note text. The CO2 and N2 sibling Clozes stay off this grid.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -25,10 +23,10 @@ assert.ok(block, "SAMPLES array missing from app/page.tsx");
 const body = block[1];
 
 const EXPECTED = [
-  { kind: "cloze" as const, text: "Small nonpolar molecules ({{O2}}, CO2, N2) cross the cell membrane easily.", source: "selectively permeable: small nonpolar molecules (O2, CO2, N2) cross easily" },
-  { kind: "cloze" as const, text: "Aquaporins are water channels that were discovered by {{Peter Agre}}.", source: "discovered by Peter Agre" },
-  { kind: "cloze" as const, text: "The Na+/K+ pump moves {{3 Na+ out}} and 2 K+ in per ATP.", source: "Na+/K+ pump moves 3 Na+ out and 2 K+ in per ATP" },
-  { kind: "cloze" as const, text: "The cell membrane is a phospholipid bilayer that is {{~7-8 nm thick}}.", source: "~7-8 nm thick" },
+  { kind: "cloze" as const, text: "Small nonpolar molecules such as O2 cross the cell membrane {{easily}}.", source: "selectively permeable: small nonpolar molecules (O2, CO2, N2) cross easily" },
+  { kind: "cloze" as const, text: "Aquaporins were discovered by {{Peter Agre}}.", source: "discovered by Peter Agre" },
+  { kind: "cloze" as const, text: "The Na+/K+ pump moves {{3}} Na+ out of the cell per ATP.", source: "Na+/K+ pump moves 3 Na+ out and 2 K+ in per ATP" },
+  { kind: "cloze" as const, text: "The cell membrane is {{~7-8 nm thick}}.", source: "~7-8 nm thick" },
   { kind: "basic" as const, front: "Who proposed the fluid mosaic model in 1972?", back: "Singer and Nicolson", source: "Singer and Nicolson in 1972" },
   { kind: "basic" as const, front: "What term equals water channels in cell membranes?", back: "aquaporins", source: "aquaporins = water channels" },
 ];
@@ -49,6 +47,9 @@ for (const gone of [
   "{{CO2}}",
   "{{N2}}",
   "{{Singer and Nicolson}}",
+  "{{O2}}",
+  "{{3 Na+ out}}",
+  "2 K+ in per ATP.",
 ]) {
   assert.equal(body.includes(gone), false, gone);
 }
@@ -56,6 +57,7 @@ for (const gone of [
 assert.match(page, /t\.split\(\/\(\\\{\\\{.*?\\\}\\}\)\/\)/);
 assert.match(page, /Source: “\{c\.source\}”/);
 assert.match(page, /<mark key=\{i\}>/);
+assert.match(page, /Each card hides one fact\. A list like O2, CO2, N2 becomes one card per item, so you never guess at several things at once\./);
 for (const src of [page, guides, tryForm]) {
   assert.equal(src.includes("AnkiCard"), false);
   assert.equal(src.includes("anki-preview"), false);
@@ -66,10 +68,10 @@ function blanks(t: string) {
   return t.split(/(\{\{.*?\}\})/).filter((p) => p.startsWith("{{")).map((p) => p.slice(2, -2));
 }
 assert.deepEqual(EXPECTED.flatMap((c) => c.kind === "cloze" ? [blanks(c.text)] : []), [
-  ["O2"],
+  ["easily"],
   ["Peter Agre"],
-  ["3 Na+ out"],
+  ["3"],
   ["~7-8 nm thick"],
 ]);
 assert.equal(EXPECTED.length, 6);
-console.log("homepage samples: O2 list Cloze, three selected Clozes, two Basics");
+console.log("homepage samples: one fact per card, sources unchanged");

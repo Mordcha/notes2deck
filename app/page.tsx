@@ -6,10 +6,10 @@ import { GuideCard } from "./guides/ui";
 import Icon from "@/components/Icon";
 
 const SAMPLES: ({ kind: "cloze"; text: string; source: string } | { kind: "basic"; front: string; back: string; source: string })[] = [
-  { kind: "cloze", text: "Small nonpolar molecules ({{O2}}, CO2, N2) cross the cell membrane easily.", source: "selectively permeable: small nonpolar molecules (O2, CO2, N2) cross easily" },
-  { kind: "cloze", text: "Aquaporins are water channels that were discovered by {{Peter Agre}}.", source: "discovered by Peter Agre" },
-  { kind: "cloze", text: "The Na+/K+ pump moves {{3 Na+ out}} and 2 K+ in per ATP.", source: "Na+/K+ pump moves 3 Na+ out and 2 K+ in per ATP" },
-  { kind: "cloze", text: "The cell membrane is a phospholipid bilayer that is {{~7-8 nm thick}}.", source: "~7-8 nm thick" },
+  { kind: "cloze", text: "Small nonpolar molecules such as O2 cross the cell membrane {{easily}}.", source: "selectively permeable: small nonpolar molecules (O2, CO2, N2) cross easily" },
+  { kind: "cloze", text: "Aquaporins were discovered by {{Peter Agre}}.", source: "discovered by Peter Agre" },
+  { kind: "cloze", text: "The Na+/K+ pump moves {{3}} Na+ out of the cell per ATP.", source: "Na+/K+ pump moves 3 Na+ out and 2 K+ in per ATP" },
+  { kind: "cloze", text: "The cell membrane is {{~7-8 nm thick}}.", source: "~7-8 nm thick" },
   { kind: "basic", front: "Who proposed the fluid mosaic model in 1972?", back: "Singer and Nicolson", source: "Singer and Nicolson in 1972" },
   { kind: "basic", front: "What term equals water channels in cell membranes?", back: "aquaporins", source: "aquaporins = water channels" },
 ];
@@ -39,7 +39,7 @@ export default function Home() {
         <p className="small">Studying medicine, nursing, PA, NP, imaging, or a STEM course? Start with a guide: <a href="/guides/pdf-to-anki">PDF to Anki</a> · <a href="/guides/study-guide-to-anki">study guides</a> · <a href="/guides/lecture-slides-to-anki">lecture slides to Anki</a> · <a href="/guides/research-paper-to-anki">research paper to Anki</a> · <a href="/guides">all guides</a>.</p>
       </section>
 
-      <section id="samples"><h2>Sample cards</h2><p className="muted">Each card tests one fact. A closed list becomes separate Cloze cards that keep the full sentence, with one item blanked. A Basic card asks for one short answer.</p>
+      <section id="samples"><h2>Sample cards</h2><p className="muted">Each card hides one fact. A list like O2, CO2, N2 becomes one card per item, so you never guess at several things at once.</p>
         <div className="cards">{SAMPLES.map((c, i) => (
           <div className="card" key={i}>
             <p className="kind">{c.kind === "basic" ? "Basic" : "Cloze"}</p>

@@ -99,6 +99,7 @@ export function GuideBody({ g, related }: { g: Guide; related: Guide[] }) {
     {g.tail?.map((block) => <Block key={block.heading} block={block} />)}
     <h2>Example cards</h2>
     <p className="small">Rendered the way the Try page preview shows them. A Cloze deletion is the highlighted answer. A Basic card shows the front, then the back.</p>
+    <p className="muted">Each card hides one fact. A list like O2, CO2, N2 becomes one card per item, so you never guess at several things at once.</p>
     {g.exampleFigure && <GuideShot shot={g.exampleFigure} />}
     <div className="cards">{g.examples.map((ex, i) => <Example key={i} ex={ex} />)}</div>
     {g.snippet && <Snippet kind={g.snippet} />}
@@ -107,7 +108,7 @@ export function GuideBody({ g, related }: { g: Guide; related: Guide[] }) {
       ? <p className="guide-actions">{g.actions.map((a, i) => <span key={a.href}>{i > 0 && " · "}<a href={a.href}>{a.label}</a></span>)}</p>
       : <p><a className="btn" href="/try">Try it free</a></p>}
     <h2>Related guides</h2>
-    <ul className="related">{related.map((r) => <li key={r.slug}><a href={`/guides/${r.slug}`}>{r.title}</a><span className="small">{r.description}</span></li>)}</ul>
+    <div className="related">{related.map((r) => <a className="related-card" key={r.slug} href={`/guides/${r.slug}`}><span className="related-title">{r.title}</span><span className="related-desc">{r.description}</span></a>)}</div>
     {g.faq && <><h2>FAQ</h2>{g.faq.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{inline(a)}</p></details>)}</>}
   </>;
 }
