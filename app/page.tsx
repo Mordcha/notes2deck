@@ -4,7 +4,7 @@ import { ContactLink, LegalLinks } from "./legal";
 import { GUIDES } from "./guides/content";
 import { GuideCard } from "./guides/ui";
 import Icon from "@/components/Icon";
-import shown from "../scripts/fixtures/generated/shown.json";
+import shown from "../fixtures/generated/shown.json";
 
 type Sample = { kind: "cloze"; text: string; source: string } | { kind: "basic"; front: string; back: string; source: string };
 const SAMPLES = shown.homepage as Sample[];

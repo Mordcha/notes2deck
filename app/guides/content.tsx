@@ -1,6 +1,6 @@
 import { UPLOAD_LIMIT_MB, TIERS, CHARS_PER_PAGE, DOCS_PAGES_PER_MONTH, dollarsOf } from "@/lib/plans";
 import { IMAGE_HELP } from "@/lib/image-help";
-import shown from "../../scripts/fixtures/generated/shown.json";
+import shown from "../../fixtures/generated/shown.json";
 
 const uploadMb = `${UPLOAD_LIMIT_MB} MB`;
 const pdfPages = TIERS.docs.maxPdfPages;
