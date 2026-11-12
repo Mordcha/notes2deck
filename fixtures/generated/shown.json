@@ -1,0 +1,142 @@
+{
+  "homepage": [
+    {
+      "kind": "cloze",
+      "text": "The fluid mosaic model was proposed by {{c1::Singer and Nicolson}} in 1972.",
+      "source": "fluid mosaic model proposed by Singer and Nicolson in 1972"
+    },
+    {
+      "kind": "cloze",
+      "text": "Peter Agre received the Nobel Prize in Chemistry in {{c1::2003}}.",
+      "source": "aquaporins = water channels, discovered by Peter Agre (Nobel Chem 2003)"
+    },
+    {
+      "kind": "cloze",
+      "text": "According to the fluid mosaic model the cell membrane is selectively permeable so that large polar molecules such as {{c1::glucose}} cannot cross without help.",
+      "source": "ions + large polar molecules (glucose) can't cross w/o help"
+    },
+    {
+      "kind": "cloze",
+      "text": "Aquaporins are {{c1::water channels}}, discovered by Peter Agre (Nobel Chem 2003).",
+      "source": "aquaporins = water channels, discovered by Peter Agre (Nobel Chem 2003)"
+    },
+    {
+      "kind": "basic",
+      "front": "What is the cell membrane's permeability to small nonpolar molecules like O2, CO2, and N2?",
+      "back": "cross easily",
+      "source": "selectively permeable: small nonpolar molecules (O2, CO2, N2) cross easily"
+    },
+    {
+      "kind": "basic",
+      "front": "How many Na+ does the Na+/K+ pump move out per ATP?",
+      "back": "3",
+      "source": "Na+/K+ pump moves 3 Na+ out and 2 K+ in per ATP"
+    }
+  ],
+  "pdf-to-anki": [
+    {
+      "kind": "cloze",
+      "text": "Aquaporins are {{c1::water channels}}, discovered by Peter Agre (Nobel Chem 2003).",
+      "source": "aquaporins = water channels, discovered by Peter Agre (Nobel Chem 2003)"
+    },
+    {
+      "kind": "cloze",
+      "text": "Peter Agre received the Nobel Prize in Chemistry in {{c1::2003}}.",
+      "source": "aquaporins = water channels, discovered by Peter Agre (Nobel Chem 2003)"
+    },
+    {
+      "kind": "cloze",
+      "text": "The Na+/K+ pump moves 3 Na+ out and 2 K+ in per {{c1::ATP}}.",
+      "source": "Na+/K+ pump moves 3 Na+ out and 2 K+ in per ATP"
+    },
+    {
+      "kind": "basic",
+      "front": "How many Na+ does the Na+/K+ pump move out per ATP?",
+      "back": "3",
+      "source": "Na+/K+ pump moves 3 Na+ out and 2 K+ in per ATP"
+    }
+  ],
+  "lecture-slides-to-anki": [
+    {
+      "kind": "cloze",
+      "text": "The fluid mosaic model was proposed by {{c1::Singer and Nicolson}} in 1972.",
+      "source": "fluid mosaic model proposed by Singer and Nicolson in 1972"
+    },
+    {
+      "kind": "cloze",
+      "text": "The fluid mosaic model was proposed in {{c1::1972}}.",
+      "source": "fluid mosaic model proposed by Singer and Nicolson in 1972"
+    },
+    {
+      "kind": "cloze",
+      "text": "Peter Agre received the Nobel Prize in Chemistry in {{c1::2003}}.",
+      "source": "aquaporins = water channels, discovered by Peter Agre (Nobel Chem 2003)"
+    },
+    {
+      "kind": "basic",
+      "front": "What term describes water channels discovered by Peter Agre?",
+      "back": "aquaporins",
+      "source": "aquaporins = water channels, discovered by Peter Agre (Nobel Chem 2003)"
+    }
+  ],
+  "research-paper-to-anki": [
+    {
+      "kind": "basic",
+      "front": "What is the cell membrane's permeability to small nonpolar molecules like O2, CO2, and N2?",
+      "back": "cross easily",
+      "source": "selectively permeable: small nonpolar molecules (O2, CO2, N2) cross easily"
+    },
+    {
+      "kind": "cloze",
+      "text": "The Na+/K+ pump moves 3 Na+ out and 2 K+ in per {{c1::ATP}}.",
+      "source": "Na+/K+ pump moves 3 Na+ out and 2 K+ in per ATP"
+    },
+    {
+      "kind": "basic",
+      "front": "How many Na+ does the Na+/K+ pump move out per ATP?",
+      "back": "3",
+      "source": "Na+/K+ pump moves 3 Na+ out and 2 K+ in per ATP"
+    }
+  ],
+  "atomic-anki-cards": [
+    {
+      "kind": "cloze",
+      "text": "The fluid mosaic model was proposed by {{c1::Singer and Nicolson}} in 1972.",
+      "source": "fluid mosaic model proposed by Singer and Nicolson in 1972"
+    },
+    {
+      "kind": "cloze",
+      "text": "The fluid mosaic model was proposed in {{c1::1972}}.",
+      "source": "fluid mosaic model proposed by Singer and Nicolson in 1972"
+    },
+    {
+      "kind": "cloze",
+      "text": "Aquaporins are {{c1::water channels}}, discovered by Peter Agre (Nobel Chem 2003).",
+      "source": "aquaporins = water channels, discovered by Peter Agre (Nobel Chem 2003)"
+    },
+    {
+      "kind": "basic",
+      "front": "How many Na+ does the Na+/K+ pump move out per ATP?",
+      "back": "3",
+      "source": "Na+/K+ pump moves 3 Na+ out and 2 K+ in per ATP"
+    }
+  ],
+  "cloze-vs-basic-cards": [
+    {
+      "kind": "cloze",
+      "text": "Aquaporins are {{c1::water channels}}, discovered by Peter Agre (Nobel Chem 2003).",
+      "source": "aquaporins = water channels, discovered by Peter Agre (Nobel Chem 2003)"
+    },
+    {
+      "kind": "cloze",
+      "text": "Peter Agre received the Nobel Prize in Chemistry in {{c1::2003}}.",
+      "source": "aquaporins = water channels, discovered by Peter Agre (Nobel Chem 2003)"
+    },
+    {
+      "kind": "basic",
+      "front": "How many Na+ does the Na+/K+ pump move out per ATP?",
+      "back": "3",
+      "source": "Na+/K+ pump moves 3 Na+ out and 2 K+ in per ATP"
+    }
+  ]
+}

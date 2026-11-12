@@ -100,10 +100,12 @@ footer .logo{display:inline-flex;margin-bottom:12px;color:#0f172a}
 .guide-shot{margin:14px 0 0}
 .guide-shot img{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
 .guide-shot figcaption{margin-top:8px}
-.related{list-style:none;padding:0}
-.related li{margin:12px 0}
-.related a{font-weight:600}
-.related .small{display:block}
-@media(max-width:720px){.guide-grid{grid-template-columns:1fr}.guide-card{padding:16px}}
+.related{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:4px}
+.related-card{display:flex;flex-direction:column;align-items:flex-start;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px;text-decoration:none;color:var(--ink);min-width:0}
+.related-title{font-size:18px;font-weight:700;line-height:1.3;color:#4f46e5;text-decoration:none}
+.related-desc{color:#475569;line-height:1.5}
+.related-card:hover{border-color:#a5b4fc}
+.related-card:focus-visible{outline:2px solid #4f46e5;outline-offset:3px}
+@media(max-width:720px){.guide-grid,.related{grid-template-columns:1fr}.guide-card,.related-card{padding:16px}}
 .status td{padding:6px 14px 6px 0}.ok{color:#15803d}.bad{color:#b91c1c}
 .contact-line{display:flex;align-items:center;gap:12px;margin:0}.contact-line .icon-tile{width:36px;height:36px}
