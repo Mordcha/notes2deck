@@ -1,0 +1,18 @@
+{
+  "rule": "Show one returned card per different fact. Skip a cloze sibling that uses the same sentence and only changes which list item is blank. Skip a Basic card whose answer repeats facts already shown as their own Cloze cards.",
+  "homepageNotes": "The Try page example notes, plus the homepage source line ~7-8 nm thick.",
+  "sharedNotes": {
+    "pdf-to-anki, study-guide-to-anki, lecture-notes-to-anki": "Na+/K+ pump line and the aquaporins line from the example notes.",
+    "lecture-slides-to-anki, notion-to-anki": "Fluid mosaic line and the aquaporins line from the example notes.",
+    "research-paper-to-anki": "Selectively permeable line and the Na+/K+ pump line.",
+    "atomic-anki-cards": "Fluid mosaic line, plus the sentence Small nonpolar molecules like oxygen, CO2, and N2 cross the plasma membrane freely.",
+    "cloze-vs-basic-cards": "Aquaporins line and the Na+/K+ pump line."
+  },
+  "skipped": [
+    { "card": "Who proposed the fluid mosaic model and in what year? / Singer and Nicolson, 1972", "reason": "Skipped on the homepage and the slides and Notion guides, because those pages already show the Singer and Nicolson cloze and the 1972 cloze. Shown on the atomic guide, where those two clozes are not shown, so this Basic is the card for that note line." },
+    { "card": "Who discovered aquaporins and in what year did they win the Nobel in Chemistry? / Peter Agre, 2003", "reason": "Same two facts as the Peter Agre cloze and the 2003 cloze." },
+    { "card": "Small nonpolar molecules like oxygen, {{c1::CO2}}, and N2 cross the plasma membrane freely.", "reason": "Sibling of the oxygen cloze. Same sentence, next list item." },
+    { "card": "Small nonpolar molecules like oxygen, CO2, and {{c1::N2}} cross the plasma membrane freely.", "reason": "Sibling of the oxygen cloze. Same sentence, next list item." }
+  ],
+  "caption": "Removed. On the example notes, O2, CO2, N2 did not come back as one card per item. It came back as one Basic card whose answer is cross easily. A different sentence, oxygen, CO2, and N2, did come back as three sibling clozes, and only the oxygen card is shown."
+}

@@ -1,0 +1,45 @@
+{
+  "note": "Live production Try page (notes2deck.com/try) on 2026-11-12. Card type Cloze, then Basic, on the site example notes. Then Cloze on the two example lines that are not in that paste. Source lines are copied as shown on the result cards: line id, a colon, then the note line. The O2/CO2/N2 siblings are the raw cards; the site shows only the oxygen one.",
+  "runs": [
+    {
+      "id": "example-notes-cloze",
+      "cardType": "cloze",
+      "result": "6 cards, 80% of fact lines covered",
+      "notes": "Cell membrane notes\n- fluid mosaic model proposed by Singer and Nicolson in 1972\n- selectively permeable: small nonpolar molecules (O2, CO2, N2) cross easily\n- ions + large polar molecules (glucose) can't cross w/o help\n- aquaporins = water channels, discovered by Peter Agre (Nobel Chem 2003)\n- Na+/K+ pump moves 3 Na+ out and 2 K+ in per ATP",
+      "cards": [
+        { "kind": "cloze", "text": "The fluid mosaic model was proposed by {{c1::Singer and Nicolson}} in 1972.", "source": "L002: - fluid mosaic model proposed by Singer and Nicolson in 1972" },
+        { "kind": "cloze", "text": "The fluid mosaic model was proposed in {{c1::1972}}.", "source": "L002: - fluid mosaic model proposed by Singer and Nicolson in 1972" },
+        { "kind": "cloze", "text": "Ions and large polar molecules such as glucose cannot cross the cell membrane {{c1::without help}}.", "source": "L004: - ions + large polar molecules (glucose) can't cross w/o help" },
+        { "kind": "cloze", "text": "Peter Agre received the Nobel Prize in Chemistry in {{c1::2003}}.", "source": "L005: - aquaporins = water channels, discovered by Peter Agre (Nobel Chem 2003)" },
+        { "kind": "cloze", "text": "Aquaporins are water channels discovered by {{c1::Peter Agre}} (Nobel Chem 2003).", "source": "L005: - aquaporins = water channels, discovered by Peter Agre (Nobel Chem 2003)" },
+        { "kind": "cloze", "text": "The Na+/K+ pump moves 3 Na+ out and 2 K+ in per {{c1::ATP}}.", "source": "L006: - Na+/K+ pump moves 3 Na+ out and 2 K+ in per ATP" }
+      ]
+    },
+    {
+      "id": "example-notes-basic",
+      "cardType": "basic",
+      "result": "6 cards, 100% of fact lines covered",
+      "notes": "Cell membrane notes\n- fluid mosaic model proposed by Singer and Nicolson in 1972\n- selectively permeable: small nonpolar molecules (O2, CO2, N2) cross easily\n- ions + large polar molecules (glucose) can't cross w/o help\n- aquaporins = water channels, discovered by Peter Agre (Nobel Chem 2003)\n- Na+/K+ pump moves 3 Na+ out and 2 K+ in per ATP",
+      "cards": [
+        { "kind": "basic", "front": "Who proposed the fluid mosaic model and in what year?", "back": "Singer and Nicolson, 1972", "source": "L002: - fluid mosaic model proposed by Singer and Nicolson in 1972" },
+        { "kind": "basic", "front": "What is the cell membrane's permeability to small nonpolar molecules like O2, CO2, and N2?", "back": "cross easily", "source": "L003: - selectively permeable: small nonpolar molecules (O2, CO2, N2) cross easily" },
+        { "kind": "basic", "front": "According to the fluid mosaic model, what can't cross the cell membrane without help?", "back": "ions", "source": "L004: - ions + large polar molecules (glucose) can't cross w/o help" },
+        { "kind": "basic", "front": "Who discovered aquaporins and in what year did they win the Nobel in Chemistry?", "back": "Peter Agre, 2003", "source": "L005: - aquaporins = water channels, discovered by Peter Agre (Nobel Chem 2003)" },
+        { "kind": "basic", "front": "What term describes water channels discovered by Peter Agre?", "back": "aquaporins", "source": "L005: - aquaporins = water channels, discovered by Peter Agre (Nobel Chem 2003)" },
+        { "kind": "basic", "front": "How many Na+ does the Na+/K+ pump move out per ATP?", "back": "3", "source": "L006: - Na+/K+ pump moves 3 Na+ out and 2 K+ in per ATP" }
+      ]
+    },
+    {
+      "id": "thickness-and-list-cloze",
+      "cardType": "cloze",
+      "result": "4 cards, 100% of fact lines covered",
+      "notes": "~7-8 nm thick\nSmall nonpolar molecules like oxygen, CO2, and N2 cross the plasma membrane freely.",
+      "cards": [
+        { "kind": "cloze", "text": "The plasma membrane is {{c1::7-8 nm thick}}.", "source": "L001: ~7-8 nm thick" },
+        { "kind": "cloze", "text": "Small nonpolar molecules like {{c1::oxygen}}, CO2, and N2 cross the plasma membrane freely.", "source": "L002: Small nonpolar molecules like oxygen, CO2, and N2 cross the plasma membrane freely." },
+        { "kind": "cloze", "text": "Small nonpolar molecules like oxygen, {{c1::CO2}}, and N2 cross the plasma membrane freely.", "source": "L002: Small nonpolar molecules like oxygen, CO2, and N2 cross the plasma membrane freely." },
+        { "kind": "cloze", "text": "Small nonpolar molecules like oxygen, CO2, and {{c1::N2}} cross the plasma membrane freely.", "source": "L002: Small nonpolar molecules like oxygen, CO2, and N2 cross the plasma membrane freely." }
+      ]
+    }
+  ]
+}

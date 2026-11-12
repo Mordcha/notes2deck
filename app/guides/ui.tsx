@@ -99,7 +99,6 @@ export function GuideBody({ g, related }: { g: Guide; related: Guide[] }) {
     {g.tail?.map((block) => <Block key={block.heading} block={block} />)}
     <h2>Example cards</h2>
     <p className="small">Rendered the way the Try page preview shows them. A Cloze deletion is the highlighted answer. A Basic card shows the front, then the back.</p>
-    <p className="muted">Each card hides one fact. A list like O2, CO2, N2 becomes one card per item, so you never guess at several things at once.</p>
     {g.exampleFigure && <GuideShot shot={g.exampleFigure} />}
     <div className="cards">{g.examples.map((ex, i) => <Example key={i} ex={ex} />)}</div>
     {g.snippet && <Snippet kind={g.snippet} />}

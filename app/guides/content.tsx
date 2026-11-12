@@ -1,5 +1,6 @@
 import { UPLOAD_LIMIT_MB, TIERS, CHARS_PER_PAGE, DOCS_PAGES_PER_MONTH, dollarsOf } from "@/lib/plans";
 import { IMAGE_HELP } from "@/lib/image-help";
+import shown from "../../scripts/fixtures/generated/shown.json";
 
 const uploadMb = `${UPLOAD_LIMIT_MB} MB`;
 const pdfPages = TIERS.docs.maxPdfPages;
@@ -83,10 +84,7 @@ export const GUIDES: Guide[] = [
       "Suspend, do not argue. If a card is not useful, suspend it in Anki (the @ shortcut on desktop). Every card keeps its Source line, so you can find the passage in the PDF in seconds.",
     ],
     tip: "Cut what you will not study. Reference lists, appendices, and title pages add characters but not useful cards.",
-    examples: [
-      { kind: "cloze", text: "The Na+/K+ pump moves {{c1::3}} Na+ out of the cell per ATP.", source: "Na+/K+ pump moves 3 Na+ out and 2 K+ in per ATP" },
-      { kind: "basic", front: "Who discovered aquaporins?", back: "Peter Agre", source: "aquaporins = water channels, discovered by Peter Agre (Nobel Chem 2003)" },
-    ],
+    examples: shown["pdf-to-anki"] as GuideExample[],
     snippet: "result",
     close: `The free demo takes about ${freeChars} characters of pasted text, which is enough to see the card style on one page of your PDF. Copy a page in, make a deck, and check the cards. When you want the whole file, Full docs adds PDF upload.`,
     actions: [
@@ -188,10 +186,7 @@ export const GUIDES: Guide[] = [
         ],
       },
     ],
-    examples: [
-      { kind: "cloze", text: "The Na+/K+ pump moves {{c1::3}} Na+ out of the cell per ATP.", source: "Na+/K+ pump moves 3 Na+ out and 2 K+ in per ATP" },
-      { kind: "basic", front: "Who discovered aquaporins?", back: "Peter Agre", source: "aquaporins = water channels, discovered by Peter Agre (Nobel Chem 2003)" },
-    ],
+    examples: shown["pdf-to-anki"] as GuideExample[],
     snippet: "result",
     actions: [
       { href: "/#pricing", label: `Get Full docs, ${docsPrice}/month` },
@@ -233,10 +228,7 @@ export const GUIDES: Guide[] = [
       "Re-export after edits. An unchanged card keeps the same identity on a later import, so fixing one slide does not duplicate the rest of the deck.",
     ],
     tip: "Diagrams are not read. If a slide is only a picture, add a line in the speaker notes that states the fact, then export with notes.",
-    examples: [
-      { kind: "cloze", text: "The fluid mosaic model was proposed by {{c1::Singer and Nicolson}}.", source: "fluid mosaic model proposed by Singer and Nicolson in 1972" },
-      { kind: "basic", front: "What is an aquaporin?", back: "A water channel", source: "aquaporins = water channels, discovered by Peter Agre (Nobel Chem 2003)" },
-    ],
+    examples: shown["lecture-slides-to-anki"] as GuideExample[],
     snippet: "result",
     close: `Paste the text from three or four slides into the free demo to see the card style. When you want the whole lecture in one go, Full docs adds PDF upload and ${DOCS_PAGES_PER_MONTH} pages a month.`,
     actions: [
@@ -282,10 +274,7 @@ export const GUIDES: Guide[] = [
       "Tables work. Each cell becomes a card that names its row and column, which suits baseline characteristics and outcome tables.",
     ],
     tip: "Numbers stay exact. A card is kept only if its answer appears in the source sentence.",
-    examples: [
-      { kind: "cloze", text: "The cell membrane is {{c1::selectively permeable}} to small molecules such as O2.", source: "selectively permeable: small nonpolar molecules (O2, CO2, N2) cross easily" },
-      { kind: "basic", front: "How many K+ ions does the Na+/K+ pump move in per ATP?", back: "2", source: "Na+/K+ pump moves 3 Na+ out and 2 K+ in per ATP" },
-    ],
+    examples: shown["research-paper-to-anki"] as GuideExample[],
     snippet: "result",
     close: `Copy the abstract into the free demo, which takes about ${freeChars} characters, and see what the cards look like. For the full paper, Full docs adds PDF upload.`,
     actions: [
@@ -316,10 +305,7 @@ export const GUIDES: Guide[] = [
       { title: "Keep the source line", text: "Notes2Deck stores the line the fact came from on the card. In Anki that line is the Source field, so you can check the card against the notes." },
     ],
     tip: "A list of three molecules is three cards that share the same context, not one card whose back is “O2, CO2, N2”.",
-    examples: [
-      { kind: "basic", front: "In what year was the fluid mosaic model proposed?", back: "1972", source: "fluid mosaic model proposed by Singer and Nicolson in 1972" },
-      { kind: "cloze", text: "Oxygen is a small {{c1::nonpolar}} molecule.", source: "Small nonpolar molecules like oxygen, CO2, and N2 cross the plasma membrane freely." },
-    ],
+    examples: shown["atomic-anki-cards"] as GuideExample[],
     exampleFigure: sampleCards,
     related: ["cloze-vs-basic-cards", "lecture-notes-to-anki"],
     faq: [
@@ -336,15 +322,12 @@ export const GUIDES: Guide[] = [
     intro: "Anki’s Cloze note type hides part of a sentence. Anki’s Basic note type shows a front and asks for the back. Notes2Deck writes both, and the deck names them Notes2Deck Cloze and Notes2Deck Basic.",
     steps: [
       { title: "Choose Cloze for a sentence-shaped fact", text: "Definitions, dates, numbers, and names already sit in a sentence. A deletion keeps the wording you want to remember, such as a formula like MR = MC." },
-      { title: "Choose Basic for a cue that is not in the sentence", text: "“How many Na+ ions does the Na+/K+ pump move out per ATP?” is a question you wrote. The notes never asked it. That is a Basic front, with a short back." },
+      { title: "Choose Basic for a cue that is not in the sentence", text: "“What does the Na+/K+ pump move per ATP?” is a question you wrote. The notes never asked it. That is a Basic front, with a short back." },
       { title: "Pick the card type on the Try page", text: "Cloze is the default. Basic is the other choice in the card-type menu. Paid plans can request both note types in one deck. That option is marked beta." },
       { title: "Expect one card from a Basic note", text: "Notes2Deck Basic has a single card template. It does not add the reversed “Back → Front” card that Anki’s “Basic (and reversed card)” note type adds. A Cloze note with c1 and c2 produces two cards." },
     ],
     tip: "Three different deletions on one note (c1, c2, c3) are three sibling cards, still one sentence studied three ways. For one fact, use a single deletion. The same cloze number, repeated, hides every copy on one card.",
-    examples: [
-      { kind: "cloze", text: "Aquaporins were discovered by {{c1::Peter Agre}}.", source: "aquaporins = water channels, discovered by Peter Agre (Nobel Chem 2003)" },
-      { kind: "basic", front: "How many Na+ ions does the Na+/K+ pump move out per ATP?", back: "3", source: "Na+/K+ pump moves 3 Na+ out and 2 K+ in per ATP" },
-    ],
+    examples: shown["cloze-vs-basic-cards"] as GuideExample[],
     exampleFigure: sampleCards,
     snippet: "cardtype",
     related: ["atomic-anki-cards", "lecture-notes-to-anki"],
@@ -367,10 +350,7 @@ export const GUIDES: Guide[] = [
       { title: "Or export Markdown", text: "Notion’s Export → Markdown & CSV writes an .md file. Upload that file on Full docs, or paste it. Images in the export are not turned into cards." },
     ],
     tip: "A to-do is imported as a bullet, so remove checklist items you do not want to study. Images, files, and embeds are skipped. Each card still keeps the line it came from.",
-    examples: [
-      { kind: "cloze", text: "The fluid mosaic model was proposed by {{c1::Singer and Nicolson}}.", source: "fluid mosaic model proposed by Singer and Nicolson in 1972" },
-      { kind: "basic", front: "What is an aquaporin?", back: "A water channel", source: "aquaporins = water channels, discovered by Peter Agre (Nobel Chem 2003)" },
-    ],
+    examples: shown["lecture-slides-to-anki"] as GuideExample[],
     snippet: "notion",
     related: ["lecture-notes-to-anki", "atomic-anki-cards"],
     faq: [
@@ -392,10 +372,7 @@ export const GUIDES: Guide[] = [
       { title: "Suspend a card you do not want", text: "In Anki’s browser, select the card and suspend it (the @ shortcut on desktop). Fix the source line in your notes if the fact was wrong, then generate again. An unchanged card is the same note on a later import, because its identity is the card text." },
     ],
     tip: "Notes2Deck Cloze and Notes2Deck Basic keep the same note type each time you import, so Anki does not add a second copy of those note types.",
-    examples: [
-      { kind: "cloze", text: "The Na+/K+ pump moves {{c1::3}} Na+ out of the cell per ATP.", source: "Na+/K+ pump moves 3 Na+ out and 2 K+ in per ATP" },
-      { kind: "basic", front: "Who discovered aquaporins?", back: "Peter Agre", source: "aquaporins = water channels, discovered by Peter Agre (Nobel Chem 2003)" },
-    ],
+    examples: shown["pdf-to-anki"] as GuideExample[],
     snippet: "result",
     related: ["pdf-to-anki", "atomic-anki-cards", "cloze-vs-basic-cards", "study-guide-to-anki"],
     faq: [
