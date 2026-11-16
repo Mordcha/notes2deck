@@ -2066,7 +2066,7 @@ def dedupe_views(cards):
     """Cheap exact / near-exact dedupe for cards that already went through accept_card (assemble)."""
     adapted = []
     for i, c in enumerate(cards):
-        src = c.get("source") or ""
+        src = c.get("line_source") or c.get("source") or ""
         m = re.match(r"^(L\d{3,5}(?: L\d{3,5}){0,2}):\s*(.*)$", src, re.S)
         ids = m.group(1).split() if m else []
         quote = m.group(2) if m else src

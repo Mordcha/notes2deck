@@ -830,14 +830,23 @@ def _anki_note(model, fields, card):
     return genanki.Note(model=model, fields=fields)
 
 # v1 cards carry "L005: quote" (or "L004 L005: quote") internally so chunked jobs can dedupe
-# by line. Those ids mean nothing in Anki, so the exported Source field keeps only the quote.
+# by line. The model also sees "L005 | - quote", and a bullet line's marker can stick to the quote.
+# Those ids and that one leading marker mean nothing to the learner. The quote they see is their text.
 _LINE_TAG = re.compile(r"^\s*L\d{3,5}(?:[ ,]+L\d{3,5}){0,3}\s*:\s*")
+_ECHOED_NUM = re.compile(r"^\s*L\d{3,5}(?:[ ,]+L\d{3,5}){0,3}\s*\|\s*")
+_LIST_MARK = re.compile(r"^(?:[-*+•>]|\d{1,3}[.)])\s+")
 
 def export_source(s):
-    """Source field text for the .apkg: the quote without the internal line-id prefix."""
+    """Source text a person sees, on the site and in the .apkg.
+
+    Drops our line id ("L005: " or an echoed "L005 | ") and one leading list marker.
+    A signed number such as "-70 mV" stays. A colon inside the quote stays.
+    """
     if not isinstance(s, str): return ""
     out = _LINE_TAG.sub("", s, count=1)
-    return out if out.strip() else s
+    out = _ECHOED_NUM.sub("", out, count=1)
+    out = _LIST_MARK.sub("", out, count=1).strip()
+    return out if out else s.strip()
 
 def sanitize_doc_name(name):
     """Submitted filename or title. Empty for a paste, which has no document name."""

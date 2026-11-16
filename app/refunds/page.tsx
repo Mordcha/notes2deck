@@ -19,6 +19,6 @@ export default function Refunds() {
       <li><b>Page packs</b> are non-refundable once used. If none of the pages have been used, email us within 7 days of purchase and we'll refund the pack.</li>
       <li><b>Full docs jobs</b>: if a job isn't assembled within 1 hour of its first ticket, the pages deducted for that job are returned to your allowance automatically.</li>
     </ul>
-    <p>To request a refund, email <ContactLink /> from the address on your account and include the date of the charge. We'll refund it.</p>
+    <p>To request a refund, email <ContactLink /> from the address on your account and include the date of the charge, and we'll review it against the terms above.</p>
   </section></main>;
 }

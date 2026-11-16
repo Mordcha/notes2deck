@@ -372,6 +372,26 @@ def main():
     expect(ankigen.export_source("L004 L005: Definition: acute damage") == "Definition: acute damage", "multi-line tag stripped, inner colon kept")
     expect(ankigen.export_source("Definition: acute damage") == "Definition: acute damage", "legacy source without a tag is unchanged")
     expect(ankigen.export_source("L5: short id is not ours") == "L5: short id is not ours", "only the L### id form is stripped")
+    expect(ankigen.export_source("L002: - fluid mosaic model proposed by Singer and Nicolson in 1972")
+           == "fluid mosaic model proposed by Singer and Nicolson in 1972", "line id and the bullet we passed the model are stripped")
+    expect(ankigen.export_source("L001: ~7-8 nm thick") == "~7-8 nm thick", "a tilde is not a list marker")
+    expect(ankigen.export_source("L002: -70 mV inside") == "-70 mV inside", "a signed number stays")
+    expect(ankigen.export_source("L003: * aquaporins = water channels") == "aquaporins = water channels", "star marker stripped")
+    expect(ankigen.export_source("L002: 1. First fact") == "First fact", "numbered marker stripped")
+    expect(ankigen.export_source("L002 | - fluid mosaic model") == "fluid mosaic model", "an echoed L### | prefix is ours too")
+    expect(ankigen.export_source("- fluid mosaic model") == "fluid mosaic model", "a bare leading bullet is the same marker")
+    import generate
+    bullet = {"type": "cloze", "text": "The fluid mosaic model was proposed by {{c1::Singer and Nicolson}} in 1972.",
+              "answer": "Singer and Nicolson", "source": "L002: - fluid mosaic model proposed by Singer and Nicolson in 1972"}
+    view = generate.card_view(bullet)
+    expect(view["source"] == "fluid mosaic model proposed by Singer and Nicolson in 1972", "try preview drops the line id and bullet: %r" % view.get("source"))
+    expect(view.get("line_source") == bullet["source"], "assemble still receives the line id")
+    with tempfile.TemporaryDirectory() as td:
+        out = os.path.join(td, "bullet.apkg")
+        ankigen.build([bullet], "T", out)
+        with zipfile.ZipFile(out) as z: z.extract("collection.anki2", td)
+        flds = sqlite3.connect(os.path.join(td, "collection.anki2")).execute("select flds from notes").fetchone()[0].split("\x1f")
+    expect(flds[1] == "fluid mosaic model proposed by Singer and Nicolson in 1972", "apkg Source drops the line id and bullet: %r" % flds)
     v1_cl = p._to_note({"type": "cloze", "text_before": "Of all ED patients ", "cloze": "1%-6%", "text_after": " present with severe hypertension.",
                         "source_lines": ["L006"], "source_quote": "1%-6% of all ED patients will present with severe hypertension"}, "cloze")
     v1_qa = p._to_note({"type": "qa", "front": "What defines hypertensive emergency?", "back": "End-organ damage",
