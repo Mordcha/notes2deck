@@ -22,6 +22,7 @@ Key facts:
 - [Cloze vs basic cards](/guides/cloze-vs-basic-cards): when to use each
 - [Notion to Anki](/guides/notion-to-anki): paste, publish-and-import, or Markdown export
 - [Lecture notes to Anki](/guides/lecture-notes-to-anki): workflow from notes or PDFs to a reviewed deck
+- [Notes to Anki tools compared](/guides/notes-to-anki-tools-compared): Notes2Deck, NotesAnkify, Ankify, and Cardivate
 
 ## Optional
 - [Privacy](/privacy), [Terms](/terms), [Refunds](/refunds) (drafts)

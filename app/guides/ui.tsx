@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { Guide, GuideBlock, GuideExample, GuideFigure, GuideIconName } from "./content";
+import type { Guide, GuideBlock, GuideExample, GuideFigure, GuideIconName, GuidePart } from "./content";
 
 export function GuideIcon({ name }: { name: GuideIconName }) {
   const path: Record<GuideIconName, ReactNode> = {
@@ -10,6 +10,7 @@ export function GuideIcon({ name }: { name: GuideIconName }) {
     pdf: <><path d="M7 3.5h7l4 4V20a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1z" /><path d="M14 3.5V8h4.5" /><path d="M9 12.5h6M9 16h4" /></>,
     slides: <><rect x="3" y="4" width="13" height="10" rx="1.5" /><rect x="8" y="9" width="13" height="10" rx="1.5" /></>,
     paper: <><path d="M6 3h12v18H6z" /><path d="M9 7.5h6M9 11h6M9 14.5h6M9 18h3" /></>,
+    compare: <><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 9h18M9 9v11M15 9v11" /></>,
   };
   return <span className="guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">{path[name]}</svg></span>;
 }
@@ -26,20 +27,40 @@ export function GuideCard({ g, heading }: { g: Guide; heading: "h2" | "h3" }) {
 
 function inline(text: string): ReactNode {
   return text.split(/(\[[^\]]+\]\([^)]+\)|\*\*[^*]+\*\*)/g).map((part, i) => {
-    const link = part.match(/^\[([^\]]+)\]\((\/[^)]*)\)$/);
-    if (link) return <a key={i} href={link[2]}>{link[1]}</a>;
+    const link = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+    if (link) {
+      const href = link[2];
+      const internal = (href.startsWith("/") && !href.startsWith("//")) || href.startsWith("#");
+      const external = /^https:\/\/[a-z0-9.-]+(?:\/[^\s]*)?$/i.test(href);
+      if (internal) return <a key={i} href={href}>{link[1]}</a>;
+      if (external) return <a key={i} href={href} rel="noopener noreferrer">{link[1]}</a>;
+    }
     const bold = part.match(/^\*\*([^*]+)\*\*$/);
     if (bold) return <b key={i}>{bold[1]}</b>;
     return part;
   });
 }
 
+function CompareTable({ part }: { part: Extract<GuidePart, { kind: "table" }> }) {
+  return <div className="compare">
+    <table>
+      <caption>{part.caption}</caption>
+      <thead><tr>{part.columns.map((col) => <th key={col} scope="col">{inline(col)}</th>)}</tr></thead>
+      <tbody>{part.rows.map((row) => <tr key={row[0]}>{row.map((cell, i) => i === 0
+        ? <th key={cell} scope="row">{inline(cell)}</th>
+        : <td key={i}>{inline(cell)}</td>)}</tr>)}</tbody>
+    </table>
+  </div>;
+}
+
 function Block({ block }: { block: GuideBlock }) {
   return <div>
-    <h2>{block.heading}</h2>
+    <h2 id={block.id}>{block.heading}</h2>
     <p>{inline(block.text)}</p>
     {block.parts?.map((part, i) => part.kind === "ul"
       ? <ul key={i}>{part.items.map((item) => <li key={item}>{inline(item)}</li>)}</ul>
+      : part.kind === "table"
+      ? <CompareTable key={part.caption} part={part} />
       : <p key={i}>{inline(part.text)}</p>)}
   </div>;
 }

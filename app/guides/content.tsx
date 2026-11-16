@@ -1,4 +1,4 @@
-import { UPLOAD_LIMIT_MB, TIERS, CHARS_PER_PAGE, DOCS_PAGES_PER_MONTH, dollarsOf } from "@/lib/plans";
+import { UPLOAD_LIMIT_MB, TIERS, CHARS_PER_PAGE, DOCS_PAGES_PER_MONTH, PASTE_CHARS_PER_MONTH, DAY_PASS_DECKS, dollarsOf } from "@/lib/plans";
 import { IMAGE_HELP } from "@/lib/image-help";
 import shown from "../../fixtures/generated/shown.json";
 
@@ -11,7 +11,7 @@ const docsPrice = dollarsOf("docs_month");
 const pack100 = dollarsOf("pack_100");
 const pack500 = dollarsOf("pack_500");
 
-export type GuideIconName = "atom" | "cards" | "notion" | "lecture" | "pdf" | "slides" | "paper";
+export type GuideIconName = "atom" | "cards" | "notion" | "lecture" | "pdf" | "slides" | "paper" | "compare";
 export type GuideExample =
   | { kind: "basic"; front: string; back: string; source: string }
   | { kind: "cloze"; text: string; source: string };
@@ -23,8 +23,11 @@ const tryPreview: GuideFigure = { src: "/guides/try-preview-desktop.webp", alt: 
 const sampleCards: GuideFigure = { src: "/guides/sample-cards-desktop.webp", alt: "Sample Cloze and Basic cards from biology notes", width: 710, height: 460 };
 const notionPublish: GuideFigure = { src: "/guides/notion-publish-desktop.webp", alt: "Notion Share Publish tab with Publish to web panel", width: 545, height: 345 };
 const ankiImport: GuideFigure = { src: "/guides/import-apkg.svg", alt: "Import an .apkg file into Anki desktop (double-click or File → Import), AnkiDroid, or AnkiMobile.", width: 1280, height: 693 };
-export type GuidePart = { kind: "p"; text: string } | { kind: "ul"; items: string[] };
-export type GuideBlock = { heading: string; text: string; parts?: GuidePart[] };
+export type GuidePart =
+  | { kind: "p"; text: string }
+  | { kind: "ul"; items: string[] }
+  | { kind: "table"; caption: string; columns: string[]; rows: string[][] };
+export type GuideBlock = { heading: string; id?: string; text: string; parts?: GuidePart[] };
 export type Guide = {
   slug: string;
   title: string;
@@ -91,7 +94,7 @@ export const GUIDES: Guide[] = [
       { href: "/#pricing", label: `Get Full docs, ${docsPrice}/month` },
       { href: "/try", label: "Try a page free" },
     ],
-    related: ["lecture-slides-to-anki", "research-paper-to-anki", "cloze-vs-basic-cards", "study-guide-to-anki"],
+    related: ["lecture-slides-to-anki", "research-paper-to-anki", "cloze-vs-basic-cards", "study-guide-to-anki", "notes-to-anki-tools-compared"],
     faq: [
       ["Can Notes2Deck read a scanned PDF?", "Not yet. Use a PDF with selectable text, or run text recognition (OCR) in your PDF app first."],
       ["How many pages can one PDF have?", `Up to ${pdfPages} PDF pages and ${uploadMb} per upload, and up to ${deckChars} characters per deck. Split longer PDFs into parts.`],
@@ -377,6 +380,117 @@ export const GUIDES: Guide[] = [
     related: ["pdf-to-anki", "atomic-anki-cards", "cloze-vs-basic-cards", "study-guide-to-anki"],
     faq: [
       ["How do I import an .apkg into Anki?", "On Anki desktop, double-click the file or use File → Import. AnkiDroid and AnkiMobile can open an .apkg as well. The cards use the Notes2Deck Cloze or Notes2Deck Basic note type."],
+    ],
+  },
+  {
+    slug: "notes-to-anki-tools-compared",
+    title: "Notes to Anki tools compared",
+    description: "Compare Notes2Deck, NotesAnkify, Ankify, and Cardivate for turning notes or PDFs into Anki cards. Prices and limits as of November 2026.",
+    minutes: 7,
+    icon: "compare",
+    intro: "Notes2Deck, NotesAnkify, Ankify, and Cardivate all turn notes or PDFs into Anki cards, in different ways. This page puts what each tool says on its own public site, as of November 2026, next to what Notes2Deck does on this site today.",
+    lead: [
+      {
+        heading: "The comparison",
+        text: "Notes2Deck facts are from this site, including the pricing section, the Try page, the FAQ, and the guides. Facts about the other tools are from the pages linked in [Sources](#sources). If a page does not state something, the cell says not listed.",
+        parts: [
+          { kind: "table", caption: "Notes2Deck, NotesAnkify, Ankify, and Cardivate, as of November 2026. Scroll sideways on a small screen.", columns: ["Feature", "Notes2Deck", "NotesAnkify", "Ankify", "Cardivate"], rows: [
+            ["What it is", "A website. Paste notes, or on Full docs upload a file or a public Notion page, then download an .apkg.", "A free desktop app for Windows, macOS, and Linux. It sends PDF pages into Anki through AnkiConnect.", "A website at ankify.app. It uses AI to make cards from notes and files, then you download an .apkg.", "An Anki add-on. It reads a PDF and adds cards inside Anki."],
+            ["What you put in", "Pasted text on every plan. Full docs also takes a PDF with selectable text, a .txt or .md file, or a public Notion page. A scanned PDF is not read yet.", "PDF files, including handwritten notes, typed text, images, and diagrams, when the page matches a supported format.", "The uploader lists PDF, DOC, XLS, and PPT, and the page takes pasted text. The FAQ also names images, PowerPoint, and handwritten notes. A size limit is not listed.", "A PDF opened in Anki: a lecture, a textbook chapter, a paper, or scanned slides. You can pick a page range."],
+            ["What you get", "An .apkg of Cloze or Basic cards, plus a coverage line. The note types are Notes2Deck Cloze and Notes2Deck Basic.", "Cards sent into Anki while Anki is open. Decks follow your PDF folders under a root deck you name.", "An .apkg after you preview the cards. You can edit, delete, or reorder them before download.", "Cards added to a deck in Anki after a preview. An .apkg download is not listed."],
+            ["Card style", "Each card tests one fact. Choose Cloze or Basic.", "The top half of the PDF page is the question and the bottom half is the answer. Cloze is not listed.", "The page shows a Basic card type. Other card types are not listed.", "The site says 14 card types and names Basic, Cloze, multiple choice, true or false, short answer, summary, vocab, listening, and image occlusion. The rest are not named there."],
+            ["Tied to your source", "Every card keeps the source line from your notes. A card is dropped when the answer is not in that line. The result reports coverage.", "The card is the page itself, split in half. A separate text source line is not listed.", "A source line on each card is not listed.", "A source line on each generated card is not listed. A setting can attach a thumbnail of the page. Ask a PDF answers only from the document."],
+            ["Images", `Up to 15 per deck, on the card answer and in the .apkg. JPEG and PNG from a PDF. JPEG, PNG, GIF, and WebP pasted in notes. Large images are shrunk automatically. Text inside a picture is not read. Images are not sent to the AI.`, "Handwriting, images, and diagrams stay in the page image that becomes the card. A numeric cap is not listed.", "Images are listed as an input. How they are attached, and any cap, is not listed.", "It reads diagrams and figures on the page, and it can mask parts of a figure for image occlusion. A numeric cap is not listed."],
+            ["Price", `Free demo: about ${freeChars} characters, ${TIERS.free.perDay} decks a day. Paste: ${dollarsOf("paste_day")} for 24 hours (${DAY_PASS_DECKS} decks) or ${dollarsOf("paste_month")}/month. Full docs: ${dollarsOf("docs_month")}/month for ${DOCS_PAGES_PER_MONTH} pages.`, "Free and open source, under the MIT license.", "100 free cards, then a one-time pack: $9.99 for 1,000, $19 for 3,000, or $49 for 10,000. No subscription. The site says the cards do not expire.", "30 free cards, then a one-time pack: $4.99 for 600, $9.99 for 1,500, $19.99 for 4,000, or $49.99 for 12,000. One credit per card. Credits do not expire. Payment is in USDT on Tron (TRC20)."],
+            ["Refunds", "The first subscription charge is refundable within 7 days of that charge. Later renewals are not refunded. Day passes are not refundable. An unused page pack is refundable within 7 days of purchase if none of the pages have been used.", "Free, so there is no charge. A refund policy is not listed.", "A refund policy is not listed on the homepage or in the terms PDF linked from the site.", "All sales are final. A failed generation returns the credits. The site says to email them if something goes wrong on their side."],
+            ["Where it runs", "In the browser. The .apkg opens in Anki desktop, AnkiDroid, and AnkiMobile.", "Windows, macOS, and Linux. Anki desktop has to be running, with the AnkiConnect add-on. Phone apps are not listed.", "In the browser. Phone apps are not listed.", "Inside Anki 2.1.55 or newer on Windows, macOS, and Linux. One license works on up to 2 devices. Phone apps are not listed."],
+          ] },
+        ],
+      },
+    ],
+    steps: [
+      { title: "Start from the file you have", text: "Pasted text, a text PDF, a .txt or .md file, or a public Notion page is what Notes2Deck takes. A PDF of flashcard pages from an app such as GoodNotes or Notability is what NotesAnkify takes. A PDF, slides, or pasted text is what [Ankify](https://www.ankify.app/) takes. A lecture PDF you want to turn into cards inside Anki is what [Cardivate](https://cardivate.com/) takes." },
+      { title: "Look at what the card is", text: "Notes2Deck writes a Cloze or Basic card for one fact and keeps the source line. NotesAnkify uses the two halves of the PDF page as the question and the answer. Ankify's page shows Basic cards and lets you edit them before download. Cardivate's site lists several card types, including Cloze and image occlusion." },
+      { title: "Read the price unit", text: `Notes2Deck counts characters. The free demo is about ${freeChars} characters, and Full docs counts ${pageChars} characters as one page. NotesAnkify is free. Ankify and Cardivate sell a pack of cards or credits, and both say those credits do not expire.` },
+      { title: "Try a small sample first", text: "Notes2Deck's free demo is on the [Try page](/try). Ankify's site says you can start with 100 free cards. Cardivate's site says the trial is 30 cards, once per email and device. NotesAnkify is free to download." },
+    ],
+    sections: [
+      {
+        heading: "Which should you pick",
+        text: "Pick the tool whose input and card match the notes you already have.",
+        parts: [
+          { kind: "ul", items: [
+            "**Notes2Deck**, when the notes are pasted text, a PDF with selectable text, a .txt or .md file, or a public Notion page, and you want one-fact Cloze or Basic cards that keep the source line, a coverage line, and an .apkg for Anki on a computer or a phone.",
+            "**NotesAnkify**, when the flashcards are already laid out in a PDF and you want each page split into a question half and an answer half, sent into Anki from a free desktop app.",
+            "**Ankify** at ankify.app, when you want a website to write cards from a PDF, slides, notes, or pasted text, and you want to edit the cards before you download an .apkg, paid as a one-time pack.",
+            "**Cardivate**, when you already review in Anki on your computer and you want several card types from a lecture PDF, including image occlusion, paid per card.",
+          ] },
+          { kind: "p", text: "A different project, [Kang's Ankify](https://ankify.krxiang.com/), also uses the name Ankify. That one converts markdown notes you write into files you import into Anki. The Ankify column on this page is the website at ankify.app." },
+        ],
+      },
+      {
+        heading: "Notes2Deck",
+        text: `Notes2Deck is the site you are on. You paste notes on every plan. Full docs (${dollarsOf("docs_month")}/month) adds a PDF, a .txt or .md file, and a Notion page that has been published to the web. A PDF needs selectable text. A scan is not read yet. Private Notion pages are not supported yet.`,
+        parts: [
+          { kind: "p", text: `The free demo takes about ${freeChars} characters, ${TIERS.free.perDay} decks a day, with a small hourly limit. Paste is ${dollarsOf("paste_day")} for 24 hours and ${DAY_PASS_DECKS} decks, or ${dollarsOf("paste_month")}/month for ${PASTE_CHARS_PER_MONTH.toLocaleString()} characters. A Paste deck can be up to ${TIERS.paste.maxChars.toLocaleString()} characters, and Paste allows ${TIERS.paste.perDay} decks a day. Full docs is ${DOCS_PAGES_PER_MONTH} pages a month. A page is ${pageChars} characters of text, for pasted notes and uploaded files alike, and a PDF's own page count does not change the bill. One deck can be up to ${deckChars} characters (${pdfPages} pages), and Full docs allows up to ${TIERS.docs.perDay} decks a day. A PDF can be up to ${uploadMb} and ${pdfPages} pages. Page packs add 100 pages for ${pack100} or 500 pages for ${pack500}, and they do not expire.` },
+          { kind: "p", text: `${IMAGE_HELP} On Full docs, images taken from a PDF are kept apart from the extracted text, and the page charge uses that text. The free demo counts the characters of the text you paste.` },
+          { kind: "p", text: "Each card tests one fact and keeps the line it came from. Cards whose answer is not in that line are dropped. The result reports coverage. You download an .apkg and open it in Anki desktop, AnkiDroid, or AnkiMobile. Importing again does not wipe your review history. Editing a card is done in Anki. Notes are processed to make the deck. They are not used to train models, and they are not kept beyond what that deck needs." },
+          { kind: "p", text: `The first Paste or Full docs subscription charge is refundable within 7 days of that charge. Later renewals are not refunded, and a partial month is not refunded. Day passes are not refundable, whether or not you have used them. An unused page pack is refundable within 7 days of purchase if none of the pages have been used. If a Full docs job is not assembled within an hour, the pages for that job are returned. The [refund policy](/refunds) is the full statement.` },
+        ],
+      },
+      {
+        heading: "NotesAnkify",
+        text: "[NotesAnkify](https://notesankify.com/) is a free, open-source desktop app. Its homepage says it turns PDF notes into Anki flashcards and works with GoodNotes, Notability, and other apps that export a PDF. It runs on Windows, macOS, and Linux. Anki has to be open, with the AnkiConnect add-on installed (the homepage gives the add-on code 2055492159).",
+        parts: [
+          { kind: "p", text: "The [docs](https://notesankify.com/docs/) describe four ways to find cards. A page can need both QUESTION and ANSWER markers and a set page size (455.04 by 587.52 points). It can need only the markers. It can need only that page size. Or every page can be used. In each case the top half of the page becomes the question and the bottom half becomes the answer. The docs say this works for handwritten notes, typed text, and diagrams. A text source line, Cloze cards, and a file-size limit are not listed." },
+          { kind: "p", text: "Cards go into Anki under a root deck, following the PDF folder structure. The docs say a hash of the page image skips a duplicate and adds a card again when the pixels change. The footer says the app is open source under the MIT license. The download is free. A refund policy is not listed." },
+        ],
+      },
+      {
+        heading: "Ankify",
+        text: "[Ankify](https://www.ankify.app/) describes itself as a website that uses AI to turn PDFs, lecture notes, slides, and pasted text into Anki flashcards. You preview the cards, edit them, and download an .apkg. The card-type control on the homepage shows Basic. Cloze, a source line, a coverage report, and a file-size limit are not listed.",
+        parts: [
+          { kind: "p", text: "The uploader lists PDF, DOC, XLS, and PPT. The pricing lines say you can upload PDFs, slides, notes, and images. The FAQ says it supports images, PowerPoint files, handwritten notes, and many other formats. The same FAQ says you can edit, delete, or reorder cards before download, and that you start with 100 free cards." },
+          { kind: "p", text: "The pricing section says there is no subscription. The packs are $9.99 for 1,000 cards, $19 for 3,000 cards, and $49 for 10,000 cards. A $59 price is shown crossed out on the 10,000-card pack. The site says the cards do not expire. A refund policy is not listed on the homepage or in the [terms PDF](https://www.ankify.app/terms-of-service.pdf) linked from the site. That PDF says it was last updated on 20 February 2025. Phone apps are not listed." },
+        ],
+      },
+      {
+        heading: "Cardivate",
+        text: "[Cardivate](https://cardivate.com/) is an Anki add-on. The homepage says it reads lecture PDFs and generates cards, including Basic, Cloze, multiple choice, and image occlusion, and that it looks at the page image so it can read tables, diagrams, and slide layouts. It supports Anki 2.1.55 or newer on Windows, macOS, and Linux.",
+        parts: [
+          { kind: "p", text: "The [docs](https://cardivate.com/docs), which say they were last updated on 6 May 2026, walk through installing the .ankiaddon file, pasting a license key, and choosing a page range and card types. They say an image-only PDF can still be read when Auto-searchable PDF is on. Image occlusion masks labels on a diagram. A setting can attach a thumbnail of the source page, and the docs say that uses slightly more credits. The number of extra credits is not listed. A verbatim source line on each generated card is not listed. Ask a PDF, a separate tool in the add-on, answers only from the document text." },
+          { kind: "p", text: "The [pricing page](https://cardivate.com/pricing) says one credit is one generated card, the trial is 30 credits with no card required, and a trial is once per email and per device. Packs are $4.99 for 600 credits, $9.99 for 1,500, $19.99 for 4,000, and $49.99 for 12,000. Credits do not expire. The page says there is no subscription. It also says a typical 30-page lecture costs around 100 to 150 credits. Payment on that page is USDT on the Tron (TRC20) network. A card checkout is not listed. The page says people who cannot pay that way can email to ask about a manual payment. All sales are final. A failed generation returns the credits. The homepage says PDFs are processed in memory and never stored." },
+        ],
+      },
+      {
+        id: "sources",
+        heading: "Sources",
+        text: "Competitor facts on this page were taken from these public pages in November 2026. Open the page before you pay or install, in case it has changed.",
+        parts: [
+          { kind: "ul", items: [
+            "[NotesAnkify](https://notesankify.com/) and the [NotesAnkify docs](https://notesankify.com/docs/).",
+            "[Ankify](https://www.ankify.app/) and the [Ankify terms PDF](https://www.ankify.app/terms-of-service.pdf).",
+            "[Cardivate](https://cardivate.com/), [Cardivate pricing](https://cardivate.com/pricing), and the [Cardivate docs](https://cardivate.com/docs).",
+            "[Kang's Ankify](https://ankify.krxiang.com/), named above so it is not mixed up with ankify.app.",
+            "Notes2Deck: the [Try page](/try), [pricing](/pricing), [refund policy](/refunds), and the other guides on this site.",
+          ] },
+        ],
+      },
+    ],
+    tip: "Open the linked page before you pay. The prices and limits in this comparison are as of November 2026.",
+    examples: shown["pdf-to-anki"] as GuideExample[],
+    close: "The cards above are Notes2Deck examples, the same set as the PDF guide. They show this site's card style. They are not samples from NotesAnkify, Ankify, or Cardivate.",
+    actions: [
+      { href: "/try", label: "Try a page free" },
+      { href: "/#pricing", label: "See Notes2Deck pricing" },
+    ],
+    related: ["pdf-to-anki", "lecture-notes-to-anki", "cloze-vs-basic-cards", "study-guide-to-anki"],
+    faq: [
+      ["Which tool turns notes or a PDF into Anki cards?", "All four do, in different ways. Notes2Deck and Ankify (ankify.app) are websites that give you an .apkg. NotesAnkify is a free desktop app that sends PDF page halves into Anki. Cardivate is an Anki add-on that generates cards inside Anki."],
+      ["Will Notes2Deck make up facts that are not in my notes?", "No. Every card keeps the line it came from, and a card whose answer is not in that line is dropped."],
+      ["Can these tools read a scanned PDF?", "Notes2Deck does not read a scanned PDF yet. Use a PDF with selectable text, or run text recognition in your PDF app and save a new copy. NotesAnkify's site says handwritten notes, images, and diagrams work, because the card is the page image. Ankify's FAQ says handwritten notes are supported. Cardivate's docs say an image-only PDF can be read when Auto-searchable PDF is on."],
+      ["Do images count toward the Notes2Deck free limit?", `The free demo counts the characters of the text you paste, up to about ${freeChars}, with ${TIERS.free.perDay} decks a day and a small hourly limit. ${IMAGE_HELP} On Full docs, images taken from a PDF are kept apart from the extracted text, and the page charge uses that text (${pageChars} characters per page).`],
+      ["What can I get refunded?", `On Notes2Deck, the first subscription charge is refundable within 7 days of that charge. Later renewals are not refunded, day passes are not refundable, and an unused page pack is refundable within 7 days if none of the pages have been used. See the [refund policy](/refunds). NotesAnkify is free, and a refund policy is not listed. Ankify does not list a refund policy on its homepage or in the terms PDF linked from the site. Cardivate's pricing page says all sales are final, and that a failed generation returns the credits.`],
     ],
   },
 ];

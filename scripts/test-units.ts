@@ -579,8 +579,8 @@ const publicCopy = [...FAQ.flat(), ...PRICING.flatMap((p) => [p.name, ...p.featu
 assert.match(publicCopy, /Basic/);
 assert.doesNotMatch(publicCopy, /Q\/A|Q&A|question-and-answer|question\/answer/i);
 {
-  const blockText = (blocks?: { heading: string; text: string; parts?: ({ kind: "p"; text: string } | { kind: "ul"; items: string[] })[] }[]) =>
-    (blocks ?? []).flatMap((s) => [s.heading, s.text, ...(s.parts ?? []).flatMap((p) => p.kind === "ul" ? p.items : [p.text])]);
+  const blockText = (blocks?: { heading: string; text: string; parts?: ({ kind: "p"; text: string } | { kind: "ul"; items: string[] } | { kind: "table"; caption: string; columns: string[]; rows: string[][] })[] }[]) =>
+    (blocks ?? []).flatMap((s) => [s.heading, s.text, ...(s.parts ?? []).flatMap((p) => p.kind === "ul" ? p.items : p.kind === "table" ? [p.caption, ...p.columns, ...p.rows.flat()] : [p.text])]);
   const guideCopy = GUIDES.map((g) => [g.title, g.description, g.intro, g.preface?.heading, g.preface?.text, g.tip, g.tipsTitle, g.close, ...g.steps.flatMap((s) => [s.title, s.text]), ...blockText(g.lead), ...blockText(g.sections), ...blockText(g.tail), ...(g.tipItems ?? []), ...(g.actions ?? []).map((a) => a.label), ...(g.faq ?? []).flat()].filter((x) => x).join("\n")).join("\n");
   assert.equal(new Set(GUIDES.map((g) => g.slug)).size, GUIDES.length);
   assert.deepEqual(GUIDES.slice(0, 4).map((g) => g.slug), ["pdf-to-anki", "study-guide-to-anki", "lecture-slides-to-anki", "research-paper-to-anki"]);
@@ -601,6 +601,16 @@ assert.doesNotMatch(publicCopy, /Q\/A|Q&A|question-and-answer|question\/answer/i
     assert.equal(g.examples.some((e) => e.kind === "cloze"), true);
     assert.ok(g.related.every((slug) => GUIDES.some((x) => x.slug === slug && x.slug !== g.slug)));
   }
+  const compared = GUIDES.find((g) => g.slug === "notes-to-anki-tools-compared");
+  assert.ok(compared);
+  assert.equal(compared.icon, "compare");
+  assert.deepEqual(GUIDES.filter((g) => g.related.includes("notes-to-anki-tools-compared")).map((g) => g.slug), ["pdf-to-anki"]);
+  assert.match(guideCopy, /as of November 2026/);
+  assert.match(guideCopy, /https:\/\/notesankify\.com\//);
+  assert.match(guideCopy, /https:\/\/www\.ankify\.app\//);
+  assert.match(guideCopy, /https:\/\/cardivate\.com\//);
+  assert.match(guideCopy, /not listed/);
+  assert.match(guideCopy, /15 per deck/);
 }
 // Homepage FAQ is two columns on wide viewports and one column with the other grids.
 // The summary still covers the row padding, so a click anywhere in the field toggles it.

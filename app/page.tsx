@@ -55,7 +55,7 @@ export default function Home() {
       </section>
 
       <section id="guides"><h2>Guides</h2>
-        <p className="muted">Short guides on PDFs, study guides, lecture slides, research papers, public Notion pages, lecture notes, atomic cards, and Cloze vs Basic.</p>
+        <p className="muted">Short guides on PDFs, study guides, slides, papers, Notion pages, lecture notes, atomic cards, Cloze vs Basic, and notes-to-Anki tools.</p>
         <div className="guide-grid">{GUIDES.map((g) => <GuideCard key={g.slug} g={g} heading="h3" />)}</div>
       </section>
 
