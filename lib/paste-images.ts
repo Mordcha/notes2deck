@@ -1,10 +1,12 @@
 // A textarea only inserts text/plain, so a paste from Docs, Word, Notion, a web page,
 // or a screenshot drops the pictures. Rebuild the notes with each image inline as a
 // data URI. extractFigures and the generator already read that shape.
-// Remote http(s) images are fetched in the browser when the host allows it. Anything
-// that still cannot be read is skipped. More than 15 images, or more than 4 MB
-// together, is reported by the existing guard. Large images under that limit are
+// A data URI is kept. A same-origin http(s) URL is fetched in the browser. Any other
+// address is not fetched: the notes get IMAGE_LINK_MARK instead. Word file:// images
+// still come from the RTF or the clipboard file. More than 15 images, or more than
+// 4 MB together, is reported by the existing guard. Large images under that limit are
 // shrunk later, on the preview and in the deck.
+import { IMAGE_LINK_MARK } from "./embedded-images";
 import { plainNotes } from "./text";
 import { MAX_IMAGE_UPLOAD_BYTES, decodeB64, declaredMime, imageMime } from "./card-image";
 
@@ -180,10 +182,30 @@ function readDataImage(src: string): { data: Uint8Array | null; oversized: boole
 export const REMOTE_TOO_BIG = "too-big";
 export type RemoteImage = Uint8Array | null | typeof REMOTE_TOO_BIG;
 
-// Cross-origin fetches also have to pass the page Content-Security-Policy (connect-src
-// is limited to this site, Turnstile, Vercel, and Stripe) and the host's CORS headers.
-// A picture that cannot be read is skipped. Clipboard files and Word RTF still supply bytes.
-export async function fetchRemoteImage(url: string): Promise<RemoteImage> {
+/** True when url is http(s) on the same origin as the page. Foreign hosts are never fetched. */
+export function isSameSiteImageUrl(src: string, siteOrigin?: string): boolean {
+  if (!siteOrigin) return false;
+  let page: URL;
+  try { page = new URL(siteOrigin); } catch { return false; }
+  if (page.protocol !== "http:" && page.protocol !== "https:") return false;
+  let url: URL;
+  try { url = new URL(src, page); } catch { return false; }
+  if (url.username || url.password) return false;
+  return (url.protocol === "http:" || url.protocol === "https:") && url.protocol === page.protocol && url.host === page.host;
+}
+
+function httpUrl(src: string, siteOrigin?: string): boolean {
+  try {
+    const url = new URL(src, siteOrigin || "https://notes2deck.com");
+    return url.protocol === "http:" || url.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+// Same-origin only. A foreign address returns null and does not call fetch.
+export async function fetchRemoteImage(url: string, siteOrigin?: string): Promise<RemoteImage> {
+  if (!isSameSiteImageUrl(url, siteOrigin)) return null;
   let parsed: URL;
   try { parsed = new URL(url); } catch { return null; }
   if (parsed.username || parsed.password) return null;
@@ -232,7 +254,7 @@ export type PasteBuild = { text: string; oversized: boolean };
 function finish(text: string): string {
   let t = text.replace(/\r\n?/g, "\n").replace(/[ \t]*\n[ \t]*/g, "\n").replace(/\n{3,}/g, "\n\n").replace(/^\n+/, "").replace(/\n+$/, "");
   // A following word must not extend the base64. The newline is not part of the image.
-  if (new RegExp(`${URI.source}$`, "i").test(t)) t += "\n";
+  if (new RegExp(`${URI.source}$`, "i").test(t) || t.endsWith(IMAGE_LINK_MARK)) t += "\n";
   return t;
 }
 
@@ -247,8 +269,8 @@ function joinImage(out: string, uri: string): string {
  * `oversized` is true when a picture was left out because it was over 4 MB.
  */
 export async function composePastedNotes(
-  input: { html?: string; plain?: string; rtf?: string; files?: PasteFile[] },
-  fetchImage: (url: string) => Promise<RemoteImage> = fetchRemoteImage,
+  input: { html?: string; plain?: string; rtf?: string; files?: PasteFile[]; siteOrigin?: string },
+  fetchImage: (url: string, siteOrigin?: string) => Promise<RemoteImage> = fetchRemoteImage,
 ): Promise<PasteBuild | null> {
   const files = (input.files || []).map((f) => f.data);
   const picts = rtfImages(input.rtf || "");
@@ -265,13 +287,15 @@ export async function composePastedNotes(
     return uriFor(data);
   };
 
+  const site = input.siteOrigin || "";
   const urls = [...new Set(
     [...slots.map((s) => s.src), ...markdown.map((m) => m[1] || "")]
-      .filter((src) => /^https?:\/\//i.test(src)),
+      .map((src) => isSameSiteImageUrl(src, site) ? new URL(src, site).href : "")
+      .filter(Boolean),
   )].slice(0, 30);
   const fetched = new Map<string, RemoteImage>();
   await Promise.all(urls.map(async (url) => {
-    try { fetched.set(url, await fetchImage(url)); }
+    try { fetched.set(url, await fetchImage(url, site)); }
     catch { fetched.set(url, null); }
   }));
 
@@ -288,13 +312,16 @@ export async function composePastedNotes(
       if (read.oversized) oversized = true;
       return read.data ? uriFor(read.data) : null;
     }
-    if (/^https?:\/\//i.test(src)) {
-      const got = fetched.get(src);
+    if (isSameSiteImageUrl(src, site)) {
+      const got = fetched.get(new URL(src, site).href);
       if (got === REMOTE_TOO_BIG) oversized = true;
       const uri = got && got !== REMOTE_TOO_BIG ? keep(got) : null;
-      if (uri) return uri;
+      return uri || IMAGE_LINK_MARK;
     }
-    return keep(fallback());
+    // Foreign http(s), protocol-relative, and every other remote address. Do not fetch.
+    if (httpUrl(src, site)) return IMAGE_LINK_MARK;
+    const local = keep(fallback());
+    return local || IMAGE_LINK_MARK;
   };
 
   if (slots.length) {

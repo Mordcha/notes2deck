@@ -121,6 +121,10 @@ async function main() {
   try {
     await waitForServer(child);
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    const foreign: string[] = [];
+    page.on("request", (req) => {
+      if (/cdn\.example\.test|googleusercontent|notion\.so|prod-files-secure/i.test(req.url())) foreign.push(req.url());
+    });
     page.on("pageerror", (e) => console.log("PAGEERROR", e.message));
     page.on("console", (m) => { if (m.type() === "error") console.log("CONSOLE", m.text()); });
     await page.goto(`${BASE}/try`, { waitUntil: "networkidle" });
@@ -199,10 +203,16 @@ async function main() {
       html: `<p>${LEAD}</p><img src="https://cdn.example.test/pump.png"><p>${TAIL}</p>`,
       plain: `${LEAD}\n${TAIL}`,
     });
-    await page.waitForFunction(() => (document.querySelector("[aria-label='Your notes']")?.textContent || "").includes("Aquaporins are water channels"));
-    assert.equal(await box.locator("img").count(), 0, "cross-origin image must not bypass CSP");
+    await page.getByText("This image came in as a link").waitFor();
+    mkdirSync("/opt/cursor/artifacts", { recursive: true });
+    await page.screenshot({ path: "/opt/cursor/artifacts/paste-link-notice.png", fullPage: true });
+    assert.equal(await box.locator("img").count(), 0, "a foreign image URL is not fetched or shown");
     assert.match(await box.innerText(), /Cell membrane notes/);
     assert.match(await box.innerText(), /Aquaporins/);
+    assert.match(await box.innerText(), /Right-click it, choose Copy image/);
+    await page.getByRole("button", { name: "Remove" }).click();
+    await page.waitForFunction(() => !(document.querySelector("[aria-label='Your notes']")?.textContent || "").includes("This image came in as a link"));
+    assert.match(await box.innerText(), /Cell membrane notes/);
     await clear(page);
 
     await paste(page, {
@@ -210,9 +220,8 @@ async function main() {
       plain: `${LEAD}\n${TAIL}`,
       file: { b64: PNG, mime: "image/png", name: "pump.png" },
     });
-    await box.locator("img").waitFor();
-    assert.equal(await box.locator("img").count(), 1);
-    assert.match(await box.innerText(), /Cell membrane notes/);
+    await page.getByText("This image came in as a link").waitFor();
+    assert.equal(await box.locator("img").count(), 0, "a foreign URL is not replaced by a clipboard file");
     await clear(page);
 
     const wordRtf = `{\\rtf1\\ansi{\\pict\\pngblip ${png.toString("hex")}}{\\pict\\jpegblip ${jpeg().toString("hex")}}}`;
@@ -255,7 +264,54 @@ async function main() {
     assert.equal(sent.figures?.[0].mime, "image/png");
     assert.equal(sent.figures?.[0].data_base64, PNG);
     assert.match(sent.figures?.[0].near || "", /Cell membrane notes/);
+    assert.equal(sent.text?.includes("This image came in as a link"), false);
+    assert.equal(sent.text?.includes("n2d-image-link"), false);
 
+    await clear(page);
+    await paste(page, {
+      html: `<p>${LEAD}</p><img src="https://cdn.example.test/pump.png"><p>${TAIL}</p>`,
+      plain: `${LEAD}\n${TAIL}`,
+    });
+    await page.getByText("This image came in as a link").waitFor();
+    await waitCount(page, 40, 400);
+    await page.getByRole("button", { name: "Make my deck" }).click();
+    await page.getByText("stopped for the paste test").waitFor();
+    const withNotice = ticket as { text?: string; figures?: { mime: string }[] };
+    assert.equal(withNotice.text?.includes("This image came in as a link"), false);
+    assert.equal(withNotice.text?.includes("n2d-image-link"), false);
+    assert.match(withNotice.text || "", /Cell membrane notes/);
+    assert.equal(withNotice.figures?.length ?? 0, 0);
+    await clear(page);
+
+    await box.fill("BEFORE AFTER the membrane note is long enough.");
+    await page.evaluate(() => {
+      const el = document.querySelector("[aria-label='Your notes']");
+      const node = el?.firstChild;
+      if (!node || !el) throw new Error("no text");
+      const i = node.textContent?.indexOf("AFTER") ?? 0;
+      const range = document.createRange();
+      range.setStart(node, i);
+      range.collapse(true);
+      const sel = window.getSelection();
+      sel?.removeAllRanges();
+      sel?.addRange(range);
+    });
+    await page.evaluate((b64) => {
+      const el = document.querySelector("[aria-label='Your notes']");
+      if (!(el instanceof HTMLElement)) throw new Error("notes box missing");
+      const dt = new DataTransfer();
+      const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+      dt.items.add(new File([bin], "drop.png", { type: "image/png" }));
+      const ev = new Event("drop", { bubbles: true, cancelable: true });
+      Object.defineProperty(ev, "dataTransfer", { value: dt });
+      el.dispatchEvent(ev);
+    }, PNG);
+    await box.locator("img").waitFor();
+    const dropped = await box.innerText();
+    assert.match(dropped, /BEFORE/);
+    assert.match(dropped, /AFTER/);
+    assert.equal(dropped.includes("data:image"), false);
+    assert.equal(await box.locator("img").count(), 1);
     await clear(page);
     const many = `<p>${"x".repeat(40)} membrane facts for the cap.</p>` + Array.from({ length: 16 }, () => `<img src="data:image/png;base64,${PNG}">`).join("");
     await paste(page, { html: many, plain: "x".repeat(40) });
@@ -271,6 +327,7 @@ async function main() {
 
     await page.locator("[aria-label='Anything to focus on?']").fill("definitions");
     await page.waitForFunction(() => document.body.innerText.includes("11 / 300"));
+    assert.deepEqual(foreign, [], "foreign image hosts were requested: " + foreign.join(" "));
 
     console.log("paste browser ok");
   } finally {

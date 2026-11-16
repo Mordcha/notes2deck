@@ -1,6 +1,6 @@
 "use client";
 import { useLayoutEffect, useRef, type ClipboardEvent, type DragEvent, type KeyboardEvent } from "react";
-import { IMAGE_BYTES_MESSAGE } from "@/lib/embedded-images";
+import { IMAGE_BYTES_MESSAGE, IMAGE_LINK_MARK, IMAGE_LINK_NOTICE } from "@/lib/embedded-images";
 import { composePastedNotes, embeddedImagePattern, isEmbeddedImage, separateImages, spliceNotes } from "@/lib/paste-images";
 
 const PLACEHOLDER = "Paste your notes here…";
@@ -17,6 +17,7 @@ export function readNotes(root: HTMLElement): string {
   const walk = (node: Node) => {
     if (node.nodeType === Node.TEXT_NODE) { out += node.textContent || ""; return; }
     if (!(node instanceof HTMLElement)) return;
+    if (node.dataset.n2dLink === "1") { out += `${IMAGE_LINK_MARK}\n`; return; }
     if (node instanceof HTMLImageElement) {
       const src = imgText(node);
       if (src) out += `${src}\n`;
@@ -32,21 +33,48 @@ export function readNotes(root: HTMLElement): string {
   return out;
 }
 
+function linkNotice(root: HTMLElement): HTMLElement {
+  const span = document.createElement("span");
+  span.className = "notes-link";
+  span.contentEditable = "false";
+  span.dataset.n2dLink = "1";
+  span.append(document.createTextNode(IMAGE_LINK_NOTICE + " "));
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.textContent = "Remove";
+  btn.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    span.remove();
+    root.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  span.append(btn);
+  return span;
+}
+
+function noteTokens() {
+  return new RegExp(`${embeddedImagePattern().source}|${IMAGE_LINK_MARK}`, "gi");
+}
+
 function fillNotes(root: HTMLElement, value: string) {
   root.replaceChildren();
   let last = 0;
-  for (const m of value.matchAll(embeddedImagePattern())) {
+  for (const m of value.matchAll(noteTokens())) {
     const at = m.index ?? 0;
     if (at > last) root.append(document.createTextNode(value.slice(last, at)));
-    const img = document.createElement("img");
-    img.alt = "";
-    img.src = m[0];
-    root.append(img);
+    if (m[0] === IMAGE_LINK_MARK) root.append(linkNotice(root));
+    else {
+      const img = document.createElement("img");
+      img.alt = "";
+      img.src = m[0];
+      root.append(img);
+    }
     last = at + m[0].length;
     if (value[last] === "\n") last += 1;
   }
   if (last < value.length) root.append(document.createTextNode(value.slice(last)));
-  if (root.lastChild instanceof HTMLImageElement) root.append(document.createTextNode(""));
+  const tail = root.lastChild;
+  if (tail instanceof HTMLImageElement || (tail instanceof HTMLElement && tail.dataset.n2dLink === "1")) root.append(document.createTextNode(""));
 }
 
 function offsetAt(root: HTMLElement, container: Node, offset: number): number {
@@ -83,6 +111,17 @@ function setCaret(root: HTMLElement, offset: number) {
       const len = node.textContent?.length ?? 0;
       if (left <= len) { range.setStart(node, left); range.collapse(true); return true; }
       left -= len;
+      return false;
+    }
+    if (node instanceof HTMLElement && node.dataset.n2dLink === "1") {
+      const total = IMAGE_LINK_MARK.length + 1;
+      if (left <= total) {
+        if (left <= 0) range.setStartBefore(node);
+        else range.setStartAfter(node);
+        range.collapse(true);
+        return true;
+      }
+      left -= total;
       return false;
     }
     if (node instanceof HTMLImageElement) {
@@ -184,7 +223,7 @@ export default function NotesBox({ value, maxLength, disabled, onChange }: {
     void (async () => {
       const files = await Promise.all(blobs.map(async (file) => ({ data: new Uint8Array(await file.arrayBuffer()) })));
       if (token !== gen.current) return;
-      const built = await composePastedNotes({ html, plain, rtf, files });
+      const built = await composePastedNotes({ html, plain, rtf, files, siteOrigin: window.location.origin });
       if (token !== gen.current || !ref.current) return;
       const insert = built?.text ?? plain.replace(/\r\n?/g, "\n");
       if (!insert) {
@@ -204,9 +243,41 @@ export default function NotesBox({ value, maxLength, disabled, onChange }: {
     takeClipboard(e.clipboardData);
   }
 
+  function pointOffset(el: HTMLElement, x: number, y: number): number | null {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+    const doc = document as Document & {
+      caretRangeFromPoint?: (cx: number, cy: number) => Range | null;
+      caretPositionFromPoint?: (cx: number, cy: number) => { offsetNode: Node; offset: number } | null;
+    };
+    try {
+      const range = doc.caretRangeFromPoint?.(x, y);
+      if (range && el.contains(range.startContainer)) return offsetAt(el, range.startContainer, range.startOffset);
+      const pos = doc.caretPositionFromPoint?.(x, y);
+      if (pos && el.contains(pos.offsetNode)) return offsetAt(el, pos.offsetNode, pos.offset);
+    } catch { /* a synthetic drop can hand the caret API a bad point */ }
+    return null;
+  }
+
   function onDrop(e: DragEvent<HTMLDivElement>) {
     e.preventDefault();
-    takeClipboard(e.dataTransfer);
+    const el = ref.current;
+    if (!el || disabled) return;
+    const blobs = fileBlobs(e.dataTransfer).filter((file) => !file.type || /^image\/(png|jpe?g|gif|webp)$/i.test(file.type));
+    if (!blobs.length) return;
+    const token = ++gen.current;
+    const at = pointOffset(el, e.clientX, e.clientY) ?? selectionOffsets(el)[0];
+    const current = readNotes(el);
+    void (async () => {
+      const files = await Promise.all(blobs.map(async (file) => ({ data: new Uint8Array(await file.arrayBuffer()) })));
+      if (token !== gen.current || !ref.current) return;
+      // Files only. A drop never fetches an address that came along in text/html.
+      const built = await composePastedNotes({ files });
+      if (!built?.text) {
+        if (built?.oversized) onChangeRef.current(valueRef.current, IMAGE_BYTES_MESSAGE);
+        return;
+      }
+      apply(current, built.text, at, at, built.oversized);
+    })();
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {

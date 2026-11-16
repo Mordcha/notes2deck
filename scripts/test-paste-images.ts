@@ -1,9 +1,9 @@
 // Paste sources the notes box has to keep: Docs, Word, Notion, a web page, a screenshot.
 // Run: npx tsx scripts/test-paste-images.ts
 import assert from "node:assert/strict";
-import { countableNotes, extractFigures, guardImages, imageCapMessage, IMAGE_BYTES_MESSAGE } from "../lib/embedded-images";
+import { countableNotes, extractFigures, guardImages, imageCapMessage, IMAGE_BYTES_MESSAGE, IMAGE_LINK_MARK, IMAGE_LINK_NOTICE } from "../lib/embedded-images";
 import { MAX_IMAGE_UPLOAD_BYTES } from "../lib/card-image";
-import { composePastedNotes, REMOTE_TOO_BIG, separateImages, spliceNotes, type RemoteImage } from "../lib/paste-images";
+import { composePastedNotes, fetchRemoteImage, separateImages, spliceNotes, type RemoteImage } from "../lib/paste-images";
 
 const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 const png = Buffer.from(PNG, "base64");
@@ -83,25 +83,50 @@ SourceURL:file:///C:/Users/x/Doc.docx
   assert.equal(countableNotes(word.text).includes("data:image"), false);
 
   let fetched = "";
+  const sameSite = await composePastedNotes({
+    html: `<p>See the <img alt="pump" src="http://127.0.0.1:3456/pump.png?a=1&amp;b=2"> pump diagram in the notes here.</p>`,
+    plain: "See the  pump diagram in the notes here.",
+    siteOrigin: "http://127.0.0.1:3456",
+  }, async (url) => { fetched = url; return png; });
+  assert.equal(fetched, "http://127.0.0.1:3456/pump.png?a=1&b=2");
+  assert.ok(sameSite);
+  assert.match(sameSite.text, /^See the\ndata:image\/png;base64,/);
+  assert.match(sameSite.text, /pump diagram in the notes here\.$/);
+  assert.equal(extractFigures(sameSite.text).length, 1);
+  assert.match(extractFigures(sameSite.text)[0].near, /See the/);
+  assert.equal(sameSite.text.includes(IMAGE_LINK_MARK), false);
+
+  let foreignCalls = 0;
   const web = await composePastedNotes({
     html: `<p>See the <img alt="pump" src="https://cdn.example.test/pump.png?a=1&amp;b=2"> pump diagram in the notes here.</p>`,
-    plain: "See the  pump diagram in the notes here.",
-  }, async (url) => { fetched = url; return png; });
-  assert.equal(fetched, "https://cdn.example.test/pump.png?a=1&b=2");
+    siteOrigin: "https://notes2deck.com",
+  }, async () => { foreignCalls++; return png; });
+  assert.equal(foreignCalls, 0);
   assert.ok(web);
-  assert.match(web.text, /^See the\ndata:image\/png;base64,/);
+  assert.equal(web.text.includes("data:image"), false);
+  assert.ok(web.text.includes(IMAGE_LINK_MARK));
+  assert.match(web.text, /See the\n/);
   assert.match(web.text, /pump diagram in the notes here\.$/);
-  assert.equal(extractFigures(web.text).length, 1);
-  assert.match(extractFigures(web.text)[0].near, /See the/);
+  const webCounted = countableNotes(web.text);
+  assert.equal(webCounted.includes(IMAGE_LINK_NOTICE), false);
+  assert.equal(webCounted.includes("n2d-image-link"), false);
+  assert.equal(webCounted.includes(IMAGE_LINK_MARK), false);
+  assert.match(webCounted, /See the/);
+  assert.match(webCounted, /pump diagram in the notes here/);
+  assert.equal(countableNotes(webCounted), webCounted);
 
   const notion = await composePastedNotes({
     html: `<div><p>Aquaporins are water channels in the cell.</p><figure><img src="https://prod-files-secure.s3.example/pump.png" alt="diagram"></figure><p>Discovered by Peter Agre in 1992.</p></div>`,
     plain: "Aquaporins are water channels in the cell.\n\nDiscovered by Peter Agre in 1992.",
-  }, async () => png);
+    siteOrigin: "https://notes2deck.com",
+  }, async () => { foreignCalls++; return png; });
+  assert.equal(foreignCalls, 0);
   assert.ok(notion);
-  assert.match(notion.text, /Aquaporins are water channels in the cell\.\ndata:image\/png/);
-  assert.match(notion.text, /Discovered by Peter Agre in 1992\.$/);
-  assert.match(extractFigures(notion.text)[0].near, /Aquaporins are water channels/);
+  assert.ok(notion.text.includes(IMAGE_LINK_MARK));
+  assert.equal(notion.text.includes("data:image"), false);
+  assert.match(countableNotes(notion.text), /Aquaporins are water channels in the cell\./);
+  assert.match(countableNotes(notion.text), /Discovered by Peter Agre in 1992\./);
+  assert.equal(countableNotes(notion.text).includes(IMAGE_LINK_NOTICE), false);
   assert.ok(countableNotes(notion.text).length < 1500);
 
   const shot = await composePastedNotes({ files: [{ data: png }] }, none);
@@ -118,30 +143,37 @@ SourceURL:file:///C:/Users/x/Doc.docx
 
   const mixed = await composePastedNotes({
     html: `<p>Alpha facts about the membrane.</p><img src='data:image/gif;base64,${gif.toString("base64")}'><p>Beta continues the sentence here.</p><img src="https://cdn.example.test/p.png"><p>Gamma closes the note.</p>`,
-  }, async () => png);
+    siteOrigin: "https://notes2deck.com",
+  }, async () => { foreignCalls++; return png; });
+  assert.equal(foreignCalls, 0);
   assert.ok(mixed);
   const mixedFigs = extractFigures(mixed.text);
-  assert.deepEqual(mixedFigs.map((f) => f.mime), ["image/gif", "image/png"]);
+  assert.deepEqual(mixedFigs.map((f) => f.mime), ["image/gif"]);
+  assert.ok(mixed.text.includes(IMAGE_LINK_MARK));
   assert.match(mixed.text, /Alpha facts about the membrane\./);
   assert.match(mixed.text, /Beta continues the sentence here\./);
   assert.match(mixed.text, /Gamma closes the note\./);
   assert.match(mixedFigs[0].near, /Alpha facts/);
-  assert.match(mixedFigs[1].near, /Beta continues/);
+  assert.equal(countableNotes(mixed.text).includes(IMAGE_LINK_NOTICE), false);
 
   const missed = await composePastedNotes({
     html: `<p>Only the words survive this paste.</p><img src="https://cdn.example.test/missing.png"><p>Still here.</p>`,
+    siteOrigin: "https://notes2deck.com",
   }, none);
   assert.ok(missed);
   assert.equal(missed.text.includes("data:image"), false);
+  assert.ok(missed.text.includes(IMAGE_LINK_MARK));
   assert.match(missed.text, /Only the words survive this paste\./);
   assert.match(missed.text, /Still here\./);
+  assert.match(countableNotes(missed.text), /Only the words survive this paste\.\n+Still here\./);
 
   const saved = await composePastedNotes({
-    html: `<p>Only the words survive this paste.</p><img src="https://cdn.example.test/missing.png">`,
+    html: `<p>The pump diagram sits here.</p><img src="file:///C:/Temp/clip.png">`,
     files: [{ data: webp }],
-  }, none);
+  }, async () => { throw new Error("drop must not fetch"); });
   assert.ok(saved);
   assert.equal(extractFigures(saved.text)[0].mime, "image/webp");
+  assert.equal(saved.text.includes(IMAGE_LINK_MARK), false);
 
   const local = await composePastedNotes({
     html: `<p>Kept</p><img src="data:image/png;base64,${PNG}">`,
@@ -173,11 +205,14 @@ SourceURL:file:///C:/Users/x/Doc.docx
 
   const markdown = await composePastedNotes({
     plain: "Aquaporins are water channels.\n\n![diagram](https://cdn.example.test/pump.png)\n\nDiscovered by Peter Agre.",
-  }, async () => png);
+    siteOrigin: "https://notes2deck.com",
+  }, async () => { foreignCalls++; return png; });
+  assert.equal(foreignCalls, 0);
   assert.ok(markdown);
-  assert.match(markdown.text, /Aquaporins are water channels\.\n+data:image\/png/);
+  assert.ok(markdown.text.includes(IMAGE_LINK_MARK));
   assert.match(markdown.text, /Discovered by Peter Agre\.$/);
   assert.equal(markdown.text.includes("!["), false);
+  assert.equal(countableNotes(markdown.text).includes(IMAGE_LINK_NOTICE), false);
 
   assert.equal(await composePastedNotes({ plain: "Just words, no pictures here at all.", html: "<p><b>Just words</b>, no pictures here at all.</p>" }, none), null);
 
@@ -203,12 +238,23 @@ SourceURL:file:///C:/Users/x/Doc.docx
   assert.equal(huge.oversized, true);
   assert.equal(huge.text.includes("data:image"), false);
   assert.match(huge.text, /A note that stays\./);
-  const remoteBig = await composePastedNotes({
-    html: `<p>A note that stays.</p><img src="https://cdn.example.test/huge.jpg">`,
-  }, async () => REMOTE_TOO_BIG);
-  assert.ok(remoteBig);
-  assert.equal(remoteBig.oversized, true);
-  assert.equal(remoteBig.text.includes("data:image"), false);
+  let fetchCalls = 0;
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (() => { fetchCalls++; return Promise.reject(new Error("foreign fetch")); }) as typeof fetch;
+  try {
+    const remoteBig = await composePastedNotes({
+      html: `<p>A note that stays.</p><img src="https://cdn.example.test/huge.jpg">`,
+      siteOrigin: "https://notes2deck.com",
+    });
+    assert.ok(remoteBig);
+    assert.equal(remoteBig.oversized, false);
+    assert.equal(remoteBig.text.includes("data:image"), false);
+    assert.ok(remoteBig.text.includes(IMAGE_LINK_MARK));
+    assert.equal(await fetchRemoteImage("https://cdn.example.test/huge.jpg", "https://notes2deck.com"), null);
+    assert.equal(fetchCalls, 0);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
   assert.equal(IMAGE_BYTES_MESSAGE.includes("4 MB"), true);
 
   const uri = `data:image/png;base64,${PNG}`;
@@ -220,6 +266,22 @@ SourceURL:file:///C:/Users/x/Doc.docx
   assert.equal(trimmed.trimmed, true);
   assert.equal(trimmed.text.includes("data:image"), false);
   assert.match(trimmed.text, /hello/);
+
+  const dropped = await composePastedNotes({ files: [{ data: png }, { data: jpeg }, { data: gif }, { data: webp }] }, async () => {
+    throw new Error("a file drop must not fetch");
+  });
+  assert.ok(dropped);
+  assert.deepEqual(extractFigures(dropped.text).map((f) => f.mime), ["image/png", "image/jpeg", "image/gif", "image/webp"]);
+  const at = "BEFORE ".length;
+  const landed = spliceNotes("BEFORE AFTER", at, at, dropped.text, 1_000_000);
+  assert.match(landed.text, /^BEFORE data:image\/png/);
+  assert.match(landed.text, /AFTER$/);
+  assert.equal(countableNotes(landed.text).replace(/\s+/g, " "), "BEFORE AFTER");
+  assert.equal(countableNotes(landed.text).includes("data:image"), false);
+  const junk = await composePastedNotes({ files: [{ data: Buffer.from("not an image") }] }, none);
+  assert.ok(junk);
+  assert.equal(junk.text, "");
+  assert.equal(extractFigures(junk.text).length, 0);
 
   console.log("paste images ok");
 }
