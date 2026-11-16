@@ -21,8 +21,8 @@ if (LOG) {
   await p.request.post(B + "/api/stripe/webhook", { data: ev, headers: { "stripe-signature": s.webhooks.generateTestHeaderString({ payload: ev, secret: "whsec_local_test" }), "content-type": "application/json" } });
   await p.goto(B + "/try");
   await p.setInputFiles('input[type=file]', "scripts/fixtures/sample.pdf");
-  await p.waitForFunction(() => document.querySelector("textarea")?.value.length > 1000, null, { timeout: 60000 });
-  await p.fill("textarea", fs.readFileSync("scripts/fixtures/long.txt", "utf8"));
+  await p.waitForFunction(() => (document.querySelector("[aria-label='Your notes']")?.textContent || "").length > 1000, null, { timeout: 60000 });
+  await p.locator("[aria-label='Your notes']").fill(fs.readFileSync("scripts/fixtures/long.txt", "utf8"));
   await p.screenshot({ path: "screens/try-docs.png", fullPage: true });
   await p.click("text=Make my deck"); await p.waitForSelector(".result", { timeout: 600000 });
   await p.screenshot({ path: "screens/try-docs-result.png", fullPage: true });

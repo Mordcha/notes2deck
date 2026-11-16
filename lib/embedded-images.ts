@@ -6,10 +6,18 @@ import { FIGURE_CAP, MAX_IMAGE_UPLOAD_BYTES, decodeB64, declaredMime, imageMime 
 
 const dataUri = () => /data:image\/(jpeg|jpg|png|gif|webp);base64,([A-Za-z0-9+/=]+)/gi;
 
+// A pasted picture whose address we will not fetch. The notes box shows IMAGE_LINK_NOTICE
+// and stores only this marker. stripImageSources removes both, so neither the marker nor
+// the sentence is counted or sent to the generator.
+export const IMAGE_LINK_MARK = "\u2060n2d-image-link\u2060";
+export const IMAGE_LINK_NOTICE = "This image came in as a link. Right-click it, choose Copy image, and paste it here, or drag the file in.";
+
 export type EmbeddedFigure = { mime: string; data_base64: string; near: string };
 
 export function stripImageSources(raw: string): string {
   return (raw || "")
+    .split(IMAGE_LINK_MARK).join("")
+    .split(IMAGE_LINK_NOTICE).join("")
     .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
     .replace(/<img\b[^>]*>/gi, "")
     .replace(dataUri(), "");
@@ -25,6 +33,10 @@ export function imageCapMessage(n: number): string {
 }
 
 export const IMAGE_BYTES_MESSAGE = "These images are over 4 MB together. Remove one, or use a smaller image. Large images under that limit are shrunk to fit.";
+
+export function isImageLimitMessage(message: string): boolean {
+  return message === IMAGE_BYTES_MESSAGE || message.startsWith("A deck can include up to 15 images.");
+}
 
 export function extractFigures(raw: string): EmbeddedFigure[] {
   const out: EmbeddedFigure[] = [];
