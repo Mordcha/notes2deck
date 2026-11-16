@@ -1,75 +1,39 @@
 // Run: npx tsx scripts/test-homepage-samples.ts
-// Locks the homepage sample cards: the O2 list Cloze (CO2 and N2 visible), the selected
-// Peter Agre, Na+/K+, and membrane-thickness Clozes, and the two selected Basics.
-// The CO2 and N2 sibling Clozes and the Singer-and-Nicolson Cloze stay off this grid.
-// scripts/test_prompts_v1.py accepts the O2 Cloze shape through validate_card (no paid generate).
+// Homepage and guide example cards are the live Try-page cards in
+// fixtures/generated/shown.json. Nothing on the page is a hand rewrite.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 const root = dirname(fileURLToPath(import.meta.url));
 const page = readFileSync(join(root, "../app/page.tsx"), "utf8");
+const guides = readFileSync(join(root, "../app/guides/content.tsx"), "utf8");
 const css = readFileSync(join(root, "../app/globals.css"), "utf8");
-const guides = readFileSync(join(root, "../app/guides/ui.tsx"), "utf8");
-const tryForm = readFileSync(join(root, "../app/try/TryForm.tsx"), "utf8");
-// Site preview is the pre-#21 marketing chrome (lavender pill, left-bar source).
-// Anki notetype colors stay in api/_engine/ankigen.py, not in this stylesheet.
+const ui = readFileSync(join(root, "../app/guides/ui.tsx"), "utf8");
+type Card = { kind: string; text?: string; front?: string; back?: string; source: string; rawSource?: string };
+const shown = JSON.parse(readFileSync(join(root, "../fixtures/generated/shown.json"), "utf8")) as Record<string, Card[]>;
+const runs = JSON.parse(readFileSync(join(root, "../fixtures/generated/live-try-runs.json"), "utf8")) as { runs: { cards: Card[] }[] };
 assert.match(css, /mark\{background:#e0e7ff;color:#3730a3;padding:1px 6px;border-radius:4px;font-weight:600\}/);
-assert.match(css, /\.src\{margin-top:10px;font-size:13px;color:var\(--muted\);border-left:3px solid #c7d2fe;padding-left:8px\}/);
-assert.match(css, /\.card\{background:var\(--surface\);border:1px solid var\(--line\);border-radius:12px;padding:18px\}/);
-assert.equal(css.includes(".anki-preview"), false);
-assert.equal(css.includes("--cloze-color"), false);
-assert.equal(css.includes("#F0F0F0"), false);
-const block = page.match(/const SAMPLES:[^\n]*\n([\s\S]*?)\n\];/);
-assert.ok(block, "SAMPLES array missing from app/page.tsx");
-const body = block[1];
-
-const EXPECTED = [
-  { kind: "cloze" as const, text: "Small nonpolar molecules ({{O2}}, CO2, N2) cross the cell membrane easily.", source: "selectively permeable: small nonpolar molecules (O2, CO2, N2) cross easily" },
-  { kind: "cloze" as const, text: "Aquaporins are water channels that were discovered by {{Peter Agre}}.", source: "discovered by Peter Agre" },
-  { kind: "cloze" as const, text: "The Na+/K+ pump moves {{3 Na+ out}} and 2 K+ in per ATP.", source: "Na+/K+ pump moves 3 Na+ out and 2 K+ in per ATP" },
-  { kind: "cloze" as const, text: "The cell membrane is a phospholipid bilayer that is {{~7-8 nm thick}}.", source: "~7-8 nm thick" },
-  { kind: "basic" as const, front: "Who proposed the fluid mosaic model in 1972?", back: "Singer and Nicolson", source: "Singer and Nicolson in 1972" },
-  { kind: "basic" as const, front: "What term equals water channels in cell membranes?", back: "aquaporins", source: "aquaporins = water channels" },
-];
-
-function line(card: (typeof EXPECTED)[number]) {
-  return card.kind === "cloze"
-    ? `{ kind: "cloze", text: ${JSON.stringify(card.text)}, source: ${JSON.stringify(card.source)} }`
-    : `{ kind: "basic", front: ${JSON.stringify(card.front)}, back: ${JSON.stringify(card.back)}, source: ${JSON.stringify(card.source)} }`;
+assert.match(css, /\.related-title\{font-size:18px;font-weight:700;line-height:1\.3;color:#4f46e5;text-decoration:none\}/);
+assert.match(page, /import shown from "\.\.\/fixtures\/generated\/shown\.json"/);
+assert.match(page, /const SAMPLES = shown\.homepage/);
+assert.equal(page.includes("Each card hides one fact"), false);
+assert.equal(ui.includes("Each card hides one fact"), false);
+assert.match(guides, /import shown from "\.\.\/\.\.\/fixtures\/generated\/shown\.json"/);
+for (const slug of ["pdf-to-anki", "lecture-slides-to-anki", "research-paper-to-anki", "atomic-anki-cards", "cloze-vs-basic-cards"]) {
+  assert.match(guides, new RegExp(`shown\\["${slug}"\\]`));
+  assert.ok(shown[slug].length > 0, slug);
 }
-
-const lines = body.split("\n").map((l) => l.trim()).filter((l) => l.startsWith("{ kind:"));
-assert.deepEqual(lines.map((l) => l.replace(/,$/, "")), EXPECTED.map(line));
-
-for (const gone of [
-  "Nobel Chem 2003",
-  "What does the Na+/K+ pump move per ATP?",
-  "{{Aquaporins}}",
-  "{{CO2}}",
-  "{{N2}}",
-  "{{Singer and Nicolson}}",
-]) {
-  assert.equal(body.includes(gone), false, gone);
+const returned = new Set(runs.runs.flatMap((run) => run.cards.map((card) => {
+  const { rawSource: _raw, ...shownCard } = card;
+  return JSON.stringify(shownCard);
+})));
+for (const [pageName, cards] of Object.entries(shown)) {
+  for (const card of cards) {
+    assert.equal(returned.has(JSON.stringify(card)), true, `${pageName} card is not in a live run`);
+  }
 }
-
-assert.match(page, /t\.split\(\/\(\\\{\\\{.*?\\\}\\}\)\/\)/);
-assert.match(page, /Source: “\{c\.source\}”/);
-assert.match(page, /<mark key=\{i\}>/);
-for (const src of [page, guides, tryForm]) {
-  assert.equal(src.includes("AnkiCard"), false);
-  assert.equal(src.includes("anki-preview"), false);
-  assert.match(src, /className="src"/);
-}
-
-function blanks(t: string) {
-  return t.split(/(\{\{.*?\}\})/).filter((p) => p.startsWith("{{")).map((p) => p.slice(2, -2));
-}
-assert.deepEqual(EXPECTED.flatMap((c) => c.kind === "cloze" ? [blanks(c.text)] : []), [
-  ["O2"],
-  ["Peter Agre"],
-  ["3 Na+ out"],
-  ["~7-8 nm thick"],
-]);
-assert.equal(EXPECTED.length, 6);
-console.log("homepage samples: O2 list Cloze, three selected Clozes, two Basics");
+assert.equal(shown.homepage.length, 6);
+const kinds = new Set(shown.homepage.map((c) => c.kind));
+assert.equal(kinds.has("cloze") && kinds.has("basic"), true);
+console.log("example cards match the live Try runs");

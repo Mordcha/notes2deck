@@ -428,6 +428,21 @@ assert.equal(missingStripeCustomer(null), false);
   assert.match(readFileSync("requirements.txt", "utf8"), /pillow==11\.3\.0/);
   assert.equal(FAQ.find(([q]) => q === "Are images included?")?.[1], IMAGE_HELP);
   assert.match(readFileSync("app/try/TryForm.tsx", "utf8"), /IMAGE_HELP/);
+{
+  const trySrc = readFileSync("app/try/TryForm.tsx", "utf8");
+  const downloadAt = trySrc.indexOf("Download .apkg");
+  const panelAt = trySrc.indexOf("<UpgradePanel");
+  assert.ok(downloadAt > 0 && panelAt > downloadAt, "upgrade panel stays under the download");
+  assert.match(trySrc, /Your deck is ready\. Want the whole lecture\?/);
+  assert.match(trySrc, /That was only the first/);
+  assert.match(trySrc, /Liked it\?/);
+  assert.match(trySrc, /n2d-try-upgrade/);
+  assert.match(trySrc, /plan="paste_day"/);
+  assert.match(trySrc, /plan="docs_month"/);
+  assert.match(trySrc, /plan="paste_month"/);
+  assert.match(trySrc, /\/month/);
+  assert.doesNotMatch(trySrc, /\/mo\b/);
+}
   assert.match(readFileSync("app/guides/content.tsx", "utf8"), /Text inside an image is not read/);
   assert.match(readFileSync("app/guides/content.tsx", "utf8"), /IMAGE_HELP/);
   const wide = new Uint8Array(200_000);
@@ -450,6 +465,27 @@ assert.equal(missingStripeCustomer(null), false);
   assert.match(readFileSync("app/try/TryForm.tsx", "utf8"), /countableNotes/);
   assert.match(readFileSync("app/api/ticket/route.ts", "utf8"), /countableNotes/);
   assert.match(readFileSync("app/api/ticket/route.ts", "utf8"), /guardImages/);
+}
+// public/llms.txt is the crawler summary. It has to repeat the live prices, limits, and canonical URLs.
+{
+  const llms = readFileSync("public/llms.txt", "utf8");
+  assert.match(llms, /https:\/\/notes2deck\.com\/try/);
+  assert.match(llms, /\$2 day pass/);
+  assert.match(llms, /\$3\/month/);
+  assert.match(llms, /\$12\/month/);
+  assert.match(llms, /1,500 characters per deck and 5 decks a day/);
+  assert.match(llms, /3 free decks an hour/);
+  assert.match(llms, /20,000 characters per deck/);
+  assert.match(llms, /50 MB and 50 pages/);
+  assert.match(llms, /up to 15 per deck/);
+  assert.match(llms, /shrunk further/);
+  assert.match(llms, /\.apkg/);
+  assert.match(llms, /study-guide-to-anki/);
+  assert.match(llms, /Not affiliated with Anki, AnkiWeb, or Notion/);
+  assert.doesNotMatch(llms, /\(drafts\)/);
+  assert.doesNotMatch(llms, /no sign-up/);
+  assert.doesNotMatch(llms, /file-size limit is on the pricing page/);
+  assert.throws(() => readFileSync("public/llms-full.txt", "utf8"));
 }
 // Generated-card tables render only from the engine's fixed HTML. Anything else stays off the preview.
 {

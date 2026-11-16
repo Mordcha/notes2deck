@@ -20,8 +20,14 @@ def card_view(c):
     # Preview and assemble input: known fields only, markup stripped, length-capped. Anki HTML is escaped in build().
     # The image field is the filename only. The bytes travel once, inside the .apkg. Repeating them as data URLs
     # on the cards would put a 15-image deck over the response limit.
+    # source is what the learner reads. line_source keeps "L005: …" so a later assemble can still dedupe by line.
     n = ankigen.accept_card(c) or {}
+    internal = c.get("line_source") if isinstance(c.get("line_source"), str) and c.get("line_source").strip() else (n.get("source") or "")
     out = {k: n[k] for k in FIELDS if n.get(k)}
+    if internal:
+        out["source"] = ankigen.export_source(internal)
+        if ankigen._LINE_TAG.match(internal):
+            out["line_source"] = internal
     if n.get("tags"): out["tags"] = n["tags"]
     if n.get("image"): out["image"] = n["image"]
     return out
@@ -134,7 +140,8 @@ class handler(BaseHTTPRequestHandler):
             if c.get("type") not in ("cloze", "qa") or not c.get("source"): continue
             if c["type"] == "cloze" and not c.get("text"): continue
             if c["type"] == "qa" and not (c.get("front") and c.get("back")): continue
-            c["_unit"] = ankigen.norm(c["source"])   # cross-chunk dedupe key: same cited line
+            # Dedupe still sees the line id. The .apkg and the preview use the cleaned source.
+            c["_unit"] = ankigen.norm(c.get("line_source") or c["source"])
             clean.append(c)
         if ankigen.v1_enabled():
             import prompts_v1

@@ -654,9 +654,30 @@ def _is_formula(answer, ak):
     return (ak == "formula" or _symbolish(answer)) and _formula_ok(answer)
 
 
+_COUPLED_RATIO = re.compile(
+    r"(?i)(?<![A-Za-z0-9])(\d[\d.,]*)\s+(\S+)\s+out\s+and\s+(\d[\d.,]*)\s+(\S+)\s+in\b")
+
+
+def _is_coupled_ratio(answer):
+    """One transport fact, not two list items: '3 Na+ out and 2 K+ in'."""
+    items = _multi_items(answer)
+    if len(items) != 2:
+        return False
+
+    def side(item):
+        toks = re.findall(r"\S+", item or "")
+        if not toks or len(toks) > 6 or not re.search(r"\d", toks[0]):
+            return False
+        return bool(re.search(r"(?i)\b(?:out|in)\b", item))
+
+    return side(items[0]) and side(items[1])
+
+
 def _answer_cap(kind, answer, ak):
-    """Formulas and symbol-heavy equations are not held to the short-phrase cap."""
+    """Formulas and symbol-heavy equations are not held to the short-phrase cap.
+    A coupled ratio is one fact and runs past the 5-word cloze cap ('3 Na+ out and 2 K+ in' is 7)."""
     if _is_formula(answer, ak): return 20
+    if _is_coupled_ratio(answer): return 10
     if ak == "number": return 8 if kind == "cloze" else 10
     return 5 if kind == "cloze" else 6
 
@@ -951,7 +972,7 @@ def validate_card(card, by_id, breadcrumb, skipped):
         fw, bw = word_count(card.get("front")), word_count(answer)
         if not (4 <= fw <= 20) or not str(card.get("front") or "").rstrip().endswith("?") or not (1 <= bw <= cap):
             return "length", f"front {fw} words, back {bw} words"
-    if _is_formula(answer, ak) or ankigen.PAIR.fullmatch(answer.strip()) or ankigen.RANGE.fullmatch(answer.strip()):
+    if _is_formula(answer, ak) or _is_coupled_ratio(answer) or ankigen.PAIR.fullmatch(answer.strip()) or ankigen.RANGE.fullmatch(answer.strip()):
         pass
     elif context_ids and len(fact_ids) >= 2 and _items_span_lines(answer, fact_ids, by_id):
         return "multi_item", "answer lists items taken from several lines under a heading; card each line on its own"
@@ -984,10 +1005,12 @@ def validate_card(card, by_id, breadcrumb, skipped):
         before, after = card.get("text_before") or "", card.get("text_after") or ""
         quote = card.get("source_quote") or ""
         formula = _is_formula(answer, ak)
+        # A coupled ratio ends in the direction word "in". That is the fact, not a dangling connector.
+        ratio = _is_coupled_ratio(answer)
         # Open-list and dropped-peer checks always run, including for O2, Na+, and IL-6.
         # Weak-target, fragment, shared-answer, and a bare-number series stay formula-exempt:
         # "1201-1203" next to "1210-1212" is one fact, not an ambiguous bare number.
-        bp = _blank_problem(before, answer, after, sentence, quote, lists_only=formula)
+        bp = _blank_problem(before, answer, after, sentence, quote, lists_only=formula or ratio)
         if bp: return bp
         if not formula and _effect_shared(before, answer, ids, by_id):
             return "shared_answer", "the hidden effect is also stated on a neighbouring line, so the blank fits both; hide the cause or agent"
@@ -1685,9 +1708,129 @@ def _mark_conflicts(kind, good, repair, stats):
             stats["reject_before"][code] = stats["reject_before"].get(code, 0) + 1
 
 
+def _as_sentence(text):
+    """The source line as one sentence: drop the bullet, capitalize, and end with a period."""
+    body = _line_body(text)
+    if not body:
+        return ""
+    if body[0].islower():
+        body = body[0].upper() + body[1:]
+    if body[-1] not in ".!?":
+        body += "."
+    return body
+
+
+def _span_in(sentence, answer):
+    a = re.sub(r"\s+", " ", (answer or "").strip())
+    if not a or not sentence:
+        return None
+    m = re.search(r"(?<![A-Za-z0-9])" + re.escape(a) + r"(?![A-Za-z0-9])", sentence, re.I)
+    if not m:
+        return None
+    return m.start(), m.end()
+
+
+def unify_source_siblings(cards, lines, stats):
+    """Cloze cards from one source line keep one full sentence. Only the hidden span may differ.
+
+    Cards that already share a sentence stay as written. When the stems differ, they are rewritten
+    onto the source line if that line contains every hidden answer and still fits a card. A
+    paraphrase is used only when the source line is too long or does not contain each answer.
+    """
+    text_of = {lid: t for lid, _, t in lines}
+    groups = {}
+    for i, c in enumerate(cards):
+        if c.get("type") != "cloze":
+            continue
+        groups.setdefault(_primary(c), []).append(i)
+    changed = 0
+    for lid, idxs in groups.items():
+        if len(idxs) < 2:
+            continue
+        filled = []
+        answers = []
+        for i in idxs:
+            c = cards[i]
+            sent = re.sub(r"\s+", " ", (c.get("text_before") or "") + (c.get("cloze") or "") + (c.get("text_after") or "")).strip()
+            filled.append(sent)
+            answers.append(c.get("cloze") or "")
+        if len({norm_text(s) for s in filled}) < 2:
+            continue
+        if any(not a.strip() for a in answers):
+            continue
+        source_sent = _as_sentence(text_of.get(lid, ""))
+        # Drifted stems get the source line when it still holds every answer. A sentence the
+        # model already shares is left alone above. A paraphrase is used only when the source
+        # line is too long or does not contain each hidden span.
+        holding = [s for s in filled if all(_span_in(s, a) for a in answers) and 4 <= word_count(s) <= 28]
+        source_ok = bool(source_sent) and all(_span_in(source_sent, a) for a in answers) and 4 <= word_count(source_sent) <= 28
+        if source_ok:
+            chosen = source_sent
+        elif holding:
+            chosen = max(holding, key=word_count)
+        else:
+            continue
+        for i, ans in zip(idxs, answers):
+            span = _span_in(chosen, ans)
+            if not span:
+                continue
+            a, b = span
+            c = cards[i]
+            new = (chosen[:a], chosen[a:b], chosen[b:])
+            old = (c.get("text_before") or "", c.get("cloze") or "", c.get("text_after") or "")
+            if old == new:
+                continue
+            c["text_before"], c["cloze"], c["text_after"] = new
+            changed += 1
+    if changed:
+        stats.setdefault("coerced", {})
+        stats["coerced"]["same_sentence"] = stats["coerced"].get("same_sentence", 0) + changed
+    return cards
+
+
+def _ratio_card(lid, text):
+    body = _line_body(text)
+    m = _COUPLED_RATIO.search(body)
+    if not m:
+        return None
+    sentence = _as_sentence(body)
+    span = _COUPLED_RATIO.search(sentence)
+    if not span:
+        return None
+    a, b = span.start(), span.end()
+    return {"id": "Cratio" + lid, "type": "cloze", "text_before": sentence[:a], "cloze": sentence[a:b],
+            "text_after": sentence[b:], "answer_kind": "set", "source_lines": [lid], "source_quote": body}
+
+
+def ensure_coupled_ratios(cards, lines, stats):
+    """A line that states '3 Na+ out and 2 K+ in' still gets that card when the model hid the pump name or nothing."""
+    by_id = {lid: (lid, ind, text) for lid, ind, text in lines}
+    added = 0
+    for lid, _, text in lines:
+        if not is_fact_bearing(text) or not _COUPLED_RATIO.search(_line_body(text)):
+            continue
+        if any(lid in (c.get("source_lines") or []) and _is_coupled_ratio(
+                c.get("cloze") if c.get("type") == "cloze" else c.get("back")) for c in cards):
+            continue
+        card = _ratio_card(lid, text)
+        if not card or validate_card(card, by_id, "", {}) is not None:
+            continue
+        card["_order"] = len(cards)
+        cards.append(card)
+        added += 1
+    if added:
+        stats.setdefault("coerced", {})
+        stats["coerced"]["coupled_ratio"] = stats["coerced"].get("coupled_ratio", 0) + added
+    return cards
+
+
 def finalize_cards(raw, lines, kind, stats):
-    """Deterministic post-processing: V14 dedupe, one card per answer per fact (same line or overlapping cue),
-    the fixed per-line budget, then source-line order."""
+    """Deterministic post-processing: same-sentence siblings, a coupled-ratio card when that line was missed,
+    V14 dedupe, one card per answer per fact (same line or overlapping cue), the fixed per-line budget,
+    then source-line order."""
+    unify_source_siblings(raw, lines, stats)
+    if kind == "cloze":
+        ensure_coupled_ratios(raw, lines, stats)
     kept, removed = dedupe_cards(raw)
     stats["dropped"]["duplicate"] = stats["dropped"].get("duplicate", 0) + len(removed)
     kept.sort(key=_sort_key)
@@ -1923,7 +2066,7 @@ def dedupe_views(cards):
     """Cheap exact / near-exact dedupe for cards that already went through accept_card (assemble)."""
     adapted = []
     for i, c in enumerate(cards):
-        src = c.get("source") or ""
+        src = c.get("line_source") or c.get("source") or ""
         m = re.match(r"^(L\d{3,5}(?: L\d{3,5}){0,2}):\s*(.*)$", src, re.S)
         ids = m.group(1).split() if m else []
         quote = m.group(2) if m else src
