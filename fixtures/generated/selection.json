@@ -1,0 +1,20 @@
+{
+  "rule": "Six homepage cards, each a different fact, Cloze and Basic both present. A Basic that repeats a Cloze fact is not shown next to that Cloze. The oxygen, CO2, N2 sentence is not an example note on any page.",
+  "homepage": [
+    "Cloze: Singer and Nicolson",
+    "Cloze: Nobel year 2003",
+    "Cloze: glucose",
+    "Cloze: water channels",
+    "Basic: cross easily",
+    "Basic: 3 Na+ out"
+  ],
+  "skippedOnHomepage": [
+    "O2 cloze, because CO2 and N2 stay visible and the cross easily Basic already tests that note line",
+    "ions cloze and the ions Basic, the pair called out as the same fact",
+    "aquaporins Basic, because the water channels Cloze already tests that fact",
+    "Peter Agre and 2003 Basic, because it asks for two facts at once",
+    "1972 Cloze, because it is the other blank of the same sentence as the Singer and Nicolson Cloze",
+    "who and year Basic, because the Singer and Nicolson Cloze already tests who proposed the model",
+    "ATP Cloze, so the pump is not tested twice next to the 3 Basic"
+  ]
+}

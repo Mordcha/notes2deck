@@ -436,6 +436,21 @@ assert.equal(missingStripeCustomer(null), false);
   assert.match(readFileSync("requirements.txt", "utf8"), /pillow==11\.3\.0/);
   assert.equal(FAQ.find(([q]) => q === "Are images included?")?.[1], IMAGE_HELP);
   assert.match(readFileSync("app/try/TryForm.tsx", "utf8"), /IMAGE_HELP/);
+{
+  const trySrc = readFileSync("app/try/TryForm.tsx", "utf8");
+  const downloadAt = trySrc.indexOf("Download .apkg");
+  const panelAt = trySrc.indexOf("<UpgradePanel");
+  assert.ok(downloadAt > 0 && panelAt > downloadAt, "upgrade panel stays under the download");
+  assert.match(trySrc, /Your deck is ready\. Want the whole lecture\?/);
+  assert.match(trySrc, /That was only the first/);
+  assert.match(trySrc, /Liked it\?/);
+  assert.match(trySrc, /n2d-try-upgrade/);
+  assert.match(trySrc, /plan="paste_day"/);
+  assert.match(trySrc, /plan="docs_month"/);
+  assert.match(trySrc, /plan="paste_month"/);
+  assert.match(trySrc, /\/month/);
+  assert.doesNotMatch(trySrc, /\/mo\b/);
+}
   assert.match(readFileSync("app/guides/content.tsx", "utf8"), /Text inside an image is not read/);
   assert.match(readFileSync("app/guides/content.tsx", "utf8"), /IMAGE_HELP/);
 }
