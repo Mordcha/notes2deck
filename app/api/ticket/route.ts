@@ -6,7 +6,8 @@ import { getEnt, tierOf, pagesLeft, consumePages, restorePages } from "@/lib/ent
 import { allow, refundCharge, reserveSpend, estimateCostUsd, signTicket, holdAttempt, releaseFreeAttempt } from "@/lib/limits";
 import { chargePaste, refundPaste, PasteCharge } from "@/lib/paste-caps";
 import { r2Config, uploadUrls } from "@/lib/r2";
-import { plainNotes, plainFocus } from "@/lib/text";
+import { plainFocus } from "@/lib/text";
+import { countableNotes, extractFigures, guardImages } from "@/lib/embedded-images";
 import { clientIp } from "@/lib/ip";
 import { verifyTurnstile } from "@/lib/turnstile";
 import { chunkText } from "@/lib/chunk";
@@ -78,8 +79,12 @@ async function issueTicket(req: Request) {
       ticket: signTicket({ kind: "extract", ttlSec: 900, src: "r2", getUrl: u.getUrl, delUrl: u.delUrl, ...limits }) });
   }
 
-  const t = plainNotes(String(body.text ?? "")).trim(); const card_type = String(body.card_type ?? "cloze");
+  const rawNotes = String(body.text ?? "");
+  const t = countableNotes(rawNotes); const card_type = String(body.card_type ?? "cloze");
   const focus = plainFocus(String(body.focus ?? ""));
+  const uploaded = Array.isArray(body.figures) ? body.figures : [];
+  const images = guardImages([...extractFigures(rawNotes), ...uploaded]);
+  if (!images.ok) return err(images.error, 413);
   if (t.length < 40) return err("Paste at least a few sentences of notes.", 400);
   if (t.length > lim.maxChars) {
     const deckPages = Math.ceil(lim.maxChars / CHARS_PER_PAGE);

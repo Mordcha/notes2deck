@@ -13,6 +13,8 @@ import base64, io, re, struct, zlib
 
 MAX_FIGURES = 15
 MAX_BYTES = 180_000
+# Raw image bytes accepted on one deck before shrink. The /try guard uses the same ceiling.
+MAX_UPLOAD_BYTES = 4_000_000
 # Do not attempt to decode a single image larger than this. The request body is
 # already capped near 4.4 MB; this only guards a PDF stream.
 MAX_SOURCE = 20_000_000
@@ -220,6 +222,30 @@ def bitmap_to_png(bmp):
             rgb += packed[i:i + 3]
         return encode_png(w, h, bytes(rgb), 3)
     return encode_png(w, h, bytes(packed), 4)
+
+
+def figure_limit_error(raw):
+    """Reject a paste that breaks the image cap. None when the list is allowed."""
+    if not raw:
+        return None
+    if not isinstance(raw, list):
+        return "Invalid images."
+    if len(raw) > MAX_FIGURES:
+        return "A deck can include up to 15 images. This deck has %d. Remove the extra images and try again." % len(raw)
+    total = 0
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        b64 = item.get("data_base64")
+        if not isinstance(b64, str):
+            continue
+        try:
+            total += len(base64.b64decode(b64, validate=False))
+        except Exception:
+            continue
+    if total > MAX_UPLOAD_BYTES:
+        return "These images are over 4 MB together. Remove one, or use a smaller image. Large images under that limit are shrunk to fit."
+    return None
 
 
 def from_request(raw):
