@@ -454,6 +454,27 @@ assert.equal(missingStripeCustomer(null), false);
   assert.match(readFileSync("app/guides/content.tsx", "utf8"), /Text inside an image is not read/);
   assert.match(readFileSync("app/guides/content.tsx", "utf8"), /IMAGE_HELP/);
 }
+// public/llms.txt is the crawler summary. It has to repeat the live prices, limits, and canonical URLs.
+{
+  const llms = readFileSync("public/llms.txt", "utf8");
+  assert.match(llms, /https:\/\/notes2deck\.com\/try/);
+  assert.match(llms, /\$2 day pass/);
+  assert.match(llms, /\$3\/month/);
+  assert.match(llms, /\$12\/month/);
+  assert.match(llms, /1,500 characters per deck and 5 decks a day/);
+  assert.match(llms, /3 free decks an hour/);
+  assert.match(llms, /20,000 characters per deck/);
+  assert.match(llms, /50 MB and 50 pages/);
+  assert.match(llms, /up to 15 per deck/);
+  assert.match(llms, /shrunk further/);
+  assert.match(llms, /\.apkg/);
+  assert.match(llms, /study-guide-to-anki/);
+  assert.match(llms, /Not affiliated with Anki, AnkiWeb, or Notion/);
+  assert.doesNotMatch(llms, /\(drafts\)/);
+  assert.doesNotMatch(llms, /no sign-up/);
+  assert.doesNotMatch(llms, /file-size limit is on the pricing page/);
+  assert.throws(() => readFileSync("public/llms-full.txt", "utf8"));
+}
 // Generated-card tables render only from the engine's fixed HTML. Anything else stays off the preview.
 {
   const html = '<table><thead><tr><th>Market</th><th>Barriers</th></tr></thead><tbody><tr><td>Oligopoly</td><td>High</td></tr></tbody></table>';
