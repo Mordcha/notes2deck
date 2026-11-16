@@ -21,7 +21,11 @@ summary{font-weight:600;cursor:pointer;box-sizing:content-box;margin:-14px -18px
 /* Two columns. start keeps each card only as tall as its question, so the summary still covers the whole field. */
 .faq-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
 .faq-list details{margin:0;min-width:0}
-footer{text-align:center;padding:32px;color:var(--muted);font-size:14px}textarea,.input,select{background:var(--surface)}textarea{width:100%;padding:14px;font:15px/1.5 ui-monospace,monospace;border:1px solid var(--line);border-radius:12px}
+footer{text-align:center;padding:32px;color:var(--muted);font-size:14px}textarea,.input,select,.notes{background:var(--surface)}textarea,.notes{width:100%;padding:14px;font:15px/1.5 ui-monospace,monospace;border:1px solid var(--line);border-radius:12px}
+.notes{min-height:298px;white-space:pre-wrap;overflow-wrap:anywhere}
+.notes img{max-width:100%;height:auto;display:block;margin:8px 0;border:1px solid var(--line);border-radius:8px;background:#fff}
+.notes.is-empty:before{content:attr(data-placeholder);color:var(--muted);pointer-events:none}
+.notes[contenteditable="false"]{opacity:.65}
 .focus{display:block;margin-top:10px}.focus textarea{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:64px}
 .row{display:flex;gap:14px;align-items:center;margin:12px 0;flex-wrap:wrap}.row .btn{margin-left:auto}.link{background:none;border:0;color:#4f46e5;cursor:pointer;font-size:15px}select{padding:8px;border-radius:8px}
 .error{color:#b91c1c}.warn{color:#b45309}.notice{background:#eef2ff;padding:10px 14px;border-radius:8px}.result{margin-top:24px}
@@ -59,7 +63,7 @@ footer{text-align:center;padding:32px;color:var(--muted);font-size:14px}textarea
   .row .btn,.row select,.row .link{margin-left:0}
   .row form,.plan form{width:100%}
   .row .btn,.row select,.plan .btn{width:100%}
-  textarea,.input,select{font-size:16px}
+  textarea,.notes,.input,select{font-size:16px}
   .price{font-size:32px}
   .plan,.card{padding:16px}
   footer{padding:24px 16px 32px}

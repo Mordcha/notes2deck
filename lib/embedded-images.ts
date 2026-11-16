@@ -26,6 +26,10 @@ export function imageCapMessage(n: number): string {
 
 export const IMAGE_BYTES_MESSAGE = "These images are over 4 MB together. Remove one, or use a smaller image. Large images under that limit are shrunk to fit.";
 
+export function isImageLimitMessage(message: string): boolean {
+  return message === IMAGE_BYTES_MESSAGE || message.startsWith("A deck can include up to 15 images.");
+}
+
 export function extractFigures(raw: string): EmbeddedFigure[] {
   const out: EmbeddedFigure[] = [];
   for (const m of (raw || "").matchAll(dataUri())) {
