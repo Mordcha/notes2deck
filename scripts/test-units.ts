@@ -20,6 +20,7 @@ import { countableNotes, extractFigures, guardImages, imageCapMessage } from "..
 import { IMAGE_HELP } from "../lib/image-help";
 import { parseCardTable } from "../lib/card-table";
 import { createTurnstileTokens, freshTurnstileToken } from "../lib/turnstile-token";
+import { parseUncovered, uncoveredHeading, visibleUncovered } from "../lib/uncovered-lines";
 import { TURNSTILE_LOAD_FAILURE, createTurnstileErrorRetry, handleTurnstileError, recoverTurnstileWidget, releaseTurnstileHost, renderTurnstileHost, turnstileHostTaken } from "../lib/turnstile-widget";
 import { claimGrant, claimRevoke } from "../lib/grants";
 import { applyDayPassRevoke, dayPassRevokeAction, isFullRefund } from "../lib/day-pass-revoke";
@@ -1042,6 +1043,26 @@ assert.deepEqual(passRefundedPayload({ error: PASS_REFUNDED_CODE }), { error: PA
 }
 
 async function main() {
+{
+  const question = { text: "What is the role of the sodium-potassium pump?", reason: "question or no conclusion" };
+  const duplicate = { text: "Aquaporins are water channels discovered by Peter Agre in 2003.", reason: "duplicate" };
+  assert.equal(visibleUncovered(100, [question, duplicate]), null);
+  assert.equal(visibleUncovered(100, []), null);
+  assert.equal(visibleUncovered(null, [question]), null);
+  const shown = visibleUncovered(66.7, [question, duplicate]);
+  assert.deepEqual(shown, [question, duplicate]);
+  assert.equal(uncoveredHeading(2), "Lines without a card (2)");
+  assert.deepEqual(parseUncovered([{ text: "  ATP yields 36. ", reason: " too short " }, { text: "", reason: "x" }, "nope"]), [{ text: "ATP yields 36.", reason: "too short" }]);
+  const trySrc = readFileSync("app/try/TryForm.tsx", "utf8");
+  const coverageAt = trySrc.indexOf("% of ");
+  const listAt = trySrc.indexOf("<UncoveredList");
+  const cardsAt = trySrc.indexOf('className="cards"');
+  assert.ok(coverageAt > 0 && listAt > coverageAt && cardsAt > listAt, "the gap list sits under the coverage line");
+  assert.match(trySrc, /uncoveredHeading/);
+  assert.doesNotMatch(readFileSync("app/page.tsx", "utf8"), /UncoveredList/);
+  assert.doesNotMatch(readFileSync("app/guides/page.tsx", "utf8"), /UncoveredList/);
+  assert.doesNotMatch(readFileSync("app/pricing/route.ts", "utf8"), /UncoveredList/);
+}
 await turnstileTokenTests();
 turnstileWidgetTests();
 // Sign-in: a peek does not charge the window. The third email is still allowed; the fourth is not.

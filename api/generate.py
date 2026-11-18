@@ -15,7 +15,7 @@ from _shared.common import verify, sha, send, read_json, log, release_token, mai
 
 FIELDS = ("type", "text", "front", "back", "source", "answer", "table")
 SUMMARY_KEYS = ("final_cards", "note_count", "coverage_pct", "card_type", "model", "source_units",
-                "fact_lines", "fact_lines_covered", "prompt_version", "prompt_sha")
+                "fact_lines", "fact_lines_covered", "prompt_version", "prompt_sha", "uncovered_lines")
 def card_view(c):
     # Preview and assemble input: known fields only, markup stripped, length-capped. Anki HTML is escaped in build().
     # The image field is the filename only. The bytes travel once, inside the .apkg. Repeating them as data URLs

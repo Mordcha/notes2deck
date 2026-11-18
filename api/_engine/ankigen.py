@@ -898,6 +898,18 @@ def build(cards, deck_name, out, doc_name="", media=None):
         try: os.rmdir(tmp)
         except OSError: pass
 
+def legacy_uncovered_lines(text, kept):
+    """Fact lines the legacy pipeline did not cite, with a reason. Does not change cards."""
+    import prompts_v1
+    units = source_units(clean_document(linearize_tables(text)))
+    lines = [(f"L{i+1:03d}", "", u) for i, u in enumerate(units)]
+    cards = []
+    for c in kept:
+        i = c.get("_unit")
+        ids = [f"L{i+1:03d}"] if isinstance(i, int) and 0 <= i < len(units) else []
+        cards.append({"source_lines": ids, "source_quote": c.get("source") or ""})
+    return prompts_v1.uncovered_fact_lines(lines, cards)
+
 def v1_enabled():
     """PROMPTS_V1 selects the locked basic_v1 / cloze_v1 pipeline. An explicit value wins
     (1/true/yes/on, anything else is off). Unset: on for Vercel preview and production, off locally.
@@ -943,7 +955,9 @@ def generate_deck(text, card_type="cloze", out_path=None, deck_name="Notes2Deck"
         "final_cards": study_count(rep["kept"]), "note_count": len(rep["kept"]), "coverage_pct": rep["coverage_pct"], "source_units": rep["units"],
         "shorthand_or_lowercase_left": sum(1 for c in rep["kept"] if set(cleanup_problems(c)) & {"shorthand", "lowercase_start"}),
         "tokens_in": USAGE["in"], "tokens_out": USAGE["out"], "reasoning_tokens": USAGE["reasoning"],
-        "est_cost_usd": round(cost, 6), "apkg": out_path}
+        "est_cost_usd": round(cost, 6), "apkg": out_path,
+        # After build(). The note text in the .apkg is already fixed.
+        "uncovered_lines": legacy_uncovered_lines(text, rep["kept"])}
     return out_path, rep
 
 def main():
