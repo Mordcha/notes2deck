@@ -1255,6 +1255,73 @@ def coverage_of(lines, cards):
     return len(fact), len(covered), pct
 
 
+_SKIP_LABELS = {
+    "heading": "heading",
+    "todo": "to-do",
+    "logistics": "exam tip or course note",
+    "crossed_out": "crossed out",
+    "caption_or_chrome": "caption or page furniture",
+    "no_fact": "no factual content",
+    "duplicate_of_other_line": "duplicate",
+}
+
+
+def _card_quote(card):
+    quote = card.get("source_quote") or ""
+    if not isinstance(quote, str) or not quote.strip():
+        src = card.get("source") if isinstance(card.get("source"), str) else ""
+        quote = re.sub(r"^L\d{3,5}(?:\s+L\d{3,5}){0,2}:\s*", "", src)
+    return norm_text(quote)
+
+
+def _quote_has_line(quote, body):
+    if not quote or not body or len(body) < 12:
+        return False
+    return re.search(r"(?<![a-z0-9])" + re.escape(body) + r"(?![a-z0-9])", quote) is not None
+
+
+def _uncovered_reason(lid, text, body, bodies, quotes, skipped):
+    """Why this fact line has no card. Read-only: it does not add or edit cards."""
+    if body and any(other != lid and body == obody for other, _text, obody in bodies):
+        return "duplicate"
+    why = skipped.get(lid) if isinstance(skipped, dict) else None
+    if why == "duplicate_of_other_line":
+        return "duplicate"
+    if any(lid not in ids and _quote_has_line(quote, body) for ids, quote in quotes):
+        return "merged into another card"
+    plain = _line_body(text)
+    if plain.endswith("?") or no_conclusion(text):
+        return "question or no conclusion"
+    if word_count(plain) < 4:
+        return "too short"
+    if why in _SKIP_LABELS:
+        return _SKIP_LABELS[why]
+    return "no card was made"
+
+
+def uncovered_fact_lines(lines, cards, skipped=None):
+    """Fact lines no kept card cites, with the engine's reason. Does not change cards."""
+    skipped = skipped or {}
+    cited = set()
+    quotes = []
+    for c in cards or []:
+        if not isinstance(c, dict):
+            continue
+        ids = {i for i in (c.get("source_lines") or []) if isinstance(i, str)}
+        cited.update(ids)
+        quotes.append((ids, _card_quote(c)))
+    bodies = [(lid, text, norm_text(_line_body(text))) for lid, _ind, text in lines]
+    out = []
+    for lid, text, body in bodies:
+        if lid in cited or not is_fact_bearing(text):
+            continue
+        shown = _line_body(text)
+        if len(shown) > 300:
+            shown = shown[:299].rstrip() + "…"
+        out.append({"text": shown, "reason": _uncovered_reason(lid, text, body, bodies, quotes, skipped)})
+    return out
+
+
 def silent_gaps(lines, cards, skipped_ids):
     cited = set()
     for c in cards:
@@ -2058,6 +2125,8 @@ def generate_deck_v1(text, card_type="cloze", out_path=None, deck_name="Notes2De
         "schema_valid_after_retry_pct": st.get("schema_valid_after_retry_pct"), "tokens_in": ankigen.USAGE["in"], "tokens_out": ankigen.USAGE["out"],
         "reasoning_tokens": ankigen.USAGE["reasoning"], "est_cost_usd": round(cost, 6), "apkg": out_path,
         "pipeline": "prompts_v1",
+        # After the .apkg is written. Explaining gaps must not change the file or the cards.
+        "uncovered_lines": uncovered_fact_lines(rep["lines"], rep["kept"], rep.get("skipped")),
     }
     return out_path, {"kept": rep["kept"], "summary": summary, "stats": st, "lines": rep["lines"], "figures": figures or []}
 
