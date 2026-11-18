@@ -20,6 +20,7 @@ import { countableNotes, extractFigures, guardImages, imageCapMessage } from "..
 import { IMAGE_HELP } from "../lib/image-help";
 import { parseCardTable } from "../lib/card-table";
 import { createTurnstileTokens, freshTurnstileToken } from "../lib/turnstile-token";
+import { markerRedirect } from "../lib/marker-redirect";
 import { parseUncovered, uncoveredHeading, visibleUncovered } from "../lib/uncovered-lines";
 import { TURNSTILE_LOAD_FAILURE, createTurnstileErrorRetry, handleTurnstileError, recoverTurnstileWidget, releaseTurnstileHost, renderTurnstileHost, turnstileHostTaken } from "../lib/turnstile-widget";
 import { claimGrant, claimRevoke } from "../lib/grants";
@@ -1043,6 +1044,13 @@ assert.deepEqual(passRefundedPayload({ error: PASS_REFUNDED_CODE }), { error: PA
 }
 
 async function main() {
+for (const path of ["/$", "/&"]) assert.equal(markerRedirect(path), "/");
+for (const path of ["/", "/try", "/guides", "/pricing", "/signin", "/faq", "/account", "/api/health", "/$/", "/&/", "/$/x", "/&/x", "/try/$", "/foo&", "/%24", "/%26", ""]) {
+  assert.equal(markerRedirect(path), null, path);
+}
+assert.match(readFileSync("middleware.ts", "utf8"), /NextResponse\.redirect\(url, 308\)/);
+assert.match(readFileSync("middleware.ts", "utf8"), /pathname = "\/"/);
+assert.doesNotMatch(readFileSync("app/layout.tsx", "utf8"), /markerRedirect/);
 {
   const question = { text: "What is the role of the sodium-potassium pump?", reason: "question or no conclusion" };
   const duplicate = { text: "Aquaporins are water channels discovered by Peter Agre in 2003.", reason: "duplicate" };
