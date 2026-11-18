@@ -112,6 +112,14 @@ footer .logo{display:inline-flex;margin-bottom:12px;color:#0f172a}
 .related-desc{color:#475569;line-height:1.5}
 .related-card:hover{border-color:#a5b4fc}
 .related-card:focus-visible{outline:2px solid #4f46e5;outline-offset:3px}
+.compare{overflow-x:auto;margin:8px 0 4px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.compare table{border-collapse:separate;border-spacing:0;width:100%;min-width:44rem;font-size:14px;line-height:1.45}
+.compare caption{caption-side:top;text-align:left;padding:10px 12px 0;font-weight:700;color:var(--ink)}
+.compare th,.compare td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.compare thead th{background:#eef2ff}
+.compare th:first-child,.compare td:first-child{position:sticky;left:0;width:7.5rem;background:var(--surface);z-index:1}
+.compare thead th:first-child{background:#eef2ff;z-index:2}
+.compare tr:last-child th,.compare tr:last-child td{border-bottom:0}
 @media(max-width:720px){.guide-grid,.related{grid-template-columns:1fr}.guide-card,.related-card{padding:16px}}
 .status td{padding:6px 14px 6px 0}.ok{color:#15803d}.bad{color:#b91c1c}
 .contact-line{display:flex;align-items:center;gap:12px;margin:0}.contact-line .icon-tile{width:36px;height:36px}

@@ -36,6 +36,7 @@ Key facts, taken from the live pages and the plan and image source on 11 Novembe
 - [Cloze vs Basic cards in Anki: which to use](https://notes2deck.com/guides/cloze-vs-basic-cards)
 - [Notion to Anki: turn a Notion page into flashcards](https://notes2deck.com/guides/notion-to-anki)
 - [Turn lecture notes into an Anki deck in minutes](https://notes2deck.com/guides/lecture-notes-to-anki)
+- [Notes to Anki tools compared](https://notes2deck.com/guides/notes-to-anki-tools-compared)
 
 ## Also linked
 
