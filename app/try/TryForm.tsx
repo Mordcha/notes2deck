@@ -11,6 +11,7 @@ import { LegalLinks } from "../legal";
 import { PASS_REFUNDED_CODE, PASS_REFUNDED_MESSAGE, passRefundedSignInPath } from "@/lib/pass-refunded";
 import { createTurnstileTokens, freshTurnstileToken } from "@/lib/turnstile-token";
 import { parseUncovered, uncoveredHeading, visibleUncovered, type UncoveredLine } from "@/lib/uncovered-lines";
+import { TURNSTILE_LOAD_FAILURE, createTurnstileErrorRetry, handleTurnstileError, recoverTurnstileWidget, releaseTurnstileHost, renderTurnstileHost, turnstileHostTaken } from "@/lib/turnstile-widget";
 
 type Card = { type: "cloze" | "qa"; text?: string; front?: string; back?: string; source: string; table?: string; image?: string; image_src?: string };
 type Figure = { id: string; page: number; near: string; mime: string; data_base64: string; reduced?: boolean };
@@ -152,6 +153,7 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
   const [docName, setDocName] = useState("");
   const [figures, setFigures] = useState<Figure[]>([]);
   const [upgrade, setUpgrade] = useState<"ready" | "cap" | null>(null);
+  const [tsDown, setTsDown] = useState(false);
   const [left, setLeft] = useState(pagesRemaining);
   const notePages = (n: unknown) => { if (typeof n === "number" && Number.isInteger(n) && n >= 0) setLeft(n); };
   const tsBox = useRef<HTMLDivElement>(null); const tsId = useRef<string>(""); const tokens = useRef(createTurnstileTokens());
@@ -159,25 +161,59 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
   useEffect(() => {
     if (!SITE_KEY || tier !== "free") return;
     let cancelled = false;
-    let widgetId = "";
+    let gaveUp = false;
+    const retry = createTurnstileErrorRetry();
+    const giveUp = () => {
+      if (cancelled || gaveUp) return;
+      gaveUp = true;
+      const box = tsBox.current;
+      if (box) releaseTurnstileHost(box, (id) => window.turnstile?.remove?.(id));
+      tsId.current = "";
+      tokens.current.fail();
+      setTsDown(true);
+    };
     const opts = {
       sitekey: SITE_KEY,
-      callback: (token: string) => { tokens.current.set(token); },
-      "expired-callback": () => { tokens.current.clear(); },
-      "error-callback": () => { tokens.current.fail(); },
+      // One reset is ours. The widget's own auto retry would keep the failed checkbox on screen.
+      retry: "never",
+      callback: (token: string) => {
+        if (cancelled) return;
+        retry.onSuccess();
+        setTsDown(false);
+        tokens.current.set(token);
+      },
+      "expired-callback": () => { if (!cancelled) tokens.current.clear(); },
+      // Returning true tells Turnstile we handled the error, so it does not paint "Verification failed".
+      "error-callback": () => cancelled ? true : handleTurnstileError(retry, () => {
+        const box = tsBox.current;
+        const api = window.turnstile;
+        if (!box || !api) throw new Error("turnstile");
+        tsId.current = recoverTurnstileWidget(box, api, () => api.render(box, opts));
+      }, giveUp),
     };
     const render = () => {
       const box = tsBox.current;
       const api = window.turnstile;
-      if (cancelled || widgetId || !box?.isConnected || !api) return;
+      if (cancelled || !box?.isConnected || !api) return;
+      const place = () => {
+        const id = renderTurnstileHost(box, () => api.render(box, opts));
+        if (id) tsId.current = id;
+        return id;
+      };
       try {
-        widgetId = api.render(box, opts);
+        if (place()) return;
+        // The script already drew a widget on this node. render() again would be rejected.
+        if (turnstileHostTaken(box)) return;
+        releaseTurnstileHost(box, (id) => api.remove?.(id));
+        if (place()) return;
       } catch {
-        // A second render on the same node (strict mode, or the script's own pass) throws and leaves "Verification failed" with no checkbox.
-        box.replaceChildren();
-        try { widgetId = api.render(box, opts); } catch { tokens.current.fail(); return; }
+        // A claimed node can throw. Clear it and render once. Do not loop.
+        try {
+          releaseTurnstileHost(box, (id) => api.remove?.(id));
+          if (place()) return;
+        } catch { /* the retry did not start */ }
       }
-      tsId.current = widgetId;
+      giveUp();
     };
     // The Turnstile ready helper throws when api.js is loaded with async or defer. Render from the script's load event instead.
     const src = "https://challenges.cloudflare.com/turnstile/v0/api.js";
@@ -192,12 +228,15 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
         script.addEventListener("load", render);
         document.head.appendChild(script);
       } else script.addEventListener("load", render);
+      // A cached script can finish between the check above and the listener.
+      if (window.turnstile) render();
     }
     return () => {
       cancelled = true;
       script?.removeEventListener("load", render);
-      if (widgetId) window.turnstile?.remove?.(widgetId);
-      if (tsId.current === widgetId) tsId.current = "";
+      const box = tsBox.current;
+      if (box) releaseTurnstileHost(box, (id) => window.turnstile?.remove?.(id));
+      tsId.current = "";
       tokens.current.clear();
       tokens.current.arm();
     };
@@ -361,7 +400,9 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
       <button className="btn" disabled={busy || counted.length < 40} onClick={go}>{busy ? <><span className="spinner" aria-hidden /> Working…</> : "Make my deck"}</button>
     </div>
     {!busy && counted.length < 40 && <p className="small">Paste at least a few sentences (40 characters) to enable Make my deck.</p>}
-    {SITE_KEY && tier === "free" && <div ref={tsBox} className="turnstile" />}
+    {SITE_KEY && tier === "free" && (tsDown
+      ? <p className="error" role="alert">{TURNSTILE_LOAD_FAILURE} <button type="button" className="btn sm" onClick={() => window.location.reload()}>Reload</button></p>
+      : <div ref={tsBox} className="turnstile" />)}
     {busy && status && <div className="loading" role="status" aria-live="polite"><span className="spinner" aria-hidden /> {status}
       {progress && <div className="bar"><div style={{ width: `${(100 * progress[0]) / progress[1]}%` }} /></div>}
       {progress && <span className="small"> {progress[0]} / {progress[1]} sections</span>}</div>}
