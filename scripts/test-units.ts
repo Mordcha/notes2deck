@@ -20,6 +20,7 @@ import { countableNotes, extractFigures, guardImages, imageCapMessage } from "..
 import { IMAGE_HELP } from "../lib/image-help";
 import { parseCardTable } from "../lib/card-table";
 import { createTurnstileTokens, freshTurnstileToken } from "../lib/turnstile-token";
+import { markerRedirect } from "../lib/marker-redirect";
 import { claimGrant, claimRevoke } from "../lib/grants";
 import { applyDayPassRevoke, dayPassRevokeAction, isFullRefund } from "../lib/day-pass-revoke";
 import { epochOf, getSessionEpoch, jwtEpochStale, bumpSessionEpoch, bumpSessionEpochOnce, stampSessionEpoch, rejectStaleSession } from "../lib/session-epoch";
@@ -933,6 +934,13 @@ assert.deepEqual(passRefundedPayload({ error: PASS_REFUNDED_CODE }), { error: PA
 }
 
 async function main() {
+for (const path of ["/$", "/&"]) assert.equal(markerRedirect(path), "/");
+for (const path of ["/", "/try", "/guides", "/pricing", "/signin", "/faq", "/account", "/api/health", "/$/", "/&/", "/$/x", "/&/x", "/try/$", "/foo&", "/%24", "/%26", ""]) {
+  assert.equal(markerRedirect(path), null, path);
+}
+assert.match(readFileSync("middleware.ts", "utf8"), /NextResponse\.redirect\(url, 308\)/);
+assert.match(readFileSync("middleware.ts", "utf8"), /pathname = "\/"/);
+assert.doesNotMatch(readFileSync("app/layout.tsx", "utf8"), /markerRedirect/);
 await turnstileTokenTests();
 // Sign-in: a peek does not charge the window. The third email is still allowed; the fourth is not.
 const sid = `signin-unit-${Date.now()}`;

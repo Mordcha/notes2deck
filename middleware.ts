@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { markerRedirect } from "@/lib/marker-redirect";
 
 // Maintenance mode. ON unless the MAINTENANCE env var is exactly "0".
 // Every request gets a 503 maintenance page, except the Stripe webhook (so Stripe events,
@@ -30,7 +31,15 @@ h1{font-size:24px;line-height:1.25;margin:0 0 12px}p{margin:0;color:#334155}a{co
 `;
 
 export function middleware(req: NextRequest) {
-  if (process.env.MAINTENANCE === "0") return NextResponse.next();
+  if (process.env.MAINTENANCE === "0") {
+    if (markerRedirect(req.nextUrl.pathname)) {
+      const url = req.nextUrl.clone();
+      url.pathname = "/";
+      url.search = "";
+      return NextResponse.redirect(url, 308);
+    }
+    return NextResponse.next();
+  }
   if (PASS.has(req.nextUrl.pathname)) return NextResponse.next();
   if (process.env.SENTRY_TEST_ERROR === "1" && process.env.VERCEL_ENV !== "production" && SENTRY_TEST.has(req.nextUrl.pathname)) return NextResponse.next();
   return new NextResponse(req.method === "HEAD" ? null : HTML, {
