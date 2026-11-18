@@ -3,7 +3,7 @@ import base64, os, sqlite3, sys, tempfile, zipfile
 sys.path.insert(0, "api")
 sys.path.insert(0, "api/_engine")
 import ankigen
-from figures import attach_figures, bitmap_to_png, encode_png, fit_for_response, fit_image, from_request, image_note, media_for, prepare, split_data_uris, MAX_BYTES, TARGET_RESPONSE, _b64_len
+from figures import attach_figures, bitmap_to_png, encode_png, figure_limit_error, fit_for_response, fit_image, from_request, image_note, media_for, prepare, split_data_uris, MAX_BYTES, TARGET_RESPONSE, _b64_len
 
 JPEG = bytes.fromhex("ffd8ffe000104a46494600010100000100010000ffdb004300") + b"\x00" * 64 + bytes.fromhex("ffd9")
 assert JPEG[:2] == b"\xff\xd8" and len(JPEG) <= 180_000
@@ -204,4 +204,7 @@ for i in range(3):
 drop_note = fit_for_response(drop_cards, drop_figs, lambda media: measure(media, 3_200_000), 0)
 assert "left out" in drop_note and "could be sent" not in drop_note
 assert drop_cards[0].get("image") in (None, "") and drop_figs[0].get("dropped")
+cap = figure_limit_error([{"mime": "image/png", "data_base64": "aaaa"}] * 16)
+assert cap and "15" in cap and "16" in cap
+assert figure_limit_error([{"mime": "image/png", "data_base64": "aaaa"}] * 15) is None
 print("figures ok")

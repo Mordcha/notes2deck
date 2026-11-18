@@ -75,6 +75,9 @@ class handler(BaseHTTPRequestHandler):
         focus = body.get("focus") if isinstance(body.get("focus"), str) else ""
         doc_name = doc_name_of(body)
         figures = body.get("figures")
+        from _engine.figures import figure_limit_error
+        limited = figure_limit_error(figures)
+        if limited: return send(self, 413, {"error": limited})
         p, err = verify(body.get("ticket") or "", "gen", sha=sha(text), focus=focus)
         if err: return send(self, 403, {"error": err})
         if len(text) > p["maxChars"] or card_type not in p["cardTypes"] or len(focus) > 300:
@@ -123,6 +126,9 @@ class handler(BaseHTTPRequestHandler):
     def assemble(self, body):
         cards = body.get("cards") or []
         doc_name = doc_name_of(body)
+        from _engine.figures import figure_limit_error
+        limited = figure_limit_error(body.get("figures"))
+        if limited: return send(self, 413, {"error": limited})
         p, err = verify(body.get("ticket") or "", "assemble", job=body.get("job"))
         if err: return send(self, 403, {"error": err})
         if not isinstance(cards, list) or len(cards) > p.get("maxCards", 5000):

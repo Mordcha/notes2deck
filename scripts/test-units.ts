@@ -15,7 +15,8 @@ import { plainNotes, plainFocus } from "../lib/text";
 import { allow, refundCharge, holdAttempt, signRelease, releaseFreeAttempt, signTicket, underLimit, reserveSpend, FREE_DAILY_CAP_USD, DAILY_CAP_USD } from "../lib/limits";
 import { missingStripeCustomer, dropStaleBilling } from "../lib/stripe-customer";
 import { turnstileEnabled } from "../lib/turnstile";
-import { FIGURE_CAP, localFigureSrcs, MAX_IMAGE_BYTES, safeImageSrc } from "../lib/card-image";
+import { FIGURE_CAP, imageMime, MAX_IMAGE_BYTES, safeImageSrc } from "../lib/card-image";
+import { countableNotes, extractFigures, guardImages, imageCapMessage } from "../lib/embedded-images";
 import { IMAGE_HELP } from "../lib/image-help";
 import { parseCardTable } from "../lib/card-table";
 import { createTurnstileTokens, freshTurnstileToken } from "../lib/turnstile-token";
@@ -414,15 +415,6 @@ assert.equal(missingStripeCustomer(null), false);
   assert.match(readFileSync("api/_engine/figures.py", "utf8"), /MAX_FIGURES = 15/);
   assert.match(readFileSync("api/_engine/figures.py", "utf8"), /MAX_BYTES = 180_000/);
   assert.doesNotMatch(readFileSync("api/generate.py", "utf8"), /image_src/);
-  const jpegBytes = Buffer.from([0xff, 0xd8, ...Array(40).fill(7)]);
-  const pngBytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...Array(40).fill(8)]);
-  const jpegB64 = jpegBytes.toString("base64");
-  const pngB64 = pngBytes.toString("base64");
-  const named = localFigureSrcs("Pump diagram. data:image/jpeg;base64," + jpegB64 + " end", [{ mime: "image/png", data_base64: pngB64 }]);
-  assert.deepEqual([...named.keys()], ["n2d-0.jpg", "n2d-1.png"]);
-  assert.equal(named.get("n2d-0.jpg"), "data:image/jpeg;base64," + jpegB64);
-  const tooMany = Array.from({ length: 16 }, () => " data:image/jpeg;base64," + jpegB64).join("");
-  assert.equal(localFigureSrcs(tooMany, []).size, 15);
   assert.match(IMAGE_HELP, /matching card's answer/);
   assert.match(IMAGE_HELP, /Anki download/);
   assert.match(IMAGE_HELP, /JPEG and PNG/);
@@ -436,6 +428,10 @@ assert.equal(missingStripeCustomer(null), false);
   assert.match(readFileSync("requirements.txt", "utf8"), /pillow==11\.3\.0/);
   assert.equal(FAQ.find(([q]) => q === "Are images included?")?.[1], IMAGE_HELP);
   assert.match(readFileSync("app/try/TryForm.tsx", "utf8"), /IMAGE_HELP/);
+  assert.match(readFileSync("app/try/TryForm.tsx", "utf8"), /<NotesBox/);
+  assert.doesNotMatch(readFileSync("app/try/TryForm.tsx", "utf8"), /textarea aria-label="Your notes"/);
+  assert.match(readFileSync("app/try/NotesBox.tsx", "utf8"), /composePastedNotes/);
+  assert.match(readFileSync("app/try/NotesBox.tsx", "utf8"), /aria-label="Your notes"/);
 {
   const trySrc = readFileSync("app/try/TryForm.tsx", "utf8");
   const downloadAt = trySrc.indexOf("Download .apkg");
@@ -453,6 +449,48 @@ assert.equal(missingStripeCustomer(null), false);
 }
   assert.match(readFileSync("app/guides/content.tsx", "utf8"), /Text inside an image is not read/);
   assert.match(readFileSync("app/guides/content.tsx", "utf8"), /IMAGE_HELP/);
+  const wide = new Uint8Array(200_000);
+  wide[0] = 0xff; wide[1] = 0xd8;
+  assert.equal(imageMime(wide), "image/jpeg");
+  const tiny = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+  const fifteen = "x".repeat(40) + Array.from({ length: 15 }, () => `![](data:image/png;base64,${tiny})`).join("")
+    + `<img src="https://cdn.example/${"a".repeat(400)}.png" alt="diagram">`;
+  // The HTML tag above is a remote image, so it does not add a 16th figure. The 15 data URIs do.
+  assert.equal(countableNotes(fifteen).length, 40);
+  assert.equal(countableNotes(countableNotes(fifteen)), countableNotes(fifteen));
+  assert.ok(countableNotes(fifteen).length <= 1500);
+  const kept = extractFigures(fifteen);
+  assert.equal(kept.length, 15);
+  assert.deepEqual(guardImages(kept), { ok: true });
+  const sixteen = "x".repeat(40) + Array.from({ length: 16 }, () => ` data:image/png;base64,${tiny}`).join("");
+  const blocked = guardImages(extractFigures(sixteen));
+  assert.equal(blocked.ok, false);
+  if (!blocked.ok) assert.equal(blocked.error, imageCapMessage(16));
+  assert.match(readFileSync("app/try/TryForm.tsx", "utf8"), /countableNotes/);
+  assert.match(readFileSync("app/api/ticket/route.ts", "utf8"), /countableNotes/);
+  assert.match(readFileSync("app/api/ticket/route.ts", "utf8"), /guardImages/);
+}
+// public/llms.txt is the crawler summary. It has to repeat the live prices, limits, and canonical URLs.
+{
+  const llms = readFileSync("public/llms.txt", "utf8");
+  assert.match(llms, /https:\/\/notes2deck\.com\/try/);
+  assert.match(llms, /\$2 day pass/);
+  assert.match(llms, /\$3\/month/);
+  assert.match(llms, /\$12\/month/);
+  assert.match(llms, /1,500 characters per deck and 5 decks a day/);
+  assert.match(llms, /3 free decks an hour/);
+  assert.match(llms, /20,000 characters per deck/);
+  assert.match(llms, /50 MB and 50 pages/);
+  assert.match(llms, /up to 15 per deck/);
+  assert.match(llms, /shrunk further/);
+  assert.match(llms, /\.apkg/);
+  assert.match(llms, /study-guide-to-anki/);
+  assert.match(llms, /notes-to-anki-tools-compared/);
+  assert.match(llms, /Not affiliated with Anki, AnkiWeb, or Notion/);
+  assert.doesNotMatch(llms, /\(drafts\)/);
+  assert.doesNotMatch(llms, /no sign-up/);
+  assert.doesNotMatch(llms, /file-size limit is on the pricing page/);
+  assert.throws(() => readFileSync("public/llms-full.txt", "utf8"));
 }
 // Generated-card tables render only from the engine's fixed HTML. Anything else stays off the preview.
 {
@@ -1590,6 +1628,8 @@ print("extract ok")
 `], { encoding: "utf8" });
   assert.match(out, /extract ok/);
 }
+execFileSync("npx", ["tsx", "scripts/test-image-cap.ts"], { stdio: "inherit" });
+execFileSync("npx", ["tsx", "scripts/test-paste-images.ts"], { stdio: "inherit" });
 execFileSync("python3", ["scripts/test_figures.py"], { stdio: "inherit" });
 execFileSync("python3", ["scripts/test_tables.py"], { stdio: "inherit" });
 execFileSync("python3", ["scripts/test_sentry_scrub.py"], { stdio: "inherit" });

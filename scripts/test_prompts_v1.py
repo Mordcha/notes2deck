@@ -627,7 +627,94 @@ def main():
     expect(verdict(siege, "The fort withstood two sieges, in ", "1201-1203", " and 1210-1212.") == "ok",
            "parallel year-range siblings stay")
 
+    membrane_sample()
     print("prompts v1 tests passed")
+
+
+def _show(card):
+    if card.get("type") == "cloze":
+        return (card.get("text_before") or "") + "{{c1::" + (card.get("cloze") or "") + "}}" + (card.get("text_after") or "")
+    return (card.get("front") or "") + " / " + (card.get("back") or "")
+
+
+def membrane_sample():
+    """Smoke sample from 2026-11-11. The pump ratio was dropped, and the mosaic line became two stems."""
+    notes = (
+        "Cell membrane notes\n"
+        "- fluid mosaic model proposed by Singer and Nicolson in 1972\n"
+        "- selectively permeable: small nonpolar molecules (O2, CO2, N2) cross easily\n"
+        "- ions + large polar molecules (glucose) can't cross w/o help\n"
+        "- aquaporins = water channels, discovered by Peter Agre (Nobel Chem 2003)\n"
+        "- Na+/K+ pump moves 3 Na+ out and 2 K+ in per ATP\n"
+    )
+    lines = p.prepare_lines(notes)
+    by = {lid: (lid, ind, text) for lid, ind, text in lines}
+    mosaic = next(lid for lid, _, text in lines if "fluid mosaic" in text)
+    pump = next(lid for lid, _, text in lines if "Na+" in text)
+    mosaic_line = by[mosaic][2]
+    pump_body = p._line_body(by[pump][2])
+    ratio = "3 Na+ out and 2 K+ in"
+    sent = "The Na+/K+ pump moves " + ratio + " per ATP."
+    at = sent.index(ratio)
+    ratio_card = {"id": "C6", "type": "cloze", "text_before": sent[:at], "cloze": ratio, "text_after": sent[at + len(ratio):],
+                  "answer_kind": "set", "source_lines": [pump], "source_quote": pump_body}
+    hit = p.validate_card(ratio_card, by, "", {})
+    expect(hit is None, "coupled ratio passes: " + str(hit))
+    name_at = sent.index("Na+/K+ pump")
+    name_card = {"id": "C6b", "type": "cloze", "text_before": sent[:name_at], "cloze": "Na+/K+ pump",
+                 "text_after": sent[name_at + len("Na+/K+ pump"):], "answer_kind": "term",
+                 "source_lines": [pump], "source_quote": pump_body}
+    name_hit = p.validate_card(name_card, by, "", {})
+    expect(name_hit and name_hit[0] == "answer_leak", "hiding the pump name still leaks: " + str(name_hit))
+    drifted = [
+        {"id": "C2a", "type": "cloze", "text_before": "The fluid mosaic model was proposed by ",
+         "cloze": "Singer and Nicolson", "text_after": ".", "answer_kind": "name",
+         "source_lines": [mosaic], "source_quote": p._line_body(mosaic_line), "_order": 0},
+        {"id": "C2b", "type": "cloze", "text_before": "The model was proposed in ",
+         "cloze": "1972", "text_after": ".", "answer_kind": "date",
+         "source_lines": [mosaic], "source_quote": p._line_body(mosaic_line), "_order": 1},
+    ]
+    print("MEMBRANE_FIXTURE before")
+    for c in drifted:
+        print("  " + _show(c))
+    print("  (no card) " + pump_body)
+    stats = {"dropped": {}, "coerced": {}}
+    final, _removed = p.finalize_cards([dict(c) for c in drifted], lines, "cloze", stats)
+    texts = [_show(c) for c in final]
+    print("MEMBRANE_FIXTURE after")
+    for t in texts:
+        print("  " + t)
+    mosaic_cards = [c for c in final if mosaic in (c.get("source_lines") or [])]
+    expect(len(mosaic_cards) == 2, "mosaic line keeps both siblings: " + str(texts))
+    sentences = [(c.get("text_before") or "") + (c.get("cloze") or "") + (c.get("text_after") or "") for c in mosaic_cards]
+    expect(sentences[0] == sentences[1], "siblings share one sentence: " + " || ".join(sentences))
+    expect(sentences[0] == "Fluid mosaic model proposed by Singer and Nicolson in 1972.",
+           "siblings use the source line: " + sentences[0])
+    hidden = {c.get("cloze") for c in mosaic_cards}
+    expect(hidden == {"Singer and Nicolson", "1972"}, "one cloze each: " + str(hidden))
+    pump_cards = [c for c in final if pump in (c.get("source_lines") or [])]
+    expect(len(pump_cards) == 1 and p._is_coupled_ratio(pump_cards[0]["cloze"]), "pump ratio is carded: " + str(texts))
+    expect(stats["coerced"].get("same_sentence", 0) >= 1, "same-sentence coercion recorded")
+    expect(stats["coerced"].get("coupled_ratio") == 1, "ratio coercion recorded")
+    aligned = "The fluid mosaic model was proposed by Singer and Nicolson in 1972."
+    a_at, b_at = aligned.index("Singer and Nicolson"), aligned.index("1972")
+    kept_sentence = [
+        {"id": "C2a", "type": "cloze", "text_before": aligned[:a_at], "cloze": "Singer and Nicolson",
+         "text_after": aligned[a_at + len("Singer and Nicolson"):], "answer_kind": "name",
+         "source_lines": [mosaic], "source_quote": p._line_body(mosaic_line), "_order": 0},
+        {"id": "C2b", "type": "cloze", "text_before": aligned[:b_at], "cloze": "1972",
+         "text_after": aligned[b_at + len("1972"):], "answer_kind": "date",
+         "source_lines": [mosaic], "source_quote": p._line_body(mosaic_line), "_order": 1},
+    ]
+    kept_final, _ = p.finalize_cards(kept_sentence, lines, "cloze", {"dropped": {}, "coerced": {}})
+    kept_mosaic = [c for c in kept_final if mosaic in (c.get("source_lines") or [])]
+    kept_text = (kept_mosaic[0].get("text_before") or "") + (kept_mosaic[0].get("cloze") or "") + (kept_mosaic[0].get("text_after") or "")
+    expect(kept_text == aligned, "an already identical sentence stays: " + kept_text)
+    system = open(os.path.join(ROOT, "api", "_engine", "prompts", "cloze_v1.7.system.txt"), encoding="utf-8").read()
+    expect("wording may differ" not in system, "prompt no longer allows a different stem per fact")
+    expect("3 Na+ out and 2 K+ in" in system, "prompt names the coupled ratio")
+    repair = open(os.path.join(ROOT, "api", "_engine", "prompts", "cloze_repair_v1.7.addon.txt"), encoding="utf-8").read()
+    expect("coupled transport ratio" in repair, "repair keeps the ratio together")
 
 
 if __name__ == "__main__":

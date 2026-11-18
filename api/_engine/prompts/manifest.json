@@ -19,8 +19,8 @@
     "basic_v1.7": "22d5709300dfdd85babcf01801c55b5001677a8cc234a51763b998a528980258",
     "basic_repair_v1.7": "f818f5ffd4eaade139c44cb88aff36878e7ca80ee10f83f5234035ede145db00",
     "basic_cover_v1.7": "434dbce3d8e8c798a933ce6c48c5425259b53a5adedde2ab4fd9e98ce32047e3",
-    "cloze_v1.7": "e425e0255fa6d4133190b8d80370e908c6534b7759bfa862b127f82ad0e8deab",
-    "cloze_repair_v1.7": "dc12b057bf4afc8a1e978ffc0999069e6d4d86e1c09804a7ed4692ba24007c3c",
-    "cloze_cover_v1.7": "b3361bc2f9648e243bab046ce2b28e64c4ffb9ae9409ac98d795967c8cc10776"
+    "cloze_v1.7": "cdcca3fe478a9d1070f67bb79ffdeb8ee3af883fd86110c05a03b57479f23b66",
+    "cloze_repair_v1.7": "98856d39a33f7c369dc1c649be7bd25327b2b66c25cedc04829b415d4b4817b5",
+    "cloze_cover_v1.7": "a7704bffe2099d23e4983c897cabd6bfabc252d0bc3e5c7e058875a94528e0e0"
   }
 }

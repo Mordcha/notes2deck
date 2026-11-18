@@ -1,7 +1,9 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { plainNotes, plainFocus } from "@/lib/text";
-import { FIGURE_CAP, localFigureSrcs, safeImageSrc } from "@/lib/card-image";
+import { plainFocus } from "@/lib/text";
+import { countableNotes, extractFigures, guardImages, isImageLimitMessage } from "@/lib/embedded-images";
+import NotesBox from "./NotesBox";
+import { FIGURE_CAP, MAX_IMAGE_UPLOAD_BYTES, localFigureSrcs, safeImageSrc } from "@/lib/card-image";
 import { IMAGE_HELP } from "@/lib/image-help";
 import { parseCardTable } from "@/lib/card-table";
 import { pagesFor, planLine, TIERS, LEGACY_UPLOAD_BYTES, UPLOAD_LIMIT_BYTES, UPLOAD_LIMIT_MB, dollarsOf, DAY_PASS_DECKS, DOCS_PAGES_PER_MONTH } from "@/lib/plans";
@@ -203,11 +205,14 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
   }
 
   async function go() {
+    const notes = countableNotes(text);
+    const figs = [...extractFigures(text), ...figures];
+    const blocked = guardImages(figs);
+    if (!blocked.ok) { setErr(blocked.error); setRes(null); return; }
     setBusy(true); setErr(""); setRes(null); setProgress(null);
     setStatus(SITE_KEY && tier === "free" ? "Checking you're a person…" : "Checking your plan…");
     try {
-      const notes = plainNotes(text).trim();
-      const body = { text: notes, card_type: type, focus: plainFocus(focus), ...(figures.length ? { figures } : {}) };
+      const body = { text: notes, card_type: type, focus: plainFocus(focus), ...(figs.length ? { figures: figs } : {}) };
       type T = { mode: "deck"; ticket: string; job?: string } | { mode: "chunked"; job: string; chunks: { text: string; ticket: string }[]; assembleTicket: string };
       // The widget callback is async. Posting before it fires sends "" and the server asks for a bot check; the next click then works.
       let turnstile = "";
@@ -225,7 +230,7 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
         setStatus("Writing your cards… (usually under a minute)");
         const j = await generate<{ cards: Card[]; summary: { final_cards: number; note_count?: number; coverage_pct: number }; apkg_base64: string; filename: string; pagesLeft?: number; image_note?: string }>({ ...body, doc_name: docName, mode: "deck", ticket: t.ticket });
         notePages(j.pagesLeft);
-        const srcs = localFigureSrcs(notes, figures);
+        const srcs = await localFigureSrcs(notes, figs);
         const cards = j.cards.map((c) => {
           const image_src = c.image ? srcs.get(c.image) : undefined;
           return image_src ? { ...c, image_src } : c;
@@ -252,7 +257,7 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
         await Promise.all([worker(), worker(), worker()]);
         setStatus("Merging sections and removing duplicates…");
         const merged = all.flat();
-        const a = await generate<{ apkg_base64: string; filename: string; final_cards: number; note_count?: number; duplicates_removed: number; pagesLeft?: number; image_note?: string }>({ mode: "assemble", job: t.job, cards: merged, doc_name: docName, ticket: t.assembleTicket, ...(figures.length ? { figures } : {}) });
+        const a = await generate<{ apkg_base64: string; filename: string; final_cards: number; note_count?: number; duplicates_removed: number; pagesLeft?: number; image_note?: string }>({ mode: "assemble", job: t.job, cards: merged, doc_name: docName, ticket: t.assembleTicket, ...(figs.length ? { figures: figs } : {}) });
         notePages(a.pagesLeft);
         const totalLen = t.chunks.reduce((s, c) => s + c.text.length, 0);
         const coverage = sawFacts ? (factN ? Math.round((1000 * factHit) / factN) / 10 : 0) : Math.round((cov / totalLen) * 10) / 10;
@@ -314,7 +319,7 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
     finally { setBusy(false); setStatus(""); }
   }
 
-  const counted = plainNotes(text).trim();
+  const counted = countableNotes(text);
   const pages = pagesFor(counted.length);
   const overFree = tier === "free" && counted.length > MAX;
   return <>
@@ -326,7 +331,13 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
       <input className="input sm" aria-label="Public Notion page link (Beta)" placeholder="Public Notion page link (Share > Publish to web)" value={notionUrl} onChange={(e) => setNotionUrl(e.target.value)} />
       <button className="btn ghost sm" disabled={busy || !notionUrl} onClick={importNotion}>Import</button>
     </div>}
-    <textarea aria-label="Your notes" value={text} maxLength={Math.max(MAX, 100_000) + 10_000} onChange={(e) => { setText(e.target.value); if (!e.target.value.trim()) { setDocName(""); setFigures([]); } }} placeholder="Paste your notes here…" rows={12} disabled={busy} />
+    <NotesBox value={text} maxLength={MAX + Math.ceil(MAX_IMAGE_UPLOAD_BYTES / 3) * 4 + 64_000} disabled={busy} onChange={(next, imageError) => {
+      setText(next);
+      if (!next.trim()) { setDocName(""); setFigures([]); }
+      const blocked = guardImages([...extractFigures(next), ...figures]);
+      const limit = !blocked.ok ? blocked.error : imageError || "";
+      setErr((prev) => limit ? limit : isImageLimitMessage(prev) ? "" : prev);
+    }} />
     <p className="small">{IMAGE_HELP}</p>
     <label className="focus">
       <span className="small">Anything to focus on? Optional.</span>
@@ -335,7 +346,7 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
     </label>
     <div className="row">
       <span className={counted.length > MAX * 0.95 ? "warn" : "muted"}>{counted.length.toLocaleString()} / {MAX.toLocaleString()}{tier === "docs" && counted.length > 0 && ` · ${pages} page${pages > 1 ? "s" : ""}`}</span>
-      <button className="link" disabled={busy} onClick={() => { setText(EXAMPLE); setDocName(""); }}>Use example notes</button>
+      <button className="link" disabled={busy} onClick={() => { setText(EXAMPLE); setDocName(""); setErr((prev) => isImageLimitMessage(prev) ? "" : prev); }}>Use example notes</button>
       <select aria-label="Card type" value={type} disabled={busy} onChange={(e) => setType(e.target.value)}><option value="cloze">Cloze cards</option><option value="qa">Basic cards</option>{tier !== "free" && !promptsV1 && <option value="both">Cloze and Basic (beta)</option>}</select>
       <button className="btn" disabled={busy || counted.length < 40} onClick={go}>{busy ? <><span className="spinner" aria-hidden /> Working…</> : "Make my deck"}</button>
     </div>

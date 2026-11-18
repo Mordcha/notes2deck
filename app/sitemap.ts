@@ -9,7 +9,7 @@ const day = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
 const LASTMOD = {
   home: day("2026-11-10"),
   try: day("2026-11-10"),
-  guides: day("2026-11-16"),
+  guides: day("2026-11-18"),
   terms: day("2026-10-28"),
   privacy: day("2026-11-07"),
   refunds: day("2026-10-28"),

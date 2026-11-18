@@ -1,28 +1,45 @@
 # Notes2Deck
 
-> Notes2Deck turns pasted notes, PDFs and public Notion pages into Anki decks (.apkg) of truly atomic flashcards: one fact per card, each card tied to a verbatim source line from the notes, no invented facts (cards whose answer is not in the source line are dropped), and a coverage report showing how much of the document got cards.
+> Notes2Deck turns pasted notes, PDFs, and public Notion pages into an Anki deck (.apkg) of atomic flashcards. Each card tests one fact and cites a source line copied from the notes. Cards whose answer is not in that line are dropped. A coverage report shows how much of the document got cards.
 
-Key facts:
-- Output: a standard Anki .apkg file (works with Anki desktop, AnkiDroid, AnkiMobile). Card types: Cloze (default) and Basic.
-- Free demo: up to about 1,500 characters, no sign-up, small hourly limit.
-- Paste plan: $2 day pass (24 hours, 5 decks) or $3/month (300,000 characters a month); up to 20,000 characters per deck and 10 decks a day.
-- Full docs plan: $12/month for 300 pages (1 page = 3,000 characters, for pasted text and PDFs alike), up to 150,000 characters (50 pages) per deck, PDF uploads up to 50 pages and 150,000 characters (the current file-size limit is on the pricing page), .txt/.md upload, import of public (published-to-web) Notion pages; extra page packs available.
-- Not affiliated with Anki or Notion.
+Canonical site: https://notes2deck.com
+
+Key facts, taken from the live pages and the plan and image source on 11 November 2026:
+
+- Output: a standard Anki .apkg. It works in Anki desktop, AnkiDroid, and AnkiMobile. Download it and double-click, or in Anki use File → Import. To get it on a phone, import on desktop and sync with AnkiWeb. Importing again does not wipe review history. Card types on the Try page: Cloze (default) and Basic. Each card keeps the source line it came from.
+- Not affiliated with Anki, AnkiWeb, or Notion.
+- Free demo at https://notes2deck.com/try : 1,500 characters per deck and 5 decks a day. The FAQ also says the demo converts up to about 1,500 characters, with a small hourly limit. The server allows 3 free decks an hour. The Try page serves this demo when you are not signed in. You get a preview and a downloadable .apkg. Make my deck stays off until the notes have at least 40 characters.
+- Paste: $2 day pass (24 hours, 5 decks) or $3/month (300,000 characters a month, about 100 pages). Up to 20,000 characters per deck and 10 decks a day. Pasted text only.
+- Full docs: $12/month for 300 pages a month, plus any page packs. One page is 3,000 characters, for pasted text and uploaded files alike. A PDF's own page count does not change the bill. Up to 150,000 characters (50 pages) per deck and 300 decks a day. Adds PDF, .txt, and .md upload, and a public Notion page (the Notion field on the Try page is labeled Beta). PDFs with selectable text, up to 50 MB and 50 pages; split longer documents into parts. Scanned PDFs and private Notion workspaces are not supported. Page packs: 100 pages for $4, or 500 pages for $15, used after the monthly allowance, and they do not expire. Cancel anytime from your account.
+- Billing: cancelling stops the next renewal. You keep the plan until the end of the period you paid for. Decks already downloaded stay in Anki. The first subscription charge is refundable within 7 days of that charge. Later renewals are not refunded. Day passes are not refundable. An unused page pack is refundable within 7 days of purchase if none of the pages have been used. Email support@notes2deck.com from the account email. A Full docs job that is not finished returns its pages automatically within an hour.
+- Images: up to 15 per deck, on the matching card's answer and in the .apkg. JPEG and PNG from a PDF. JPEG, PNG, GIF, and WebP pasted in notes. Large images are shrunk automatically to fit. If the deck would still be too large to download, the images are shrunk further, and an image is left out only when shrinking is not enough. An image that cannot be used is skipped, and the card is still made. Images are not sent to the AI. Text inside an image is not read.
+- Tables in the notes are kept. On the homepage this is stated as "Tables work too."
+- Notes are processed only to make the deck. They are not used to train models, and they are not kept beyond what is needed to generate that deck.
 
 ## Pages
-- [Home](/): what it does, sample cards, pricing, FAQ
-- [Try it free](/try)
-- [Guides](/guides)
+
+- [Home](https://notes2deck.com/): what it does, sample cards, pricing, FAQ. Canonical path `/`.
+- [Try it free](https://notes2deck.com/try): canonical path `/try`.
+- [Pricing](https://notes2deck.com/#pricing): the pricing section. https://notes2deck.com/pricing redirects here.
+- [Guides](https://notes2deck.com/guides): canonical path `/guides`.
+- [Privacy policy](https://notes2deck.com/privacy): canonical path `/privacy`.
+- [Terms of service](https://notes2deck.com/terms): canonical path `/terms`.
+- [Refund policy](https://notes2deck.com/refunds): canonical path `/refunds`.
 
 ## Guides
-- [PDF to Anki](/guides/pdf-to-anki): turn a PDF into atomic flashcards
-- [Lecture slides to Anki](/guides/lecture-slides-to-anki): PowerPoint, Google Slides and Keynote
-- [Research paper to Anki](/guides/research-paper-to-anki): flashcards from a journal article PDF
-- [How to make atomic Anki cards](/guides/atomic-anki-cards): one fact per card, checklist and examples
-- [Cloze vs basic cards](/guides/cloze-vs-basic-cards): when to use each
-- [Notion to Anki](/guides/notion-to-anki): paste, publish-and-import, or Markdown export
-- [Lecture notes to Anki](/guides/lecture-notes-to-anki): workflow from notes or PDFs to a reviewed deck
-- [Notes to Anki tools compared](/guides/notes-to-anki-tools-compared): Notes2Deck, NotesAnkify, Ankify, and Cardivate
 
-## Optional
-- [Privacy](/privacy), [Terms](/terms), [Refunds](/refunds) (drafts)
+- [PDF to Anki: turn a PDF into atomic flashcards](https://notes2deck.com/guides/pdf-to-anki)
+- [Study guide to Anki: upload a study guide PDF of up to 50 pages](https://notes2deck.com/guides/study-guide-to-anki)
+- [Lecture slides to Anki: PowerPoint, Google Slides and Keynote](https://notes2deck.com/guides/lecture-slides-to-anki)
+- [Research paper to Anki: flashcards from a journal article PDF](https://notes2deck.com/guides/research-paper-to-anki)
+- [How to make atomic Anki cards (one fact per card)](https://notes2deck.com/guides/atomic-anki-cards)
+- [Cloze vs Basic cards in Anki: which to use](https://notes2deck.com/guides/cloze-vs-basic-cards)
+- [Notion to Anki: turn a Notion page into flashcards](https://notes2deck.com/guides/notion-to-anki)
+- [Turn lecture notes into an Anki deck in minutes](https://notes2deck.com/guides/lecture-notes-to-anki)
+- [Notes to Anki tools compared](https://notes2deck.com/guides/notes-to-anki-tools-compared)
+
+## Also linked
+
+- [Status](https://notes2deck.com/status): footer link, canonical path `/status`. Not listed in the sitemap.
+- [Account](https://notes2deck.com/account): billing. Canonical path `/account`. Sign-in required for the account details.
+- [Contact](https://notes2deck.com/#contact): support@notes2deck.com.
