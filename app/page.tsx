@@ -54,6 +54,17 @@ export default function Home() {
         <p className="small">Need more pages on Full docs? Page packs: 100 pages for $4 or 500 pages for $15, used after your monthly allowance and never expire. Cancel anytime from your account.</p>
       </section>
 
+      <section id="working-on"><h2>What we're working on</h2>
+        <p className="muted">These are plans, not promises.</p>
+        <ul className="working-on">
+          <li><b>Images and tables in generated notes.</b> Keep a picture or a table on the card that comes from that part of your notes.</li>
+          <li><b>Image occlusion cards.</b> Hide part of a picture and ask you to recall what is there.</li>
+          <li><b>A smarter duplicate check.</b> Skip a card when it asks the same fact as one already in the deck.</li>
+          <li><b>More export options.</b> Download the deck in more formats than an Anki .apkg.</li>
+        </ul>
+        <p><ContactLink>Suggest a feature</ContactLink></p>
+      </section>
+
       <section id="guides"><h2>Guides</h2>
         <p className="muted">Short guides on PDFs, study guides, lecture slides, research papers, public Notion pages, lecture notes, atomic cards, and Cloze vs Basic.</p>
         <div className="guide-grid">{GUIDES.map((g) => <GuideCard key={g.slug} g={g} heading="h3" />)}</div>

@@ -21,6 +21,9 @@ summary{font-weight:600;cursor:pointer;box-sizing:content-box;margin:-14px -18px
 /* Two columns. start keeps each card only as tall as its question, so the summary still covers the whole field. */
 .faq-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
 .faq-list details{margin:0;min-width:0}
+.working-on{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.working-on li{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 18px}
+.working-on b{color:#4f46e5}
 footer{text-align:center;padding:32px;color:var(--muted);font-size:14px}textarea,.input,select,.notes{background:var(--surface)}textarea,.notes{width:100%;padding:14px;font:15px/1.5 ui-monospace,monospace;border:1px solid var(--line);border-radius:12px}
 .notes{min-height:298px;white-space:pre-wrap;overflow-wrap:anywhere}
 .notes img{max-width:100%;height:auto;display:block;margin:8px 0;border:1px solid var(--line);border-radius:8px;background:#fff}
