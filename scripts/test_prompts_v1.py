@@ -49,6 +49,72 @@ def crumb_for(data, card):
     return " ".join(lt[i] for i in card.get("context_lines") or [] if i in lt)
 
 
+def uncovered_reasons():
+    import json, sqlite3, tempfile, zipfile
+    notes = "\n".join([
+        "Aquaporins are water channels discovered by Peter Agre in 2003.",
+        "Aquaporins are water channels discovered by Peter Agre in 2003.",
+        "What is the role of the sodium-potassium pump?",
+        "ATP yields 36.",
+        "The membrane uses active transport.",
+        "uses active transport.",
+        "# Membrane structure",
+    ])
+    lines = p.prepare_lines(notes)
+    aquaporin = "Aquaporins are water channels discovered by Peter Agre in 2003."
+    membrane = "The membrane uses active transport."
+    cards = [
+        {"type": "cloze", "text": "Aquaporins are {{c1::water channels}}.", "source_lines": ["L001"], "source_quote": aquaporin, "source": "L001: " + aquaporin},
+        {"type": "cloze", "text": "The membrane uses {{c1::active transport}}.", "source_lines": ["L005"], "source_quote": membrane, "source": "L005: " + membrane},
+    ]
+    before = json.dumps(cards)
+    got = {row["text"]: row["reason"] for row in p.uncovered_fact_lines(lines, cards)}
+    expect(json.dumps(cards) == before, "explaining a gap does not change card text")
+    expect(got.get(aquaporin) == "duplicate", "duplicate line: " + str(got))
+    expect(got.get("What is the role of the sodium-potassium pump?") == "question or no conclusion", "question line: " + str(got))
+    expect(got.get("ATP yields 36.") == "too short", "short line: " + str(got))
+    expect(got.get("uses active transport.") == "merged into another card", "merged line: " + str(got))
+    expect("Membrane structure" not in got, "a heading is not an uncovered fact line")
+    every = [{"source_lines": [lid], "source_quote": text} for lid, _ind, text in lines]
+    expect(p.uncovered_fact_lines(lines, every) == [], "full citation is an empty list")
+    # Different wording, same fact: the engine's skip reason is still "duplicate".
+    twin = p.prepare_lines("Aquaporins are water channels discovered by Peter Agre.\nWater channels were found by Peter Agre in 2003.")
+    skipped = {"L002": "duplicate_of_other_line"}
+    cited = [{"source_lines": ["L001"], "source_quote": twin[0][2]}]
+    reasons = {row["text"]: row["reason"] for row in p.uncovered_fact_lines(twin, cited, skipped)}
+    expect(reasons.get("Water channels were found by Peter Agre in 2003.") == "duplicate", "skip reason: " + str(reasons))
+
+    # The .apkg note text stays the stub deck. Note ids are timestamps, so the zip is not byte-stable;
+    # the imported fields are.
+    saved = os.environ.get("PROMPTS_V1")
+    os.environ["PROMPTS_V1"] = "0"
+    try:
+        import ankigen
+        sample = open(os.path.join(ROOT, "regression", "notes", "G09_cell_membrane_tiny.md"), encoding="utf-8").read()
+        path, rep = ankigen.generate_deck(sample, "cloze", stub=True)
+        texts = sorted((c.get("text") or "") for c in rep["kept"])
+        expect(texts == sorted([
+            "aquaporins are water channels discovered by {{c1::Peter}} Agre",
+            "fluid mosaic model proposed by Singer and {{c1::Nicolson}} in 1972",
+        ]), "stub card text changed: " + str(texts))
+        expect(rep["summary"]["final_cards"] == 2, "stub card count")
+        expect(rep["summary"]["uncovered_lines"] == [], "100% coverage sends no gap lines")
+        db = zipfile.ZipFile(path).read("collection.anki2")
+        fd, dbpath = tempfile.mkstemp(suffix=".anki2")
+        os.close(fd)
+        open(dbpath, "wb").write(db)
+        con = sqlite3.connect(dbpath)
+        flds = sorted(row[0].split("\x1f")[0] for row in con.execute("select flds from notes"))
+        con.close()
+        os.remove(dbpath)
+        expect(flds == texts, "apkg note text changed: " + str(flds))
+    finally:
+        if saved is None:
+            os.environ.pop("PROMPTS_V1", None)
+        else:
+            os.environ["PROMPTS_V1"] = saved
+
+
 def main():
     saved = {k: os.environ.get(k) for k in ("PROMPTS_V1", "VERCEL_ENV")}
     try:
@@ -715,6 +781,7 @@ def membrane_sample():
     expect("3 Na+ out and 2 K+ in" in system, "prompt names the coupled ratio")
     repair = open(os.path.join(ROOT, "api", "_engine", "prompts", "cloze_repair_v1.7.addon.txt"), encoding="utf-8").read()
     expect("coupled transport ratio" in repair, "repair keeps the ratio together")
+    uncovered_reasons()
 
 
 if __name__ == "__main__":

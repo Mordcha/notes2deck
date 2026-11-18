@@ -10,10 +10,11 @@ import { pagesFor, planLine, TIERS, LEGACY_UPLOAD_BYTES, UPLOAD_LIMIT_BYTES, UPL
 import { LegalLinks } from "../legal";
 import { PASS_REFUNDED_CODE, PASS_REFUNDED_MESSAGE, passRefundedSignInPath } from "@/lib/pass-refunded";
 import { createTurnstileTokens, freshTurnstileToken } from "@/lib/turnstile-token";
+import { parseUncovered, uncoveredHeading, visibleUncovered, type UncoveredLine } from "@/lib/uncovered-lines";
 
 type Card = { type: "cloze" | "qa"; text?: string; front?: string; back?: string; source: string; table?: string; image?: string; image_src?: string };
 type Figure = { id: string; page: number; near: string; mime: string; data_base64: string; reduced?: boolean };
-type Result = { cards: Card[]; finalCards: number; notes?: number; coverage: number | null; url: string; filename: string; duplicates?: number; imageNote?: string };
+type Result = { cards: Card[]; finalCards: number; notes?: number; coverage: number | null; url: string; filename: string; duplicates?: number; imageNote?: string; uncovered?: UncoveredLine[] };
 type Tier = "free" | "paste" | "docs";
 declare global {
   interface Window {
@@ -84,6 +85,14 @@ function UpgradePanel({ kind, onHide }: { kind: "ready" | "cap"; onHide: () => v
   </aside>;
 }
 
+function UncoveredList({ coverage, lines }: { coverage: number | null; lines?: UncoveredLine[] }) {
+  const shown = visibleUncovered(coverage, lines || []);
+  if (!shown) return null;
+  return <details>
+    <summary>{uncoveredHeading(shown.length)}</summary>
+    <ul>{shown.map((row, i) => <li key={i}>{row.text} <span className="small">{row.reason}</span></li>)}</ul>
+  </details>;
+}
 function CardTable({ html }: { html: string }) {
   const table = parseCardTable(html);
   if (!table) return null;
@@ -228,26 +237,27 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
       notePages(t.pagesLeft);
       if (t.mode === "deck") {
         setStatus("Writing your cards… (usually under a minute)");
-        const j = await generate<{ cards: Card[]; summary: { final_cards: number; note_count?: number; coverage_pct: number }; apkg_base64: string; filename: string; pagesLeft?: number; image_note?: string }>({ ...body, doc_name: docName, mode: "deck", ticket: t.ticket });
+        const j = await generate<{ cards: Card[]; summary: { final_cards: number; note_count?: number; coverage_pct: number; uncovered_lines?: unknown }; apkg_base64: string; filename: string; pagesLeft?: number; image_note?: string }>({ ...body, doc_name: docName, mode: "deck", ticket: t.ticket });
         notePages(j.pagesLeft);
         const srcs = await localFigureSrcs(notes, figs);
         const cards = j.cards.map((c) => {
           const image_src = c.image ? srcs.get(c.image) : undefined;
           return image_src ? { ...c, image_src } : c;
         });
-        setRes({ cards, finalCards: j.summary.final_cards, notes: j.summary.note_count, coverage: j.summary.coverage_pct, url: toBlobUrl(j.apkg_base64), filename: j.filename, imageNote: j.image_note || "" });
+        setRes({ cards, finalCards: j.summary.final_cards, notes: j.summary.note_count, coverage: j.summary.coverage_pct, url: toBlobUrl(j.apkg_base64), filename: j.filename, imageNote: j.image_note || "", uncovered: parseUncovered(j.summary.uncovered_lines) });
         noteUpgrade(notes.length);
         void ackJob(t.job);
       } else {
-        const n = t.chunks.length; const all: Card[][] = new Array(n); let done = 0; let cov = 0; let factN = 0; let factHit = 0; let sawFacts = false;
+        const n = t.chunks.length; const all: Card[][] = new Array(n); let done = 0; let cov = 0; let factN = 0; let factHit = 0; let sawFacts = false; const uncovered: UncoveredLine[] = [];
         setProgress([0, n]); setStatus(`Long document: processing ${n} sections…`);
         let next = 0;
         const worker = async () => {
           while (next < n) {
             const i = next++;
-            const j = await generate<{ cards: Card[]; summary: { coverage_pct: number; fact_lines?: number; fact_lines_covered?: number }; pagesLeft?: number }>({ text: t.chunks[i].text, card_type: type, focus: body.focus, mode: "cards", ticket: t.chunks[i].ticket });
+            const j = await generate<{ cards: Card[]; summary: { coverage_pct: number; fact_lines?: number; fact_lines_covered?: number; uncovered_lines?: unknown }; pagesLeft?: number }>({ text: t.chunks[i].text, card_type: type, focus: body.focus, mode: "cards", ticket: t.chunks[i].ticket });
             notePages(j.pagesLeft);
             all[i] = j.cards;
+            uncovered.push(...parseUncovered(j.summary.uncovered_lines));
             if (typeof j.summary.fact_lines === "number" && typeof j.summary.fact_lines_covered === "number") {
               sawFacts = true; factN += j.summary.fact_lines; factHit += j.summary.fact_lines_covered;
             } else cov += (j.summary.coverage_pct || 0) * t.chunks[i].text.length;
@@ -261,7 +271,7 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
         notePages(a.pagesLeft);
         const totalLen = t.chunks.reduce((s, c) => s + c.text.length, 0);
         const coverage = sawFacts ? (factN ? Math.round((1000 * factHit) / factN) / 10 : 0) : Math.round((cov / totalLen) * 10) / 10;
-        setRes({ cards: merged.slice(0, 60), finalCards: a.final_cards, notes: a.note_count, coverage, url: toBlobUrl(a.apkg_base64), filename: a.filename, duplicates: a.duplicates_removed, imageNote: a.image_note || "" });
+        setRes({ cards: merged.slice(0, 60), finalCards: a.final_cards, notes: a.note_count, coverage, url: toBlobUrl(a.apkg_base64), filename: a.filename, duplicates: a.duplicates_removed, imageNote: a.image_note || "", uncovered });
         noteUpgrade(notes.length);
         void ackJob(t.job);
       }
@@ -359,6 +369,7 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
     {err && !(overFree && err.includes("free demo is capped")) && <p className="error" role="alert">{err}</p>}
     {res && <div className="result">
       <p><b>{res.finalCards} cards</b>{res.notes != null && res.notes !== res.finalCards && <> from {res.notes} notes</>}{res.coverage != null && <> · {res.coverage}% of {promptsV1 ? "fact lines" : "your lines"} covered</>}{res.duplicates ? <> · {res.duplicates} duplicates removed</> : null} · <a className="btn sm" href={res.url} download={res.filename}>Download .apkg</a></p>
+      <UncoveredList coverage={res.coverage} lines={res.uncovered} />
       {upgrade ? <UpgradePanel kind={upgrade} onHide={() => setUpgrade(null)} /> : null}
       {res.imageNote ? <p className="small">{res.imageNote}</p> : null}
       {res.cards.length < res.finalCards && <p className="small">Showing a preview of {res.cards.length} cards. The download has all of them.</p>}
