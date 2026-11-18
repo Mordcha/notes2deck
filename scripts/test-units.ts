@@ -20,6 +20,7 @@ import { countableNotes, extractFigures, guardImages, imageCapMessage } from "..
 import { IMAGE_HELP } from "../lib/image-help";
 import { parseCardTable } from "../lib/card-table";
 import { createTurnstileTokens, freshTurnstileToken } from "../lib/turnstile-token";
+import { TURNSTILE_LOAD_FAILURE, createTurnstileErrorRetry, handleTurnstileError, recoverTurnstileWidget, releaseTurnstileHost, renderTurnstileHost, turnstileHostTaken } from "../lib/turnstile-widget";
 import { claimGrant, claimRevoke } from "../lib/grants";
 import { applyDayPassRevoke, dayPassRevokeAction, isFullRefund } from "../lib/day-pass-revoke";
 import { epochOf, getSessionEpoch, jwtEpochStale, bumpSessionEpoch, bumpSessionEpochOnce, stampSessionEpoch, rejectStaleSession } from "../lib/session-epoch";
@@ -545,6 +546,114 @@ async function turnstileTokenTests() {
   const asyncScript = /\.async\s*=\s*true\b/.test(trySrc);
   const callsReady = /\.ready\s*\(/.test(trySrc);
   assert.equal(asyncScript && callsReady, false);
+  assert.match(trySrc, /TURNSTILE_LOAD_FAILURE/);
+  assert.match(trySrc, />Reload</);
+  assert.match(trySrc, /handleTurnstileError/);
+  assert.match(trySrc, /retry: "never"/);
+  assert.doesNotMatch(trySrc, /error-callback": \(\) => \{ tokens\.current\.fail\(\) \}/);
+  const signin = readFileSync("app/signin/page.tsx", "utf8");
+  assert.match(signin, /cf-turnstile/);
+  assert.doesNotMatch(signin, /TURNSTILE_LOAD_FAILURE/);
+}
+
+function fakeHost(init?: { children?: number; iframe?: boolean }) {
+  const attrs = new Map<string, string>();
+  const el = {
+    children: init?.children ?? 0,
+    iframe: init?.iframe ?? false,
+    getAttribute(name: string) { return attrs.get(name) ?? null; },
+    setAttribute(name: string, value: string) { attrs.set(name, value); },
+    removeAttribute(name: string) { attrs.delete(name); },
+    querySelector(sel: string) { return sel === "iframe" && el.iframe ? {} : null; },
+    replaceChildren() { el.children = 0; el.iframe = false; },
+    get childElementCount() { return el.children; },
+  };
+  return el;
+}
+
+function turnstileWidgetTests() {
+  assert.equal(TURNSTILE_LOAD_FAILURE, "Bot check didn't load. Reload the page or try another browser.");
+
+  const clean = fakeHost();
+  let calls = 0;
+  const first = renderTurnstileHost(clean, () => { calls += 1; return "wid-1"; });
+  assert.equal(first, "wid-1");
+  assert.equal(calls, 1);
+  const second = renderTurnstileHost(clean, () => { calls += 1; return "wid-2"; });
+  assert.equal(second, "wid-1");
+  assert.equal(calls, 1, "a second render on the same node is skipped");
+
+  let inner = 0;
+  const reentered = fakeHost();
+  renderTurnstileHost(reentered, () => {
+    inner += 1;
+    renderTurnstileHost(reentered, () => { inner += 1; return "inner"; });
+    return "outer";
+  });
+  assert.equal(inner, 1, "strict-mode re-entry cannot render twice");
+
+  const scriptOwned = fakeHost({ children: 1 });
+  let scriptCalls = 0;
+  assert.equal(turnstileHostTaken(scriptOwned), true);
+  assert.equal(renderTurnstileHost(scriptOwned, () => { scriptCalls += 1; return "nope"; }), "");
+  assert.equal(scriptCalls, 0, "the script's own widget is not rendered again");
+
+  const framed = fakeHost({ iframe: true });
+  let frameCalls = 0;
+  assert.equal(renderTurnstileHost(framed, () => { frameCalls += 1; return "nope"; }), "");
+  assert.equal(frameCalls, 0);
+
+  const remount = fakeHost();
+  let remounts = 0;
+  renderTurnstileHost(remount, () => { remounts += 1; return "wid-a"; });
+  releaseTurnstileHost(remount, () => {});
+  const again = renderTurnstileHost(remount, () => { remounts += 1; return "wid-b"; });
+  assert.equal(again, "wid-b");
+  assert.equal(remounts, 2, "a strict-mode remount renders once after remove");
+
+  const retry = createTurnstileErrorRetry();
+  assert.equal(retry.onError(), "retry");
+  assert.equal(retry.onError(), "failed");
+  retry.onSuccess();
+  assert.equal(retry.onError(), "retry");
+
+  const live = fakeHost();
+  renderTurnstileHost(live, () => "wid-live");
+  let resets = 0;
+  let renders = 0;
+  const kept = recoverTurnstileWidget(live, { reset: () => { resets += 1; } }, () => { renders += 1; return "wid-new"; });
+  assert.equal(kept, "wid-live");
+  assert.equal(resets, 1);
+  assert.equal(renders, 0, "a live widget is reset, not rendered again");
+
+  const stale = fakeHost();
+  renderTurnstileHost(stale, () => "wid-stale");
+  const replaced = recoverTurnstileWidget(stale, {
+    reset: () => { throw new Error("reset rejected"); },
+    remove: () => {},
+  }, () => "wid-replaced");
+  assert.equal(replaced, "wid-replaced");
+
+  const empty = fakeHost();
+  let emptyRenders = 0;
+  const created = recoverTurnstileWidget(empty, { reset: () => { throw new Error("no widget"); } }, () => { emptyRenders += 1; return "wid-created"; });
+  assert.equal(created, "wid-created");
+  assert.equal(emptyRenders, 1);
+
+  let recovered = 0;
+  let failed = 0;
+  const budget = createTurnstileErrorRetry();
+  assert.equal(handleTurnstileError(budget, () => { recovered += 1; }, () => { failed += 1; }), true);
+  assert.equal(recovered, 1);
+  assert.equal(failed, 0, "the first error resets and does not mark the check failed");
+  assert.equal(handleTurnstileError(budget, () => { recovered += 1; }, () => { failed += 1; }), true);
+  assert.equal(recovered, 1);
+  assert.equal(failed, 1, "the retry failing is what marks the check failed");
+
+  const broken = createTurnstileErrorRetry();
+  let brokenFails = 0;
+  handleTurnstileError(broken, () => { throw new Error("reset failed"); }, () => { brokenFails += 1; });
+  assert.equal(brokenFails, 1, "a retry that throws is a failed check");
 }
 
 if (!process.env.XAI_FREE_DAILY_SPEND_CAP_USD) assert.equal(FREE_DAILY_CAP_USD, 1);
@@ -934,6 +1043,7 @@ assert.deepEqual(passRefundedPayload({ error: PASS_REFUNDED_CODE }), { error: PA
 
 async function main() {
 await turnstileTokenTests();
+turnstileWidgetTests();
 // Sign-in: a peek does not charge the window. The third email is still allowed; the fourth is not.
 const sid = `signin-unit-${Date.now()}`;
 assert.equal(await underLimit(sid, 2, 3600), true);
