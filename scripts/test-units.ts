@@ -35,6 +35,7 @@ import { GUIDES } from "../app/guides/content";
 import { signInAddress, signInWithinLimit, SIGNIN_EMAIL_LIMIT, SIGNIN_IP_LIMIT } from "../lib/signin-limit";
 import { loggedOutCheckoutPath, planKey, resumeCheckoutPath, safeNext } from "../lib/checkout-return";
 import { hashElementId, needsHashScroll } from "../lib/hash-scroll";
+import { GA_MEASUREMENT_ID_FALLBACK, gaBootstrap, gaMeasurementId, gaSendsHits, gtagSrc } from "../lib/ga";
 import { GET as pricingRedirect } from "../app/pricing/route";
 import { mailFrom, pinProductionAuthUrl, verificationBody, SUPPORT_REPLY_TO } from "../lib/auth-mail";
 import { readFileSync } from "node:fs";
@@ -1041,6 +1042,48 @@ assert.deepEqual(passRefundedPayload({ error: PASS_REFUNDED_CODE }), { error: PA
     assert.doesNotMatch(src, /AnkiCard|anki-preview/);
     assert.match(src, /className="src"/);
   }
+}
+
+{
+  assert.equal(GA_MEASUREMENT_ID_FALLBACK, "G-1BHY6BRJN4");
+  assert.equal(gaMeasurementId({}), "G-1BHY6BRJN4");
+  assert.equal(gaMeasurementId({ NEXT_PUBLIC_GA_MEASUREMENT_ID: "" }), "G-1BHY6BRJN4");
+  assert.equal(gaMeasurementId({ NEXT_PUBLIC_GA_MEASUREMENT_ID: "  " }), "G-1BHY6BRJN4");
+  assert.equal(gaMeasurementId({ NEXT_PUBLIC_GA_MEASUREMENT_ID: "not-an-id" }), "G-1BHY6BRJN4");
+  assert.equal(gaMeasurementId({ NEXT_PUBLIC_GA_MEASUREMENT_ID: "G-1BHY6BRJN4';alert(1)" }), "G-1BHY6BRJN4");
+  assert.equal(gaMeasurementId({ NEXT_PUBLIC_GA_MEASUREMENT_ID: "G-CUSTOM123" }), "G-CUSTOM123");
+  assert.equal(gaSendsHits({ VERCEL_ENV: "production" }), true);
+  assert.equal(gaSendsHits({ VERCEL_ENV: "preview" }), false);
+  assert.equal(gaSendsHits({ VERCEL_ENV: "development" }), false);
+  assert.equal(gaSendsHits({}), false);
+  const live = gaBootstrap("G-1BHY6BRJN4", true);
+  assert.match(live, /gtag\('config','G-1BHY6BRJN4'\)/);
+  assert.doesNotMatch(live, /ga-disable/);
+  const preview = gaBootstrap("G-1BHY6BRJN4", false);
+  assert.match(preview, /window\['ga-disable-G-1BHY6BRJN4'\]=true/);
+  assert.doesNotMatch(preview, /gtag\('config'/);
+  assert.ok(preview.indexOf("ga-disable") < preview.indexOf("gtag('js'"), "disable is set before gtag runs");
+  assert.equal(gtagSrc("G-1BHY6BRJN4"), "https://www.googletagmanager.com/gtag/js?id=G-1BHY6BRJN4");
+  const tag = readFileSync("app/google-analytics.tsx", "utf8");
+  const bootstrapAt = tag.indexOf('id="ga-bootstrap"');
+  const srcAt = tag.indexOf('id="ga-gtag"');
+  assert.ok(bootstrapAt > 0 && srcAt > bootstrapAt, "bootstrap script is before gtag.js");
+  assert.equal(tag.match(/strategy="afterInteractive"/g)?.length, 2);
+  assert.match(readFileSync("app/layout.tsx", "utf8"), /<GoogleAnalytics \/>/);
+  const cspFile = readFileSync("next.config.mjs", "utf8");
+  const scriptSrc = cspFile.match(/script-src[^"]+/)?.[0] ?? "";
+  const imgSrc = cspFile.match(/img-src[^"]+/)?.[0] ?? "";
+  const connectSrc = cspFile.match(/connect-src[^`]+/)?.[0] ?? "";
+  assert.match(scriptSrc, /https:\/\/www\.googletagmanager\.com/);
+  assert.doesNotMatch(scriptSrc, /google-analytics|analytics\.google/);
+  assert.match(imgSrc, /https:\/\/\*\.google-analytics\.com/);
+  assert.match(imgSrc, /https:\/\/\*\.analytics\.google\.com/);
+  assert.doesNotMatch(imgSrc, /googletagmanager/);
+  assert.match(connectSrc, /https:\/\/www\.googletagmanager\.com/);
+  assert.match(connectSrc, /https:\/\/\*\.google-analytics\.com/);
+  assert.match(connectSrc, /https:\/\/\*\.analytics\.google\.com/);
+  assert.doesNotMatch(cspFile, /doubleclick|googleadservices|googlesyndication|www\.google\.com/);
+  assert.doesNotMatch(readFileSync("middleware.ts", "utf8"), /googletagmanager|google-analytics/);
 }
 
 async function main() {
