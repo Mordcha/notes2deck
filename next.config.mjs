@@ -6,13 +6,14 @@ const local = process.env.NODE_ENV === "development" || process.env.LOCAL_PY_API
 const r2Account = (process.env.R2_ACCOUNT_ID || "").trim();
 const r2Connect = /^[0-9a-f]{32}$/i.test(r2Account) ? ` https://${r2Account}.r2.cloudflarestorage.com` : "";
 
+// GA4 hosts only: gtag.js, the collect endpoint, and its image-beacon fallback.
 const csp = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://va.vercel-scripts.com https://js.stripe.com",
+  "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://va.vercel-scripts.com https://js.stripe.com https://www.googletagmanager.com",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  "img-src 'self' data: blob: https://*.google-analytics.com https://*.analytics.google.com",
   "font-src 'self' data:",
-  `connect-src 'self' https://challenges.cloudflare.com https://vitals.vercel-insights.com https://va.vercel-scripts.com https://api.stripe.com${r2Connect}`,
+  `connect-src 'self' https://challenges.cloudflare.com https://vitals.vercel-insights.com https://va.vercel-scripts.com https://api.stripe.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com${r2Connect}`,
   "frame-src https://challenges.cloudflare.com https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com",
   "form-action 'self' https://checkout.stripe.com https://billing.stripe.com",
   "base-uri 'self'",

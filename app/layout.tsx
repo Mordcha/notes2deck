@@ -5,6 +5,7 @@ import { SITE_URL, NAME, HOME_TITLE, DESCRIPTION } from "./site";
 import N2dJump from "./n2d-jump";
 import HashScroll from "./hash-scroll";
 import Logo from "@/components/Logo";
+import GoogleAnalytics from "./google-analytics";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -33,6 +34,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <N2dJump />
         <HashScroll />
         <Analytics />
+        <GoogleAnalytics />
       </body>
     </html>
   );
