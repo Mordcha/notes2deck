@@ -294,8 +294,9 @@ export const GUIDES: Guide[] = [
   {
     slug: "atomic-anki-cards",
     title: "How to make atomic Anki cards (one fact per card)",
-    metaTitle: "Atomic Anki cards: one fact per card",
+    metaTitle: "Atomic Anki cards test one fact each",
     description: "What atomic flashcards are, why they beat multi-fact cards for spaced repetition, and a checklist for writing them.",
+    metaDescription: "An atomic flashcard in Anki tests one fact: one Cloze deletion or a short Basic back. Anki rates the whole card, so two answers belong on two cards.",
     minutes: 4,
     icon: "atom",
     intro: "An atomic card tests one fact. Anki stores a single rating for each card, whether you use the older SM-2 scheduler or FSRS. If one card bundles three facts and you miss one, Again or Good applies to all three.",
@@ -319,7 +320,9 @@ export const GUIDES: Guide[] = [
   {
     slug: "cloze-vs-basic-cards",
     title: "Cloze vs Basic cards in Anki: which to use",
+    metaTitle: "Cloze vs Basic Anki: sentence or question",
     description: "When to use cloze deletions and when to use Basic cards, with examples and common mistakes.",
+    metaDescription: "Use Cloze in Anki to hide one part of a sentence you already have. Use Basic when the front is a question you wrote, which the notes never asked.",
     minutes: 4,
     icon: "cards",
     intro: "Anki’s Cloze note type hides part of a sentence. Anki’s Basic note type shows a front and asks for the back. Notes2Deck writes both, and the deck names them Notes2Deck Cloze and Notes2Deck Basic.",
