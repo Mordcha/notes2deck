@@ -311,7 +311,6 @@ export const GUIDES: Guide[] = [
     tip: "A list of three molecules is three cards that share the same context, not one card whose back is “O2, CO2, N2”.",
     examples: shown["atomic-anki-cards"] as GuideExample[],
     exampleFigure: sampleCards,
-    close: "[Turn your notes into cards like these](/try)",
     related: ["cloze-vs-basic-cards", "lecture-notes-to-anki", "pdf-to-anki"],
     faq: [
       ["What is an atomic flashcard?", "A flashcard that tests exactly one fact, with a single Cloze deletion or a short Basic back."],
@@ -337,7 +336,6 @@ export const GUIDES: Guide[] = [
     examples: shown["cloze-vs-basic-cards"] as GuideExample[],
     exampleFigure: sampleCards,
     snippet: "cardtype",
-    close: "[Turn your notes into cards like these](/try)",
     related: ["atomic-anki-cards", "lecture-notes-to-anki", "pdf-to-anki"],
     faq: [
       ["Are Cloze cards better than Basic cards?", "Neither is always better. Cloze is faster when the fact is already a sentence. Basic is better when you need to recall an answer from a cue you wrote."],
