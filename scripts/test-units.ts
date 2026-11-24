@@ -14,8 +14,8 @@ import { visibleHealth, engineBase } from "../lib/health";
 import { plainNotes, plainFocus } from "../lib/text";
 import { allow, refundCharge, holdAttempt, signRelease, releaseFreeAttempt, signTicket, underLimit, reserveSpend, chargesLeft, spendReserved, FREE_DAILY_CAP_USD, DAILY_CAP_USD } from "../lib/limits";
 import { MAX_BATCH_FILES, rejectExtraFiles, combineBatchText, combinedDeckError, perFileBill, perFileTotalPages, quoteBatch, apkgDownloadName, isBatchDocument, batchBillPages, insufficientPagesError, formatFileSize } from "../lib/batch-upload";
-import { BatchFileChips } from "../app/try/BatchFileChips";
-import { issueTicket } from "../lib/issue-ticket";
+import { FileChip } from "../app/try/FileChip";
+import { quoteDocsBatch } from "../lib/issue-ticket";
 import { missingStripeCustomer, dropStaleBilling } from "../lib/stripe-customer";
 import { turnstileEnabled } from "../lib/turnstile";
 import { FIGURE_CAP, imageMime, MAX_IMAGE_BYTES, safeImageSrc } from "../lib/card-image";
@@ -29,6 +29,8 @@ import { TURNSTILE_LOAD_FAILURE, createTurnstileErrorRetry, handleTurnstileError
 import { claimGrant, claimRevoke } from "../lib/grants";
 import { applyDayPassRevoke, dayPassRevokeAction, isFullRefund } from "../lib/day-pass-revoke";
 import { epochOf, getSessionEpoch, jwtEpochStale, bumpSessionEpoch, bumpSessionEpochOnce, stampSessionEpoch, rejectStaleSession } from "../lib/session-epoch";
+import { NOTION_PLAN, UPLOAD_PLAN, UPLOAD_SIGNIN, uploadAccess, uploadUpsell, withUploadTier } from "../lib/upload-access";
+import { encode } from "next-auth/jwt";
 import { PASS_REFUNDED_CODE, PASS_REFUNDED_MESSAGE, passRefundedPayload, passRefundedSignInPath } from "../lib/pass-refunded";
 import { JUMP_HOLD_SETTLE_MS, N2D_JUMP_LABEL, hasPageHash, holdN2dJump, jumpReachedTop, jumpScrollBehavior, locationWithoutHash, nextJumpHold, pageOffset, showN2dJump, showN2dJumpDuring } from "../lib/n2d-jump";
 import { DESCRIPTION, FAQ, HOME_TITLE, NAME, PRICING, SITE_URL, TAGLINE } from "../app/site";
@@ -375,30 +377,28 @@ assert.equal(isBatchDocument("pasted", "text/plain"), true);
   assert.equal(apkgDownloadName("notes/cell.md"), "cell.apkg");
   assert.equal(apkgDownloadName("C:\\Users\\a\\Week.txt"), "Week.apkg");
   assert.equal(formatFileSize(2048), "2 KB");
-  const chips = renderToStaticMarkup(createElement(BatchFileChips, {
-    files: [{ id: "1", name: "lecture.pdf", size: 2048, pages: 4, pdfPages: 3 }],
-    onRemove: () => {},
-  }));
+  const chips = renderToStaticMarkup(createElement("div", { className: "file-sources" },
+    createElement(FileChip, { name: "lecture.pdf", bytes: 2048, pages: 3, onRemove: () => {} }),
+    createElement(FileChip, { name: "notes.md", bytes: 80, onRemove: () => {} }),
+  ));
+  assert.equal(chips.match(/class="file-chip"/g)?.length, 2);
   assert.match(chips, /lecture\.pdf/);
-  assert.match(chips, /2 KB/);
-  assert.match(chips, /4 pages/);
-  assert.match(chips, /3 PDF pages/);
-  assert.match(chips, /Remove/);
-  assert.equal(chips.includes("FileChip"), false);
+  assert.match(chips, /3 pages/);
+  assert.match(chips, /notes\.md/);
+  assert.match(chips, /aria-label="Remove lecture\.pdf"/);
   const trySrc = readFileSync("app/try/TryForm.tsx", "utf8");
   const uploadAt = trySrc.indexOf("Upload PDF / .txt / .md");
   const gateAt = trySrc.lastIndexOf('tier === "docs"', uploadAt);
   assert.ok(uploadAt > gateAt && gateAt >= 0, "file upload stays inside the Full docs gate");
   assert.match(trySrc, /type="file"/);
   assert.match(trySrc, /multiple/);
-  assert.match(trySrc, /BatchFileChips/);
+  assert.match(trySrc, /<FileChip/);
   assert.match(trySrc, /One combined deck/);
   assert.match(trySrc, /One deck per file/);
   assert.match(trySrc, /apkgDownloadName/);
   assert.match(trySrc, /File trimmed to your plan/);
   assert.doesNotMatch(trySrc, /\.zip/);
-  assert.doesNotMatch(readFileSync("app/page.tsx", "utf8"), /BatchFileChips/);
-  assert.doesNotMatch(readFileSync("app/account/page.tsx", "utf8"), /BatchFileChips/);
+  assert.doesNotMatch(trySrc, /BatchFileChips/);
 }
 // New price env names: an old $9 / $1 price ID alone must not sell under the new copy, but still maps old subscriptions.
 {
@@ -535,7 +535,11 @@ assert.equal(missingStripeCustomer(null), false);
   assert.match(readFileSync("requirements.txt", "utf8"), /pillow==11\.3\.0/);
   assert.equal(FAQ.find(([q]) => q === "Are images included?")?.[1], IMAGE_HELP);
   assert.match(readFileSync("app/try/TryForm.tsx", "utf8"), /IMAGE_HELP/);
-  assert.match(readFileSync("app/try/TryForm.tsx", "utf8"), /<NotesBox/);
+  assert.match(readFileSync("app/try/SourceEditor.tsx", "utf8"), /<NotesBox/);
+  assert.match(readFileSync("app/try/SourceEditor.tsx", "utf8"), /onForeignFile=\{onForeignFile\}/);
+  assert.match(readFileSync("app/try/TryForm.tsx", "utf8"), /<SourceEditor/);
+  assert.match(readFileSync("app/try/TryForm.tsx", "utf8"), /onForeignFile=\{tier === "docs" \? undefined : \(\) => setErr\(uploadUpsell\(tier\)\)\}/);
+  assert.match(readFileSync("app/try/TryForm.tsx", "utf8"), /if \(tier !== "docs"\) \{ setErr\(uploadUpsell\(tier\)\); return; \}/);
   assert.doesNotMatch(readFileSync("app/try/TryForm.tsx", "utf8"), /textarea aria-label="Your notes"/);
   assert.match(readFileSync("app/try/NotesBox.tsx", "utf8"), /composePastedNotes/);
   assert.match(readFileSync("app/try/NotesBox.tsx", "utf8"), /aria-label="Your notes"/);
@@ -574,8 +578,8 @@ assert.equal(missingStripeCustomer(null), false);
   assert.equal(blocked.ok, false);
   if (!blocked.ok) assert.equal(blocked.error, imageCapMessage(16));
   assert.match(readFileSync("app/try/TryForm.tsx", "utf8"), /countableNotes/);
-  assert.match(readFileSync("lib/issue-ticket.ts", "utf8"), /countableNotes/);
-  assert.match(readFileSync("lib/issue-ticket.ts", "utf8"), /guardImages/);
+  assert.match(readFileSync("app/api/ticket/route.ts", "utf8"), /countableNotes/);
+  assert.match(readFileSync("app/api/ticket/route.ts", "utf8"), /guardImages/);
 }
 // public/llms.txt is the crawler summary. It has to repeat the live prices, limits, and canonical URLs.
 {
@@ -1114,8 +1118,9 @@ assert.deepEqual(passRefundedPayload({ error: PASS_REFUNDED_CODE }), { error: PA
   assert.equal(safeNext(new URL(path, "https://notes2deck.com").searchParams.get("next")), "/try");
   assert.equal(passRefundedSignInPath("/account"), "/signin?error=pass-refunded&next=%2Faccount");
   const authSrc = readFileSync("auth.ts", "utf8");
-  assert.match(authSrc, /if \(trigger !== "signIn" && trigger !== "signUp"\) return token;/);
+  assert.match(authSrc, /trigger === "signIn" \|\| trigger === "signUp"/);
   assert.match(authSrc, /stampSessionEpoch\(token,/);
+  assert.match(authSrc, /withUploadTier\(issued\)/);
   assert.match(authSrc, /rejectStaleSession\(session, token\)/);
   const webhook = readFileSync("app/api/stripe/webhook/route.ts", "utf8");
   const subBranch = webhook.slice(webhook.indexOf('ev.type.startsWith("customer.subscription.")'), webhook.indexOf('ev.type === "charge.refunded"'));
@@ -1123,7 +1128,7 @@ assert.deepEqual(passRefundedPayload({ error: PASS_REFUNDED_CODE }), { error: PA
   const revokeFn = webhook.slice(webhook.indexOf("async function revokeDayPassEvent"));
   assert.match(revokeFn, /applyDayPassRevoke\(/);
   assert.match(readFileSync("lib/day-pass-revoke.ts", "utf8"), /bumpSessionEpochOnce\(email, opts\.paymentId\)/);
-  assert.match(readFileSync("lib/issue-ticket.ts", "utf8"), /passRefundedPayload\(s\)/);
+  assert.match(readFileSync("app/api/ticket/route.ts", "utf8"), /passRefundedPayload\(s\)/);
   assert.match(readFileSync("app/try/TryForm.tsx", "utf8"), /passRefundedSignInPath\("\/try"\)/);
   assert.match(readFileSync("app/signin/page.tsx", "utf8"), /PASS_REFUNDED_MESSAGE/);
   assert.match(readFileSync("app/account/page.tsx", "utf8"), /passRefundedSignInPath\("\/account"\)/);
@@ -1659,62 +1664,42 @@ print("coverage ok", rep["coverage_pct"], rep["units"])
     if (prevSecret === undefined) delete process.env.TURNSTILE_SECRET_KEY; else process.env.TURNSTILE_SECRET_KEY = prevSecret;
     if (prevSite === undefined) delete process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY; else process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = prevSite;
   };
-  const ticket = async (body: unknown, session: { user?: { email?: string | null } } | null) => {
-    const req = new Request("https://notes2deck.com/api/ticket", {
-      method: "POST",
-      headers: { host: "notes2deck.com", "content-type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    const res = await issueTicket(req, { session });
-    const json = await res.json() as { error?: string; pages?: number; perFile?: number[]; ok?: boolean; upload?: string; ticket?: string };
+  const quote = async (email: string, lengths: number[]) => {
+    const res = await quoteDocsBatch(email, lengths);
+    const json = await res.json() as { error?: string; pages?: number; perFile?: number[]; ok?: boolean };
     return { status: res.status, json };
   };
   try {
     delete process.env.TURNSTILE_SECRET_KEY;
     delete process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
-    const sha = "ab".repeat(32);
-    const pasteEmail = `paste-batch-${Date.now()}@example.com`;
-    const freeEmail = `free-batch-${Date.now()}@example.com`;
+    assert.equal(uploadAccess(undefined, "free")?.status, 401);
+    assert.equal(uploadAccess("free@example.com", "free")?.status, 402);
+    assert.equal(uploadAccess("paste@example.com", "paste")?.status, 402);
+    const routeSrc = readFileSync("app/api/ticket/route.ts", "utf8");
+    const batchFn = routeSrc.slice(routeSrc.indexOf("async function issueBatch"));
+    assert.ok(batchFn.indexOf("uploadAccess(") < batchFn.indexOf("sameOrigin("));
+    assert.ok(batchFn.indexOf("uploadAccess(") < batchFn.indexOf("quoteDocsBatch("));
     const docsEmail = `docs-batch-${Date.now()}@example.com`;
-    await updateEnt(pasteEmail, () => ({ sub: { id: "sub_paste_batch", plan: "paste_month", status: "active", periodEnd: Date.now() + 86400000, periodStart: Date.now() - 1000 } }));
     await updateEnt(docsEmail, () => ({ sub: { id: "sub_docs_batch", plan: "docs_month", status: "active", periodEnd: Date.now() + 30 * 86400000, periodStart: Date.now() - 86400000 } }));
-    const denied = [
-      null,
-      { user: { email: freeEmail } },
-      { user: { email: pasteEmail } },
-    ];
-    for (const session of denied) {
-      const extracted = await ticket({ kind: "extract", sha256: sha, bytes: 10 }, session);
-      assert.equal(extracted.status, 402, JSON.stringify(session));
-      assert.match(extracted.json.error || "", /Full docs/);
-      const quoted = await ticket({ kind: "batch", lengths: [3001, 3001] }, session);
-      assert.equal(quoted.status, 402, JSON.stringify(session));
-      assert.match(quoted.json.error || "", /Full docs/);
-    }
-    const docs = { user: { email: docsEmail } };
     const beforePages = await pagesLeft(docsEmail, await getEnt(docsEmail));
     const beforeHour = await chargesLeft(`u:${docsEmail}:h`, 60, 3600);
-    const quoted = await ticket({ kind: "batch", lengths: [3001, 3001, 1000] }, docs);
+    const quoted = await quote(docsEmail, [3001, 3001, 1000]);
     assert.equal(quoted.status, 200, JSON.stringify(quoted.json));
     assert.deepEqual(quoted.json.perFile, [2, 2, 1]);
     assert.equal(quoted.json.pages, 5);
     assert.equal(await pagesLeft(docsEmail, await getEnt(docsEmail)), beforePages);
     assert.equal(await chargesLeft(`u:${docsEmail}:h`, 60, 3600), beforeHour);
     assert.equal(await spendReserved(), Number(spendBefore ?? 0));
-    const sixth = await ticket({ kind: "batch", lengths: [100, 100, 100, 100, 100, 100] }, docs);
+    const sixth = await quote(docsEmail, [100, 100, 100, 100, 100, 100]);
     assert.equal(sixth.status, 400, JSON.stringify(sixth.json));
     assert.match(sixth.json.error || "", /5/);
-    const opened = await ticket({ kind: "extract", sha256: sha, bytes: 32 }, docs);
-    assert.equal(opened.status, 200, JSON.stringify(opened.json));
-    assert.ok(opened.json.ticket);
-    assert.ok(opened.json.upload === "base64" || opened.json.upload === "r2");
     await store.set(`spend:${day}`, DAILY_CAP_USD - 0.01);
-    const capped = await ticket({ kind: "batch", lengths: [150_000] }, docs);
+    const capped = await quote(docsEmail, [150_000]);
     assert.equal(capped.status, 503, JSON.stringify(capped.json));
     assert.equal(await pagesLeft(docsEmail, await getEnt(docsEmail)), beforePages);
     const at = Date.now();
     for (let i = 0; i < 60; i++) assert.equal(await allow(`u:${docsEmail}:h`, 60, 3600, at), true);
-    const limited = await ticket({ kind: "batch", lengths: [1000] }, docs);
+    const limited = await quote(docsEmail, [1000]);
     assert.equal(limited.status, 429, JSON.stringify(limited.json));
   } finally {
     restoreTurnstile();
@@ -1926,14 +1911,61 @@ print("coverage ok", rep["coverage_pct"], rep["units"])
   const next: Ent = { sub: { ...e.sub!, periodStart: now + 20 * 86400_000, periodEnd: now + 50 * 86400_000 } };
   assert.equal(await pasteCharsUsed(email, next, now), 0);
 }
+assert.deepEqual(uploadAccess(undefined, "free"), { status: 401, error: UPLOAD_SIGNIN });
+assert.deepEqual(uploadAccess(undefined, "docs"), { status: 401, error: UPLOAD_SIGNIN });
+assert.deepEqual(uploadAccess("a@b.c", "free"), { status: 402, error: UPLOAD_PLAN });
+assert.deepEqual(uploadAccess("a@b.c", "paste"), { status: 402, error: UPLOAD_PLAN });
+assert.deepEqual(uploadAccess("a@b.c", "paste", NOTION_PLAN), { status: 402, error: NOTION_PLAN });
+assert.equal(uploadAccess("a@b.c", "docs"), null);
+assert.match(uploadUpsell("free"), /Have a PDF, slides, or a public Notion page\?/);
+assert.match(uploadUpsell("paste"), /PDF, \.txt and \.md upload and Notion import/);
+assert.equal(uploadUpsell("docs"), "");
+{
+  const email = `upload-tier-${Date.now()}@example.com`;
+  const freeTok = await withUploadTier({ email, sessionEpoch: 0 });
+  assert.equal(freeTok.tier, "free");
+  assert.equal(freeTok.sessionEpoch, 0);
+  await updateEnt(email, () => ({ sub: { id: "sub_upload", plan: "docs_month", status: "active", periodStart: 1, periodEnd: Date.now() + 86400000 } }));
+  const docsTok = await withUploadTier({ email, sessionEpoch: 0 });
+  assert.equal(docsTok.tier, "docs");
+  assert.equal(docsTok.sessionEpoch, 0);
+  await updateEnt(email, (e) => ({ ...e, sub: { id: "sub_paste", plan: "paste_month", status: "active", periodStart: 1, periodEnd: Date.now() + 86400000 } }));
+  assert.equal((await withUploadTier({ email, sessionEpoch: 0 })).tier, "paste");
+  await bumpSessionEpoch(email);
+  const revoked = await withUploadTier({ email, sessionEpoch: 0 });
+  assert.equal(revoked.tier, "revoked");
+  assert.equal(revoked.sessionEpoch, 0);
+}
+{
+  const ticketSrc = readFileSync("app/api/ticket/route.ts", "utf8");
+  const extractFn = ticketSrc.slice(ticketSrc.indexOf("async function issueExtract"));
+  assert.ok(extractFn.indexOf("uploadAccess(") < extractFn.indexOf("sameOrigin("));
+  assert.ok(extractFn.indexOf("uploadAccess(") < extractFn.indexOf("bytes > maxBytes"));
+  assert.ok(extractFn.indexOf("uploadAccess(") < extractFn.indexOf("uploadUrls("));
+  const notionSrc = readFileSync("app/api/import/notion/route.ts", "utf8");
+  assert.ok(notionSrc.indexOf("uploadAccess(") < notionSrc.indexOf("sameOrigin("));
+  assert.ok(notionSrc.indexOf("uploadAccess(") < notionSrc.indexOf("importPublicNotionPage("));
+  const py = readFileSync("api/extract.py", "utf8");
+  const post = py.slice(py.indexOf("def do_POST"));
+  assert.ok(post.indexOf("upload_gate(") < post.indexOf("read_json("));
+  const token = await encode({ token: { email: "Docs@Example.com", tier: "docs", sessionEpoch: 1 }, secret: "dev-only-auth-secret", salt: "authjs.session-token" });
+  const secure = await encode({ token: { email: "docs@example.com", tier: "docs", sessionEpoch: 2 }, secret: "dev-only-auth-secret", salt: "__Secure-authjs.session-token" });
+  const gate = execFileSync("python3", ["scripts/test_upload_gate.py"], { encoding: "utf8", env: { ...process.env, AUTH_SECRET: "dev-only-auth-secret", AUTHJS_TEST_TOKEN: token, AUTHJS_SECURE_TOKEN: secure } });
+  assert.match(gate, /upload gate ok/);
+}
 {
   // Extract: pypdfium2 limits, and the R2 path downloads, checks sha, extracts and deletes the object.
   const out = execFileSync("python3", ["-c", `
 import base64, hashlib, hmac, io, json, os, sys, threading, time, urllib.request, uuid
 from http.server import BaseHTTPRequestHandler, HTTPServer
 os.environ["MAINTENANCE"] = "0"
+for k in ("VERCEL", "VERCEL_ENV", "UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN", "KV_REST_API_URL", "KV_REST_API_TOKEN"):
+    os.environ.pop(k, None)
+os.environ["AUTH_SECRET"] = "dev-only-auth-secret"
 sys.path.insert(0, "api")
 import extract
+from _shared.session_cookie import seal
+_docs = "authjs.session-token=" + seal({"email": "docs@example.com", "tier": "docs", "sessionEpoch": 0}, "dev-only-auth-secret", "authjs.session-token")
 from _shared import common
 wiki = open("scripts/fixtures/wiki-mitochondrion.pdf", "rb").read()
 try:
@@ -1958,7 +1990,7 @@ def ticket(**p):
     body = base64.urlsafe_b64encode(json.dumps(p).encode()).decode().rstrip("=")
     return body + "." + hmac.new(common.SECRET.encode(), body.encode(), hashlib.sha256).hexdigest()
 def call(body):
-    req = urllib.request.Request("http://127.0.0.1:%d/" % api.server_port, data=json.dumps(body).encode(), method="POST", headers={"Content-Type": "application/json"})
+    req = urllib.request.Request("http://127.0.0.1:%d/" % api.server_port, data=json.dumps(body).encode(), method="POST", headers={"Content-Type": "application/json", "Cookie": _docs})
     try:
         with urllib.request.urlopen(req) as r: return r.status, json.load(r)
     except urllib.error.HTTPError as e: return e.code, json.load(e)
@@ -1988,6 +2020,7 @@ print("extract ok")
 `], { encoding: "utf8" });
   assert.match(out, /extract ok/);
 }
+execFileSync("npx", ["tsx", "scripts/test-file-chip.ts"], { stdio: "inherit" });
 execFileSync("npx", ["tsx", "scripts/test-image-cap.ts"], { stdio: "inherit" });
 execFileSync("npx", ["tsx", "scripts/test-paste-images.ts"], { stdio: "inherit" });
 execFileSync("python3", ["scripts/test_figures.py"], { stdio: "inherit" });

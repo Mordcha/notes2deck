@@ -7,15 +7,17 @@ import { importPublicNotionPage, notionImportError } from "@/lib/notion";
 import { sameOrigin } from "@/lib/origin";
 import { log } from "@/lib/log";
 import { passRefundedPayload } from "@/lib/pass-refunded";
+import { NOTION_PLAN, UPLOAD_SIGNIN, uploadAccess } from "@/lib/upload-access";
 
 // POST {url} -> {title, text}. Full docs only. Text is returned to the editor; pages are charged when generating.
 export async function POST(req: Request) {
-  if (!sameOrigin(req)) return NextResponse.json({ error: "Please refresh the page and try again." }, { status: 403 });
   const s = await auth();
   const refunded = passRefundedPayload(s);
   if (refunded) return NextResponse.json(refunded, { status: 401 });
   const email = s?.user?.email?.toLowerCase();
-  if (!email || tierOf(await getEnt(email)) !== "docs") return NextResponse.json({ error: "Notion import is part of the Full docs plan." }, { status: 402 });
+  const gate = uploadAccess(email, email ? tierOf(await getEnt(email)) : "free", NOTION_PLAN);
+  if (gate || !email) return NextResponse.json({ error: gate?.error ?? UPLOAD_SIGNIN }, { status: gate?.status ?? 401 });
+  if (!sameOrigin(req)) return NextResponse.json({ error: "Please refresh the page and try again." }, { status: 403 });
   if (!(await allow(`u:${email}:notion`, 30, 3600))) return NextResponse.json({ error: "Too many imports. Try again in a bit." }, { status: 429 });
   const { url = "" } = await req.json().catch(() => ({}));
   try {

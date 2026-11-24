@@ -24,6 +24,17 @@ const short = notes.slice(0, 1400);
 const ip = (n) => ({ "x-real-ip": `203.0.113.${n}` });
 
 console.log("1) abuse");
+{
+  const denied = await req("/api/extract", { method: "POST", raw: "not-json", headers: { "content-type": "text/plain" } });
+  assert.equal(denied.status, 401, JSON.stringify(denied.j));
+  assert.match(denied.j.error, /Sign in required/);
+  const boundary = "----n2dgate";
+  const multipart = `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="a.pdf"\r\nContent-Type: application/pdf\r\n\r\n%PDF-1.4 tiny\r\n--${boundary}--\r\n`;
+  assert.equal((await req("/api/extract", { method: "POST", raw: multipart, headers: { "content-type": `multipart/form-data; boundary=${boundary}` } })).status, 401);
+  assert.equal((await req("/api/ticket", { method: "POST", json: { kind: "extract", sha256: "ab".repeat(32), bytes: 5600 } })).status, 401);
+  assert.equal((await req("/api/import/notion", { method: "POST", json: { url: "https://www.notion.so/Notion-Official-83715d7703ee4b8699b5e659a4712dd8" } })).status, 401);
+  ok("signed-out upload, presign, and Notion import are 401 before the file is read");
+}
 let t = await req("/api/ticket", { method: "POST", json: { kind: "gen", text: short, card_type: "cloze" }, headers: ip(1) });
 assert.equal(t.status, 200); assert.equal(t.j.mode, "deck");
 let g = await req("/api/generate", { method: "POST", json: { text: short, card_type: "cloze", mode: "deck", ticket: t.j.ticket } });
@@ -51,6 +62,10 @@ await new Promise((r) => setTimeout(r, 500));
 const link = fs.readFileSync(LOG, "utf8").match(/\[dev magic link\] docs@example\.com: (\S+)/g).pop().split(": ")[1];
 const cb = await req(link.replace(/^https?:\/\/[^/]+/, ""));
 assert.equal(cb.status, 302); ok("magic link sign-in");
+assert.equal((await req("/api/ticket", { method: "POST", json: { kind: "extract", sha256: "ab".repeat(32), bytes: 10 } })).status, 402, "free account");
+assert.equal((await req("/api/import/notion", { method: "POST", json: { url: "https://www.notion.so/Notion-Official-83715d7703ee4b8699b5e659a4712dd8" } })).status, 402);
+assert.equal((await req("/api/extract", { method: "POST", raw: "not-json", headers: { "content-type": "text/plain" } })).status, 402);
+ok("signed-in free account is 402 before the file is read");
 const s = new Stripe("sk_test_dummy_local"); const now = Math.floor(Date.now() / 1000);
 const ev = JSON.stringify({ id: "evt_" + crypto.randomUUID(), type: "customer.subscription.created", data: { object: { id: "sub_t", customer: "cus_t", status: "active",
   metadata: { plan: "docs_month", email: "docs@example.com" }, items: { data: [{ price: { id: "x" }, current_period_start: now, current_period_end: now + 30 * 86400 }] } } } });
@@ -85,11 +100,12 @@ assert.equal(x.status, 200, JSON.stringify(x.j)); assert.match(x.j.text, /aquapo
 t = await req("/api/ticket", { method: "POST", json: { kind: "extract", sha256: sha, bytes: pdf.length } });
 x = await req("/api/extract", { method: "POST", json: { filename: "x.pdf", data_base64: Buffer.from("not a pdf at all").toString("base64"), ticket: t.j.ticket } });
 assert.equal(x.status, 403); ok("extract ticket bound to file hash");
-jar.delete("authjs.session-token");
-assert.equal((await req("/api/ticket", { method: "POST", json: { kind: "extract", sha256: sha, bytes: 10 }, headers: ip(9) })).status, 402); ok("extract requires Full docs");
+for (const key of [...jar.keys()]) if (key.includes("authjs.session-token")) jar.delete(key);
+assert.equal((await req("/api/ticket", { method: "POST", json: { kind: "extract", sha256: sha, bytes: 10 }, headers: ip(9) })).status, 401); ok("signed-out extract ticket is 401");
+assert.equal((await req("/api/extract", { method: "POST", raw: "not-json", headers: { "content-type": "text/plain" } })).status, 401); ok("signed-out extract is 401");
 
 console.log("5) Notion");
-assert.equal((await req("/api/import/notion", { method: "POST", json: { url: "https://www.notion.so/Notion-Official-83715d7703ee4b8699b5e659a4712dd8" } })).status, 402); ok("Notion import requires Full docs");
+assert.equal((await req("/api/import/notion", { method: "POST", json: { url: "https://www.notion.so/Notion-Official-83715d7703ee4b8699b5e659a4712dd8" } })).status, 401); ok("signed-out Notion import is 401");
 await req("/api/auth/signin/resend", { method: "POST", form: { email: "docs@example.com", csrfToken: (await req("/api/auth/csrf")).j.csrfToken, callbackUrl: "/account" } });
 await new Promise((r) => setTimeout(r, 500));
 await req(fs.readFileSync(LOG, "utf8").match(/\[dev magic link\] docs@example\.com: (\S+)/g).pop().split(": ")[1].replace(/^https?:\/\/[^/]+/, ""));
