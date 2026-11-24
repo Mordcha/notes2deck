@@ -12,7 +12,10 @@ import { estimateCostUsd } from "../lib/limits";
 import { openDocsJob, markJobAssembled, refundStaleJobs, sweepStaleJobs, ASSEMBLE_WINDOW_MS } from "../lib/jobs";
 import { visibleHealth, engineBase } from "../lib/health";
 import { plainNotes, plainFocus } from "../lib/text";
-import { allow, refundCharge, holdAttempt, signRelease, releaseFreeAttempt, signTicket, underLimit, reserveSpend, FREE_DAILY_CAP_USD, DAILY_CAP_USD } from "../lib/limits";
+import { allow, refundCharge, holdAttempt, signRelease, releaseFreeAttempt, signTicket, underLimit, reserveSpend, chargesLeft, spendReserved, FREE_DAILY_CAP_USD, DAILY_CAP_USD } from "../lib/limits";
+import { MAX_BATCH_FILES, rejectExtraFiles, combineBatchText, combinedDeckError, perFileBill, perFileTotalPages, quoteBatch, apkgDownloadName, isBatchDocument, batchBillPages, insufficientPagesError, formatFileSize } from "../lib/batch-upload";
+import { FileChip } from "../app/try/FileChip";
+import { quoteDocsBatch } from "../lib/issue-ticket";
 import { missingStripeCustomer, dropStaleBilling } from "../lib/stripe-customer";
 import { turnstileEnabled } from "../lib/turnstile";
 import { FIGURE_CAP, imageMime, MAX_IMAGE_BYTES, safeImageSrc } from "../lib/card-image";
@@ -299,6 +302,104 @@ assert.equal(pagesFor(9783), 4);
 assert.equal(pagesFor(60_000), 20);
 assert.equal(pagesFor(150_000), 50);
 assert.equal(pagesFor.length, 1);
+// Multi-file upload: at most 5 files. The 6th is rejected, whether it arrives alone or on top of a full batch.
+assert.equal(MAX_BATCH_FILES, 5);
+assert.equal(rejectExtraFiles(0, 5), null);
+assert.equal(rejectExtraFiles(4, 1), null);
+assert.match(rejectExtraFiles(5, 1) || "", /5/);
+assert.match(rejectExtraFiles(0, 6) || "", /5/);
+assert.match(rejectExtraFiles(3, 3) || "", /5/);
+assert.equal(isBatchDocument("Lecture.PDF", ""), true);
+assert.equal(isBatchDocument("notes.md", ""), true);
+assert.equal(isBatchDocument("notes.markdown", ""), true);
+assert.equal(isBatchDocument("notes.txt", ""), true);
+assert.equal(isBatchDocument("slide.docx", ""), false);
+assert.equal(isBatchDocument("pic.png", "image/png"), false);
+assert.equal(isBatchDocument("pasted", "text/plain"), true);
+{
+  const max = TIERS.docs.maxChars;
+  const over = combinedDeckError([
+    { name: "part-a.txt", text: "a".repeat(max - 20) },
+    { name: "part-b.md", text: "b".repeat(40) },
+  ]);
+  assert.ok(over);
+  assert.match(over || "", /One deck per file/);
+  assert.ok(countableNotes(combineBatchText([
+    { name: "part-a.txt", text: "a".repeat(max - 20) },
+    { name: "part-b.md", text: "b".repeat(40) },
+  ])).length > max);
+  const under = [
+    { name: "one.txt", text: "alpha ".repeat(20) },
+    { name: "two.pdf", text: "beta ".repeat(20) },
+  ];
+  assert.equal(combinedDeckError(under), null);
+  const joined = combineBatchText(under);
+  assert.ok(joined.indexOf("# Source: one.txt") < joined.indexOf("# Source: two.pdf"));
+  assert.ok(joined.includes(under[0].text.trim()));
+  assert.ok(joined.includes(under[1].text.trim()));
+  const each = perFileBill([{ text: "a".repeat(3001) }, { text: "b".repeat(3001) }, { text: "c".repeat(1000) }]);
+  assert.deepEqual(each.map((row) => row.pages), [2, 2, 1]);
+  assert.equal(perFileTotalPages([{ text: "a".repeat(3001) }, { text: "b".repeat(3001) }, { text: "c".repeat(1000) }]), 5);
+  assert.equal(batchBillPages([
+    { name: "a.txt", text: "a".repeat(3001) },
+    { name: "b.txt", text: "b".repeat(3001) },
+  ], "each"), 4);
+  const room = { pagesLeft: 1000, perHourLeft: 60, perDayLeft: 300, spendUsedUsd: 0, spendCapUsd: 5 };
+  const quoted = quoteBatch({ lengths: [3001, 3001, 1000], ...room });
+  assert.equal(quoted.ok, true);
+  if (quoted.ok) {
+    assert.deepEqual(quoted.perFile, [2, 2, 1]);
+    assert.equal(quoted.pages, 5);
+  }
+  const six = quoteBatch({ lengths: [100, 100, 100, 100, 100, 100], ...room });
+  assert.equal(six.ok, false);
+  if (!six.ok) assert.equal(six.status, 400);
+  const poor = quoteBatch({ lengths: [3001, 3001], ...room, pagesLeft: 3 });
+  assert.equal(poor.ok, false);
+  if (!poor.ok) {
+    assert.equal(poor.status, 402);
+    assert.match(poor.error, /4 pages/);
+    assert.match(insufficientPagesError(4, 3) || "", /4 pages/);
+  }
+  const tight = quoteBatch({ lengths: [3000], ...room, pagesLeft: 1 });
+  assert.equal(tight.ok, true);
+  const overPages = quoteBatch({ lengths: [3001], ...room, pagesLeft: 1 });
+  assert.equal(overPages.ok, false);
+  const limited = quoteBatch({ lengths: [100, 100], ...room, perHourLeft: 1 });
+  assert.equal(limited.ok, false);
+  if (!limited.ok) assert.equal(limited.status, 429);
+  const costly = quoteBatch({ lengths: [150_000, 150_000, 150_000, 150_000], ...room });
+  assert.equal(costly.ok, false);
+  if (!costly.ok) assert.equal(costly.status, 503);
+  const affordable = quoteBatch({ lengths: [150_000, 150_000, 150_000], ...room });
+  assert.equal(affordable.ok, true);
+  assert.equal(apkgDownloadName("Lecture 1.pdf"), "Lecture 1.apkg");
+  assert.equal(apkgDownloadName("notes/cell.md"), "cell.apkg");
+  assert.equal(apkgDownloadName("C:\\Users\\a\\Week.txt"), "Week.apkg");
+  assert.equal(formatFileSize(2048), "2 KB");
+  const chips = renderToStaticMarkup(createElement("div", { className: "file-sources" },
+    createElement(FileChip, { name: "lecture.pdf", bytes: 2048, pages: 3, onRemove: () => {} }),
+    createElement(FileChip, { name: "notes.md", bytes: 80, onRemove: () => {} }),
+  ));
+  assert.equal(chips.match(/class="file-chip"/g)?.length, 2);
+  assert.match(chips, /lecture\.pdf/);
+  assert.match(chips, /3 pages/);
+  assert.match(chips, /notes\.md/);
+  assert.match(chips, /aria-label="Remove lecture\.pdf"/);
+  const trySrc = readFileSync("app/try/TryForm.tsx", "utf8");
+  const uploadAt = trySrc.indexOf("Upload PDF / .txt / .md");
+  const gateAt = trySrc.lastIndexOf('tier === "docs"', uploadAt);
+  assert.ok(uploadAt > gateAt && gateAt >= 0, "file upload stays inside the Full docs gate");
+  assert.match(trySrc, /type="file"/);
+  assert.match(trySrc, /multiple/);
+  assert.match(trySrc, /<FileChip/);
+  assert.match(trySrc, /One combined deck/);
+  assert.match(trySrc, /One deck per file/);
+  assert.match(trySrc, /apkgDownloadName/);
+  assert.match(trySrc, /File trimmed to your plan/);
+  assert.doesNotMatch(trySrc, /\.zip/);
+  assert.doesNotMatch(trySrc, /BatchFileChips/);
+}
 // New price env names: an old $9 / $1 price ID alone must not sell under the new copy, but still maps old subscriptions.
 {
   const keep = { ...process.env };
@@ -1550,6 +1651,61 @@ print("coverage ok", rep["coverage_pct"], rep["units"])
   await store.del(`grant:${gid}`);
   await store.del(`spend:free:${day}`);
   await store.del(`spend:${day}`);
+}
+
+// Multi-file quote and extract stay on the server. Free, Paste, and signed-out callers are rejected
+// before any upload URL or page charge. A quote does not spend pages, rate limit, or the daily cap.
+{
+  const prevSecret = process.env.TURNSTILE_SECRET_KEY;
+  const prevSite = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+  const day = new Date().toISOString().slice(0, 10);
+  const spendBefore = await store.get(`spend:${day}`);
+  const restoreTurnstile = () => {
+    if (prevSecret === undefined) delete process.env.TURNSTILE_SECRET_KEY; else process.env.TURNSTILE_SECRET_KEY = prevSecret;
+    if (prevSite === undefined) delete process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY; else process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = prevSite;
+  };
+  const quote = async (email: string, lengths: number[]) => {
+    const res = await quoteDocsBatch(email, lengths);
+    const json = await res.json() as { error?: string; pages?: number; perFile?: number[]; ok?: boolean };
+    return { status: res.status, json };
+  };
+  try {
+    delete process.env.TURNSTILE_SECRET_KEY;
+    delete process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+    assert.equal(uploadAccess(undefined, "free")?.status, 401);
+    assert.equal(uploadAccess("free@example.com", "free")?.status, 402);
+    assert.equal(uploadAccess("paste@example.com", "paste")?.status, 402);
+    const routeSrc = readFileSync("app/api/ticket/route.ts", "utf8");
+    const batchFn = routeSrc.slice(routeSrc.indexOf("async function issueBatch"));
+    assert.ok(batchFn.indexOf("uploadAccess(") < batchFn.indexOf("sameOrigin("));
+    assert.ok(batchFn.indexOf("uploadAccess(") < batchFn.indexOf("quoteDocsBatch("));
+    const docsEmail = `docs-batch-${Date.now()}@example.com`;
+    await updateEnt(docsEmail, () => ({ sub: { id: "sub_docs_batch", plan: "docs_month", status: "active", periodEnd: Date.now() + 30 * 86400000, periodStart: Date.now() - 86400000 } }));
+    const beforePages = await pagesLeft(docsEmail, await getEnt(docsEmail));
+    const beforeHour = await chargesLeft(`u:${docsEmail}:h`, 60, 3600);
+    const quoted = await quote(docsEmail, [3001, 3001, 1000]);
+    assert.equal(quoted.status, 200, JSON.stringify(quoted.json));
+    assert.deepEqual(quoted.json.perFile, [2, 2, 1]);
+    assert.equal(quoted.json.pages, 5);
+    assert.equal(await pagesLeft(docsEmail, await getEnt(docsEmail)), beforePages);
+    assert.equal(await chargesLeft(`u:${docsEmail}:h`, 60, 3600), beforeHour);
+    assert.equal(await spendReserved(), Number(spendBefore ?? 0));
+    const sixth = await quote(docsEmail, [100, 100, 100, 100, 100, 100]);
+    assert.equal(sixth.status, 400, JSON.stringify(sixth.json));
+    assert.match(sixth.json.error || "", /5/);
+    await store.set(`spend:${day}`, DAILY_CAP_USD - 0.01);
+    const capped = await quote(docsEmail, [150_000]);
+    assert.equal(capped.status, 503, JSON.stringify(capped.json));
+    assert.equal(await pagesLeft(docsEmail, await getEnt(docsEmail)), beforePages);
+    const at = Date.now();
+    for (let i = 0; i < 60; i++) assert.equal(await allow(`u:${docsEmail}:h`, 60, 3600, at), true);
+    const limited = await quote(docsEmail, [1000]);
+    assert.equal(limited.status, 429, JSON.stringify(limited.json));
+  } finally {
+    restoreTurnstile();
+    if (spendBefore == null) await store.del(`spend:${day}`);
+    else await store.set(`spend:${day}`, spendBefore);
+  }
 }
 
 {

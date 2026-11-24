@@ -17,6 +17,7 @@ import { sameOrigin } from "@/lib/origin";
 import { promptsV1Enabled } from "@/lib/flags";
 import { passRefundedPayload } from "@/lib/pass-refunded";
 import { UPLOAD_SIGNIN, uploadAccess } from "@/lib/upload-access";
+import { quoteDocsBatch } from "@/lib/issue-ticket";
 
 const err = (error: string, status: number) => NextResponse.json({ error }, { status });
 
@@ -24,6 +25,7 @@ const err = (error: string, status: number) => NextResponse.json({ error }, { st
 // rate limits, page quota and the global daily spend cap.
 //  {kind:"gen", text, card_type, turnstile?}  -> {mode:"deck", ticket, job?} or {mode:"chunked", job, chunks:[{text,ticket}], assembleTicket}
 //  {kind:"extract", sha256, bytes}            -> {upload:"r2", putUrl, ticket} or {upload:"base64", ticket}  (PDF upload, Full docs only)
+//  {kind:"batch", lengths}                    -> {ok, pages, perFile}  (Full docs quote; does not charge)
 //  {kind:"assembled", job}                     -> {ok:true}  (Full docs finished; keeps the page charge)
 //  {kind:"release", release}                  -> {ok:true}  (free demo failed before cards; refund that attempt)
 export async function POST(req: Request) {
@@ -62,10 +64,29 @@ async function issueExtract(req: Request, body: { sha256?: unknown; bytes?: unkn
     ticket: signTicket({ kind: "extract", ttlSec: 900, src: "r2", getUrl: u.getUrl, delUrl: u.delUrl, ...limits }) });
 }
 
+// Same order as extract: who is calling, then Full docs, before origin or the quote.
+async function issueBatch(req: Request, body: { lengths?: unknown }) {
+  const s = await auth();
+  const refunded = passRefundedPayload(s);
+  if (refunded) return NextResponse.json(refunded, { status: 401 });
+  const email = s?.user?.email?.toLowerCase();
+  const tier = email ? tierOf(await getEnt(email)) : "free";
+  const gate = uploadAccess(email, tier);
+  if (gate || !email) return err(gate?.error ?? UPLOAD_SIGNIN, gate?.status ?? 401);
+  if (!sameOrigin(req)) return err("Please refresh the page and try again.", 403);
+  if (!process.env.ENGINE_TICKET_SECRET && process.env.VERCEL) {
+    log.error("ticket_unconfigured", new Error("ENGINE_TICKET_SECRET missing"));
+    return err("The generator isn't available right now.", 503);
+  }
+  await refundStaleJobs(email);
+  return quoteDocsBatch(email, body.lengths);
+}
+
 async function issueTicket(req: Request) {
   const body = await req.json().catch(() => ({}));
   // File upload is decided here, before origin, Turnstile, size, or a presigned URL.
   if (body.kind === "extract") return issueExtract(req, body);
+  if (body.kind === "batch") return issueBatch(req, body);
   if (!sameOrigin(req)) return err("Please refresh the page and try again.", 403);
   // Before Turnstile and before any new rate-limit charge. Invalid tokens still return ok so a retry cannot burn quota.
   if (body.kind === "release") {
