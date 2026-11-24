@@ -13,6 +13,7 @@ from http.server import BaseHTTPRequestHandler
 HERE = os.path.dirname(__file__); sys.path.insert(0, HERE)
 from _shared.common import verify, sha, send, read_json, log, maintenance  # noqa: E402
 from _shared.prose import clean_document  # noqa: E402
+from _shared.upload_gate import upload_gate  # noqa: E402
 
 MAX_RAW_CHARS = 500_000          # runaway guard while reading pages, before clean_document
 PDF_TIMEOUT_S = 20
@@ -113,6 +114,10 @@ class handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         if maintenance(self): return
+        # Session and Full docs before any byte of the body is parsed. A signed-out
+        # multipart post used to die in read_json and answer 413.
+        blocked = upload_gate(self.headers)
+        if blocked: return send(self, blocked[0], {"error": blocked[1]})
         try: body = read_json(self)
         except Exception: return send(self, 413, {"error": "File too large for direct upload (max 3 MB)."})
         p, err = verify(body.get("ticket") or "", "extract")

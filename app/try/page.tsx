@@ -10,6 +10,8 @@ import { isPassRefundedSession, passRefundedSignInPath } from "@/lib/pass-refund
 import { redirect } from "next/navigation";
 
 const TRY_DESC = "Paste notes free, or upload a PDF or public Notion page on Full docs, and download an Anki .apkg of atomic, source-anchored flashcards.";
+// Runs before the notes box hydrates, so a dropped or pasted file cannot land in the editable.
+const DROP_GUARD = `(function(){function files(e){var dt=e.dataTransfer;return dt&&dt.types&&Array.prototype.indexOf.call(dt.types,"Files")!==-1;}document.addEventListener("dragover",function(e){if(files(e))e.preventDefault();},true);document.addEventListener("drop",function(e){var dt=e.dataTransfer;if(dt&&dt.files&&dt.files.length)e.preventDefault();},true);document.addEventListener("paste",function(e){var dt=e.clipboardData;if(!dt||!dt.files||!dt.files.length)return;var text="";try{text=dt.getData("text/plain")||dt.getData("text/html");}catch(err){text="";}if(!text)e.preventDefault();},true);})();`;
 const SOCIAL_IMAGE = { url: "/opengraph-image", width: 1200, height: 630, alt: "Notes2Deck: turn pasted notes into atomic Anki decks" };
 export const metadata: Metadata = {
   title: "Try it free: notes to Anki deck",
@@ -42,6 +44,7 @@ export default async function Try({ searchParams }: { searchParams: Promise<{ pa
   return <main><section>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(tryAppJsonLd()) }} />
     <h1>{tier === "free" ? "Try Notes2Deck free" : "Make a deck"}</h1>
+    {tier !== "docs" && <script dangerouslySetInnerHTML={{ __html: DROP_GUARD }} />}
     {sp.payments && <p className="notice">Paid plans are launching soon. The free demo is open now.</p>}
     <TryForm maxChars={max} tier={tier} pagesRemaining={left} promptsV1={promptsV1Enabled()} />
     {tier === "free" && <p className="small upsell">
