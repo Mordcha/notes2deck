@@ -18,6 +18,17 @@ export async function underLimit(id: string, limit: number, windowSec: number, a
   return used < limit;
 }
 
+// Remaining charges in the current window. A multi-file quote reads this and does not increment it.
+export async function chargesLeft(id: string, limit: number, windowSec: number, atMs = Date.now()) {
+  const used = Number((await store.get(rlKey(id, windowSec, atMs))) ?? 0);
+  return Math.max(0, limit - used);
+}
+
+export async function spendReserved(at = new Date()) {
+  const day = at.toISOString().slice(0, 10);
+  return Number((await store.get(`spend:${day}`)) ?? 0);
+}
+
 // Give back one charge from the bucket that was incremented at atMs. Never creates a negative key.
 export async function refundCharge(id: string, windowSec: number, atMs: number) {
   const key = rlKey(id, windowSec, atMs);

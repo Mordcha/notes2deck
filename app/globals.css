@@ -80,6 +80,12 @@ html,body{max-width:100%;overflow-x:clip}
 .spinner{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px}
 @keyframes spin{to{transform:rotate(360deg)}}.loading{margin:12px 0;color:#334155}.bar{height:8px;background:var(--line);border-radius:6px;margin-top:8px;overflow:hidden}.bar div{height:100%;background:#4f46e5;transition:width .3s}
 .imports{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap;align-items:center}.input.sm{width:auto;flex:1;min-width:240px;padding:8px 10px;font-size:14px}label.btn{cursor:pointer}
+.batch-files{list-style:none;padding:0;margin:0 0 12px;display:flex;flex-direction:column;gap:8px}
+.batch-file{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 12px}
+.batch-file-name{font-weight:600;overflow-wrap:anywhere}
+.batch-choice{border:0;padding:0;margin:0 0 12px;display:flex;gap:16px;flex-wrap:wrap}
+.batch-choice legend{padding:0}
+.batch-choice label{display:inline-flex;gap:6px;align-items:center}
 .turnstile{margin:8px 0}.beta{display:inline-block;font-size:11px;font-weight:700;background:#eef2ff;color:#4338ca;border-radius:999px;padding:0 6px;vertical-align:1px}.prose{max-width:760px}.prose h2{margin-top:32px}.prose li{margin:6px 0}.draft{background:#fef3c7;border:1px solid #f59e0b;padding:12px 16px;border-radius:10px}
 footer nav{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-bottom:8px}footer a{color:var(--muted)}
 footer .logo{display:inline-flex;margin-bottom:12px;color:#0f172a}

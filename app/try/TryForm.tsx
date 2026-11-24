@@ -7,6 +7,8 @@ import { FIGURE_CAP, MAX_IMAGE_UPLOAD_BYTES, localFigureSrcs, safeImageSrc } fro
 import { IMAGE_HELP } from "@/lib/image-help";
 import { parseCardTable } from "@/lib/card-table";
 import { pagesFor, planLine, TIERS, LEGACY_UPLOAD_BYTES, UPLOAD_LIMIT_BYTES, UPLOAD_LIMIT_MB, dollarsOf, DAY_PASS_DECKS, DOCS_PAGES_PER_MONTH } from "@/lib/plans";
+import { apkgDownloadName, batchBillPages, combineBatchText, combinedDeckError, insufficientPagesError, isBatchDocument, perFileTotalPages, rejectExtraFiles, type BatchMode } from "@/lib/batch-upload";
+import { BatchFileChips } from "./BatchFileChips";
 import { LegalLinks } from "../legal";
 import { PASS_REFUNDED_CODE, PASS_REFUNDED_MESSAGE, passRefundedSignInPath } from "@/lib/pass-refunded";
 import { createTurnstileTokens, freshTurnstileToken } from "@/lib/turnstile-token";
@@ -15,7 +17,8 @@ import { TURNSTILE_LOAD_FAILURE, createTurnstileErrorRetry, handleTurnstileError
 
 type Card = { type: "cloze" | "qa"; text?: string; front?: string; back?: string; source: string; table?: string; image?: string; image_src?: string };
 type Figure = { id: string; page: number; near: string; mime: string; data_base64: string; reduced?: boolean };
-type Result = { cards: Card[]; finalCards: number; notes?: number; coverage: number | null; url: string; filename: string; duplicates?: number; imageNote?: string; uncovered?: UncoveredLine[] };
+type Result = { cards: Card[]; finalCards: number; notes?: number; coverage: number | null; url: string; filename: string; duplicates?: number; imageNote?: string; uncovered?: UncoveredLine[]; label?: string };
+type StagedFile = { id: string; name: string; size: number; text: string; pdfPages: number | null; figures: Figure[] };
 type Tier = "free" | "paste" | "docs";
 declare global {
   interface Window {
@@ -155,8 +158,13 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
   const [upgrade, setUpgrade] = useState<"ready" | "cap" | null>(null);
   const [tsDown, setTsDown] = useState(false);
   const [left, setLeft] = useState(pagesRemaining);
+  const [batch, setBatch] = useState<StagedFile[]>([]);
+  const [batchMode, setBatchMode] = useState<BatchMode>("combined");
+  const [decks, setDecks] = useState<Result[]>([]);
   const notePages = (n: unknown) => { if (typeof n === "number" && Number.isInteger(n) && n >= 0) setLeft(n); };
   const tsBox = useRef<HTMLDivElement>(null); const tsId = useRef<string>(""); const tokens = useRef(createTurnstileTokens());
+  const fileSeq = useRef(0);
+  const picking = useRef(false);
 
   useEffect(() => {
     if (!SITE_KEY || tier !== "free") return;
@@ -252,104 +260,219 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
     setUpgrade(notesLen >= MAX ? "cap" : "ready");
   }
 
+  async function runOne(notes: string, name: string, figs: { mime: string; data_base64: string; near?: string; id?: string; page?: number; reduced?: boolean }[], labeled = false): Promise<Result> {
+    const blocked = guardImages(figs);
+    if (!blocked.ok) throw new Error(blocked.error);
+    setProgress(null);
+    setStatus(SITE_KEY && tier === "free" ? "Checking you're a person…" : "Checking your plan…");
+    const body = { text: notes, card_type: type, focus: plainFocus(focus), ...(figs.length ? { figures: figs } : {}) };
+    type T = { mode: "deck"; ticket: string; job?: string } | { mode: "chunked"; job: string; chunks: { text: string; ticket: string }[]; assembleTicket: string };
+    // The widget callback is async. Posting before it fires sends "" and the server asks for a bot check; the next click then works.
+    let turnstile = "";
+    if (SITE_KEY && tier === "free") turnstile = await freshTurnstileToken(tokens.current, resetTurnstile);
+    setStatus("Checking your plan…");
+    let t: T & { pagesLeft?: number };
+    try {
+      t = await post<T & { pagesLeft?: number }>("/api/ticket", { kind: "gen", ...body, turnstile }, 1);
+    } finally {
+      // Siteverify burns the token whether the ticket is issued or refused. Reset so the next click gets a new one.
+      if (turnstile) resetTurnstile();
+    }
+    notePages(t.pagesLeft);
+    if (t.mode === "deck") {
+      setStatus(labeled && name ? `Writing ${name}…` : "Writing your cards… (usually under a minute)");
+      const j = await generate<{ cards: Card[]; summary: { final_cards: number; note_count?: number; coverage_pct: number; uncovered_lines?: unknown }; apkg_base64: string; filename: string; pagesLeft?: number; image_note?: string }>({ ...body, doc_name: name, mode: "deck", ticket: t.ticket });
+      notePages(j.pagesLeft);
+      const srcs = await localFigureSrcs(notes, figs);
+      const cards = j.cards.map((c) => {
+        const image_src = c.image ? srcs.get(c.image) : undefined;
+        return image_src ? { ...c, image_src } : c;
+      });
+      void ackJob(t.job);
+      return { cards, finalCards: j.summary.final_cards, notes: j.summary.note_count, coverage: j.summary.coverage_pct, url: toBlobUrl(j.apkg_base64), filename: j.filename, imageNote: j.image_note || "", uncovered: parseUncovered(j.summary.uncovered_lines) };
+    }
+    const n = t.chunks.length; const all: Card[][] = new Array(n); let done = 0; let cov = 0; let factN = 0; let factHit = 0; let sawFacts = false; const uncovered: UncoveredLine[] = [];
+    setProgress([0, n]); setStatus(labeled && name ? `${name}: processing ${n} sections…` : `Long document: processing ${n} sections…`);
+    let next = 0;
+    const worker = async () => {
+      while (next < n) {
+        const i = next++;
+        const j = await generate<{ cards: Card[]; summary: { coverage_pct: number; fact_lines?: number; fact_lines_covered?: number; uncovered_lines?: unknown }; pagesLeft?: number }>({ text: t.chunks[i].text, card_type: type, focus: body.focus, mode: "cards", ticket: t.chunks[i].ticket });
+        notePages(j.pagesLeft);
+        all[i] = j.cards;
+        uncovered.push(...parseUncovered(j.summary.uncovered_lines));
+        if (typeof j.summary.fact_lines === "number" && typeof j.summary.fact_lines_covered === "number") {
+          sawFacts = true; factN += j.summary.fact_lines; factHit += j.summary.fact_lines_covered;
+        } else cov += (j.summary.coverage_pct || 0) * t.chunks[i].text.length;
+        setProgress([++done, n]);
+      }
+    };
+    await Promise.all([worker(), worker(), worker()]);
+    setStatus(labeled && name ? `Merging ${name}…` : "Merging sections and removing duplicates…");
+    const merged = all.flat();
+    const a = await generate<{ apkg_base64: string; filename: string; final_cards: number; note_count?: number; duplicates_removed: number; pagesLeft?: number; image_note?: string }>({ mode: "assemble", job: t.job, cards: merged, doc_name: name, ticket: t.assembleTicket, ...(figs.length ? { figures: figs } : {}) });
+    notePages(a.pagesLeft);
+    const totalLen = t.chunks.reduce((s, c) => s + c.text.length, 0);
+    const coverage = sawFacts ? (factN ? Math.round((1000 * factHit) / factN) / 10 : 0) : Math.round((cov / totalLen) * 10) / 10;
+    void ackJob(t.job);
+    return { cards: merged.slice(0, 60), finalCards: a.final_cards, notes: a.note_count, coverage, url: toBlobUrl(a.apkg_base64), filename: a.filename, duplicates: a.duplicates_removed, imageNote: a.image_note || "", uncovered };
+  }
+
   async function go() {
+    if (batch.length >= 2) { await goBatch(); return; }
     const notes = countableNotes(text);
     const figs = [...extractFigures(text), ...figures];
     const blocked = guardImages(figs);
-    if (!blocked.ok) { setErr(blocked.error); setRes(null); return; }
-    setBusy(true); setErr(""); setRes(null); setProgress(null);
-    setStatus(SITE_KEY && tier === "free" ? "Checking you're a person…" : "Checking your plan…");
+    if (!blocked.ok) { setErr(blocked.error); setRes(null); setDecks([]); return; }
+    setBusy(true); setErr(""); setRes(null); setDecks([]); setProgress(null);
     try {
-      const body = { text: notes, card_type: type, focus: plainFocus(focus), ...(figs.length ? { figures: figs } : {}) };
-      type T = { mode: "deck"; ticket: string; job?: string } | { mode: "chunked"; job: string; chunks: { text: string; ticket: string }[]; assembleTicket: string };
-      // The widget callback is async. Posting before it fires sends "" and the server asks for a bot check; the next click then works.
-      let turnstile = "";
-      if (SITE_KEY && tier === "free") turnstile = await freshTurnstileToken(tokens.current, resetTurnstile);
-      setStatus("Checking your plan…");
-      let t: T & { pagesLeft?: number };
-      try {
-        t = await post<T & { pagesLeft?: number }>("/api/ticket", { kind: "gen", ...body, turnstile }, 1);
-      } finally {
-        // Siteverify burns the token whether the ticket is issued or refused. Reset so the next click gets a new one.
-        if (turnstile) resetTurnstile();
-      }
-      notePages(t.pagesLeft);
-      if (t.mode === "deck") {
-        setStatus("Writing your cards… (usually under a minute)");
-        const j = await generate<{ cards: Card[]; summary: { final_cards: number; note_count?: number; coverage_pct: number; uncovered_lines?: unknown }; apkg_base64: string; filename: string; pagesLeft?: number; image_note?: string }>({ ...body, doc_name: docName, mode: "deck", ticket: t.ticket });
-        notePages(j.pagesLeft);
-        const srcs = await localFigureSrcs(notes, figs);
-        const cards = j.cards.map((c) => {
-          const image_src = c.image ? srcs.get(c.image) : undefined;
-          return image_src ? { ...c, image_src } : c;
-        });
-        setRes({ cards, finalCards: j.summary.final_cards, notes: j.summary.note_count, coverage: j.summary.coverage_pct, url: toBlobUrl(j.apkg_base64), filename: j.filename, imageNote: j.image_note || "", uncovered: parseUncovered(j.summary.uncovered_lines) });
-        noteUpgrade(notes.length);
-        void ackJob(t.job);
-      } else {
-        const n = t.chunks.length; const all: Card[][] = new Array(n); let done = 0; let cov = 0; let factN = 0; let factHit = 0; let sawFacts = false; const uncovered: UncoveredLine[] = [];
-        setProgress([0, n]); setStatus(`Long document: processing ${n} sections…`);
-        let next = 0;
-        const worker = async () => {
-          while (next < n) {
-            const i = next++;
-            const j = await generate<{ cards: Card[]; summary: { coverage_pct: number; fact_lines?: number; fact_lines_covered?: number; uncovered_lines?: unknown }; pagesLeft?: number }>({ text: t.chunks[i].text, card_type: type, focus: body.focus, mode: "cards", ticket: t.chunks[i].ticket });
-            notePages(j.pagesLeft);
-            all[i] = j.cards;
-            uncovered.push(...parseUncovered(j.summary.uncovered_lines));
-            if (typeof j.summary.fact_lines === "number" && typeof j.summary.fact_lines_covered === "number") {
-              sawFacts = true; factN += j.summary.fact_lines; factHit += j.summary.fact_lines_covered;
-            } else cov += (j.summary.coverage_pct || 0) * t.chunks[i].text.length;
-            setProgress([++done, n]);
+      setRes(await runOne(notes, docName, figs));
+      noteUpgrade(notes.length);
+    } catch (e) { setErr((e as Error).message); } finally { setBusy(false); setStatus(""); }
+  }
+
+  async function goBatch() {
+    const files = batch;
+    const mode = batchMode;
+    setBusy(true); setErr(""); setRes(null); setDecks([]); setProgress(null);
+    try {
+      if (mode === "combined") {
+        const cap = combinedDeckError(files, MAX);
+        if (cap) throw new Error(cap);
+        const notes = countableNotes(combineBatchText(files));
+        const short = insufficientPagesError(pagesFor(notes.length), left);
+        if (short) throw new Error(short);
+        await post("/api/ticket", { kind: "batch", lengths: [notes.length] }, 1);
+        const figs = files.flatMap((f, i) => f.figures.map((fig) => ({ ...fig, id: `b${i}-${fig.id}` }))).slice(0, FIGURE_CAP);
+        setRes(await runOne(notes, "", figs));
+      } else if (mode === "each") {
+        for (const f of files) {
+          const n = countableNotes(f.text).length;
+          if (n > MAX) throw new Error(`${f.name} is over ${MAX.toLocaleString()} characters, the limit for one deck.`);
+          if (n < 40) throw new Error(`${f.name} needs at least a few sentences of notes.`);
+        }
+        const short = insufficientPagesError(perFileTotalPages(files), left);
+        if (short) throw new Error(short);
+        await post("/api/ticket", { kind: "batch", lengths: files.map((f) => countableNotes(f.text).length) }, 1);
+        const made: Result[] = [];
+        for (let i = 0; i < files.length; i++) {
+          const f = files[i];
+          setStatus(`Writing deck ${i + 1} of ${files.length}: ${f.name}`);
+          try {
+            const result = await runOne(countableNotes(f.text), f.name, f.figures, true);
+            made.push({ ...result, filename: apkgDownloadName(f.name), label: f.name });
+            setDecks([...made]);
+          } catch (e) {
+            const partial = made.length ? " The decks above were made. The remaining files were not started." : "";
+            throw new Error(`${f.name}: ${(e as Error).message}${partial}`);
           }
-        };
-        await Promise.all([worker(), worker(), worker()]);
-        setStatus("Merging sections and removing duplicates…");
-        const merged = all.flat();
-        const a = await generate<{ apkg_base64: string; filename: string; final_cards: number; note_count?: number; duplicates_removed: number; pagesLeft?: number; image_note?: string }>({ mode: "assemble", job: t.job, cards: merged, doc_name: docName, ticket: t.assembleTicket, ...(figs.length ? { figures: figs } : {}) });
-        notePages(a.pagesLeft);
-        const totalLen = t.chunks.reduce((s, c) => s + c.text.length, 0);
-        const coverage = sawFacts ? (factN ? Math.round((1000 * factHit) / factN) / 10 : 0) : Math.round((cov / totalLen) * 10) / 10;
-        setRes({ cards: merged.slice(0, 60), finalCards: a.final_cards, notes: a.note_count, coverage, url: toBlobUrl(a.apkg_base64), filename: a.filename, duplicates: a.duplicates_removed, imageNote: a.image_note || "", uncovered });
-        noteUpgrade(notes.length);
-        void ackJob(t.job);
+        }
+      } else {
+        const unreachable: never = mode;
+        throw new Error(unreachable);
       }
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); setStatus(""); }
   }
 
+  async function ingestFile(f: File, onStatus?: (status: string) => void): Promise<{ text: string; figures: Figure[]; pdfPages: number | null }> {
+    const textLike = /\.(txt|md|markdown)$/i.test(f.name) || f.type.startsWith("text/");
+    if (textLike) {
+      if (f.size > 1_000_000) throw new Error("Text file too large (max 1 MB).");
+      return { text: await f.text(), figures: [], pdfPages: null };
+    }
+    if (!/\.pdf$/i.test(f.name)) throw new Error("Upload a .pdf, .txt or .md file.");
+    const pdfPages = TIERS.docs.maxPdfPages;
+    const split = `Split longer documents into parts of up to ${pdfPages} pages and upload each part.`;
+    if (f.size > UPLOAD_LIMIT_BYTES) throw new Error(`That PDF is over ${UPLOAD_LIMIT_MB} MB. ${split}`);
+    onStatus?.("Uploading your PDF…");
+    const buf = await f.arrayBuffer();
+    const tk = await post<{ ticket: string; upload: "r2" | "base64"; putUrl?: string }>("/api/ticket", { kind: "extract", sha256: await sha256Hex(buf), bytes: f.size }, 1);
+    let body: Record<string, string>;
+    if (tk.upload === "r2" && tk.putUrl) {
+      // Exact size and type are signed into the URL. The extract function deletes the object after reading it.
+      let up: Response;
+      try { up = await fetch(tk.putUrl, { method: "PUT", headers: { "Content-Type": "application/pdf" }, body: new Blob([buf], { type: "application/pdf" }) }); }
+      catch { throw new Error("Upload failed. Check your connection and try again."); }
+      if (!up.ok) throw new Error("Upload failed. Please try again.");
+      body = { ticket: tk.ticket };
+    } else {
+      if (f.size > LEGACY_UPLOAD_BYTES) throw new Error(`Large uploads aren't available right now. PDFs up to ${LEGACY_UPLOAD_BYTES / 1_000_000} MB work. ${split}`);
+      body = { filename: f.name, data_base64: b64(buf), ticket: tk.ticket };
+    }
+    onStatus?.("Reading your PDF…");
+    const j = await post<{ text: string; pdf_pages: number; figures?: Figure[] }>("/api/extract", body, 1);
+    return { text: j.text, figures: Array.isArray(j.figures) ? j.figures : [], pdfPages: j.pdf_pages };
+  }
+
   async function onFile(f: File) {
     setErr(""); setDocName("");
-    if (/\.(txt|md|markdown)$/i.test(f.name) || f.type.startsWith("text/")) {
-      if (f.size > 1_000_000) return setErr("Text file too large (max 1 MB).");
-      const s = await f.text(); setDocName(f.name); setText(s.slice(0, MAX)); if (s.length > MAX) setErr(`File trimmed to your plan's ${MAX.toLocaleString()} characters.`); return;
+    const textLike = /\.(txt|md|markdown)$/i.test(f.name) || f.type.startsWith("text/");
+    if (textLike) {
+      if (f.size > 1_000_000) { setErr("Text file too large (max 1 MB)."); return; }
+    } else if (!/\.pdf$/i.test(f.name)) {
+      setErr("Upload a .pdf, .txt or .md file.");
+      return;
+    } else if (f.size > UPLOAD_LIMIT_BYTES) {
+      setErr(`That PDF is over ${UPLOAD_LIMIT_MB} MB. Split longer documents into parts of up to ${TIERS.docs.maxPdfPages} pages and upload each part.`);
+      return;
+    } else {
+      setBusy(true);
     }
-    if (!/\.pdf$/i.test(f.name)) return setErr("Upload a .pdf, .txt or .md file.");
-    const maxMb = UPLOAD_LIMIT_MB; const pages = TIERS.docs.maxPdfPages;
-    const split = `Split longer documents into parts of up to ${pages} pages and upload each part.`;
-    if (f.size > UPLOAD_LIMIT_BYTES) return setErr(`That PDF is over ${maxMb} MB. ${split}`);
-    setBusy(true); setStatus("Uploading your PDF…");
     try {
-      const buf = await f.arrayBuffer();
-      const tk = await post<{ ticket: string; upload: "r2" | "base64"; putUrl?: string }>("/api/ticket", { kind: "extract", sha256: await sha256Hex(buf), bytes: f.size }, 1);
-      let body: Record<string, string>;
-      if (tk.upload === "r2" && tk.putUrl) {
-        // Exact size and type are signed into the URL. The extract function deletes the object after reading it.
-        let up: Response;
-        try { up = await fetch(tk.putUrl, { method: "PUT", headers: { "Content-Type": "application/pdf" }, body: new Blob([buf], { type: "application/pdf" }) }); }
-        catch { throw new Error("Upload failed. Check your connection and try again."); }
-        if (!up.ok) throw new Error("Upload failed. Please try again.");
-        body = { ticket: tk.ticket };
-      } else {
-        if (f.size > LEGACY_UPLOAD_BYTES) throw new Error(`Large uploads aren't available right now. PDFs up to ${LEGACY_UPLOAD_BYTES / 1_000_000} MB work. ${split}`);
-        body = { filename: f.name, data_base64: b64(buf), ticket: tk.ticket };
-      }
-      setStatus("Reading your PDF…");
-      const j = await post<{ text: string; pdf_pages: number; figures?: Figure[] }>("/api/extract", body, 1);
+      const read = await ingestFile(f, setStatus);
       setDocName(f.name);
-      setFigures(Array.isArray(j.figures) ? j.figures.slice(0, FIGURE_CAP) : []);
-      setText(j.text.slice(0, MAX));
-      if (j.text.length > MAX) setErr(`Extracted ${j.text.length.toLocaleString()} characters from ${j.pdf_pages} PDF pages; trimmed to ${MAX.toLocaleString()} per deck.`);
+      setFigures(read.figures.slice(0, FIGURE_CAP));
+      setText(read.text.slice(0, MAX));
+      if (read.text.length > MAX) {
+        setErr(textLike
+          ? `File trimmed to your plan's ${MAX.toLocaleString()} characters.`
+          : `Extracted ${read.text.length.toLocaleString()} characters from ${read.pdfPages} PDF pages; trimmed to ${MAX.toLocaleString()} per deck.`);
+      }
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); setStatus(""); }
+  }
+
+  async function onPicked(files: File[]) {
+    if (picking.current) return;
+    picking.current = true;
+    try {
+      if (files.length === 1 && batch.length === 0) { await onFile(files[0]); return; }
+      const extra = rejectExtraFiles(batch.length, files.length);
+      if (extra) { setErr(extra); return; }
+      if (files.some((f) => !isBatchDocument(f.name, f.type))) { setErr("Upload a .pdf, .txt or .md file."); return; }
+      setErr(""); setBusy(true); setRes(null); setDecks([]);
+      const startingEmpty = batch.length === 0;
+      try {
+        const staged: StagedFile[] = [];
+        for (let i = 0; i < files.length; i++) {
+          const f = files[i];
+          setStatus(`Reading ${i + 1} of ${files.length}: ${f.name}`);
+          const textLike = /\.(txt|md|markdown)$/i.test(f.name) || f.type.startsWith("text/");
+          if (textLike && f.size > 1_000_000) throw new Error(`${f.name} is over 1 MB.`);
+          if (!textLike && f.size > UPLOAD_LIMIT_BYTES) throw new Error(`${f.name} is over ${UPLOAD_LIMIT_MB} MB.`);
+          const read = await ingestFile(f, setStatus);
+          const notes = countableNotes(read.text);
+          if (notes.length > MAX) throw new Error(`${f.name} is over ${MAX.toLocaleString()} characters, the limit for one deck.`);
+          if (notes.length < 40) throw new Error(`${f.name} needs at least a few sentences of notes.`);
+          staged.push({ id: `batch-${++fileSeq.current}`, name: f.name, size: f.size, text: notes, pdfPages: read.pdfPages, figures: read.figures.slice(0, FIGURE_CAP) });
+        }
+        if (startingEmpty) setBatchMode("combined");
+        setBatch((prev) => [...prev, ...staged]);
+        setText(""); setDocName(""); setFigures([]);
+      } catch (e) { setErr((e as Error).message); } finally { setBusy(false); setStatus(""); }
+    } finally { picking.current = false; }
+  }
+
+  function removeStaged(id: string) {
+    const next = batch.filter((f) => f.id !== id);
+    setErr(""); setDecks([]); setRes(null);
+    if (next.length >= 2) { setBatch(next); return; }
+    setBatch([]);
+    if (next.length === 1) {
+      const f = next[0];
+      setDocName(f.name);
+      setFigures(f.figures);
+      setText(f.text.slice(0, MAX));
+    }
   }
 
   // Full docs only. A failed ack leaves the job open, so the page charge is returned after an hour.
@@ -360,7 +483,11 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
 
   async function importNotion() {
     setErr(""); setBusy(true); setStatus("Importing from Notion…");
-    try { const j = await post<{ title: string; text: string }>("/api/import/notion", { url: notionUrl }, 1); setDocName(j.title || ""); setText(j.text.slice(0, MAX)); if (j.text.length > MAX) setErr(`Page trimmed to ${MAX.toLocaleString()} characters.`); }
+    try {
+      const j = await post<{ title: string; text: string }>("/api/import/notion", { url: notionUrl }, 1);
+      setBatch([]); setDecks([]); setDocName(j.title || ""); setText(j.text.slice(0, MAX));
+      if (j.text.length > MAX) setErr(`Page trimmed to ${MAX.toLocaleString()} characters.`);
+    }
     catch (e) {
       const m = (e as Error).message;
       setErr(/isn.t public|Publish to web|public Notion link/.test(m) ? m : `${m} Notion import is in beta. Copy the page text and paste it into the box instead.`);
@@ -370,17 +497,41 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
 
   const counted = countableNotes(text);
   const pages = pagesFor(counted.length);
+  const batchActive = batch.length >= 2;
+  const billPages = batchActive ? batchBillPages(batch, batchMode) : pages;
+  const combinedBlock = batchActive && batchMode === "combined" ? combinedDeckError(batch, MAX) : null;
+  const pageBlock = batchActive ? insufficientPagesError(billPages, left) : null;
   const overFree = tier === "free" && counted.length > MAX;
+  const canMake = batchActive ? !combinedBlock && !pageBlock : counted.length >= 40;
   return <>
     <p className="muted" aria-live="polite">{planLine(tier, left)} You get a preview and a downloadable .apkg.</p>
-    <div className="try">
+    <div className="try" onDragOver={tier === "docs" ? (e) => { if (e.dataTransfer?.types?.includes("Files")) e.preventDefault(); } : undefined} onDrop={tier === "docs" ? (e) => {
+      const dropped = [...(e.dataTransfer?.files || [])].filter((f) => isBatchDocument(f.name, f.type));
+      if (!dropped.length) return;
+      e.preventDefault();
+      void onPicked(dropped);
+    } : undefined}>
     {tier === "docs" && <div className="imports">
-      <label className="btn ghost sm">Upload PDF / .txt / .md<input type="file" accept=".pdf,.txt,.md,.markdown,text/plain,text/markdown,application/pdf" hidden disabled={busy} onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} /></label>
+      <label className="btn ghost sm">Upload PDF / .txt / .md<input type="file" accept=".pdf,.txt,.md,.markdown,text/plain,text/markdown,application/pdf" multiple hidden disabled={busy} onChange={(e) => {
+        const picked = [...(e.target.files || [])];
+        e.currentTarget.value = "";
+        if (picked.length) void onPicked(picked);
+      }} /></label>
       <span className="small">Notion <span className="beta">Beta</span></span>
       <input className="input sm" aria-label="Public Notion page link (Beta)" placeholder="Public Notion page link (Share > Publish to web)" value={notionUrl} onChange={(e) => setNotionUrl(e.target.value)} />
       <button className="btn ghost sm" disabled={busy || !notionUrl} onClick={importNotion}>Import</button>
     </div>}
-    <NotesBox value={text} maxLength={MAX + Math.ceil(MAX_IMAGE_UPLOAD_BYTES / 3) * 4 + 64_000} disabled={busy} onChange={(next, imageError) => {
+    {batchActive && <>
+      <BatchFileChips files={batch.map((f) => ({ id: f.id, name: f.name, size: f.size, pages: pagesFor(f.text.length), pdfPages: f.pdfPages && f.pdfPages > 0 ? f.pdfPages : undefined }))} disabled={busy} onRemove={removeStaged} />
+      <fieldset className="batch-choice">
+        <legend className="small">How should these files become decks?</legend>
+        <label><input type="radio" name="batch-mode" checked={batchMode === "combined"} disabled={busy} onChange={() => setBatchMode("combined")} /> One combined deck</label>
+        <label><input type="radio" name="batch-mode" checked={batchMode === "each"} disabled={busy} onChange={() => setBatchMode("each")} /> One deck per file</label>
+      </fieldset>
+      {!pageBlock && <p className="small">This batch will use {billPages.toLocaleString()} {billPages === 1 ? "page" : "pages"}.</p>}
+      <p className="small">These files replace the notes box.</p>
+    </>}
+    <NotesBox value={text} maxLength={MAX + Math.ceil(MAX_IMAGE_UPLOAD_BYTES / 3) * 4 + 64_000} disabled={busy || batchActive} onChange={(next, imageError) => {
       setText(next);
       if (!next.trim()) { setDocName(""); setFigures([]); }
       const blocked = guardImages([...extractFigures(next), ...figures]);
@@ -394,12 +545,12 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
       <span className="small">{plainFocus(focus).length} / 300</span>
     </label>
     <div className="row">
-      <span className={counted.length > MAX * 0.95 ? "warn" : "muted"}>{counted.length.toLocaleString()} / {MAX.toLocaleString()}{tier === "docs" && counted.length > 0 && ` · ${pages} page${pages > 1 ? "s" : ""}`}</span>
-      <button className="link" disabled={busy} onClick={() => { setText(EXAMPLE); setDocName(""); setErr((prev) => isImageLimitMessage(prev) ? "" : prev); }}>Use example notes</button>
+      <span className={counted.length > MAX * 0.95 ? "warn" : "muted"}>{batchActive ? <>{batch.length} files · {billPages.toLocaleString()} page{billPages === 1 ? "" : "s"}</> : <>{counted.length.toLocaleString()} / {MAX.toLocaleString()}{tier === "docs" && counted.length > 0 && ` · ${pages} page${pages > 1 ? "s" : ""}`}</>}</span>
+      <button className="link" disabled={busy} onClick={() => { setText(EXAMPLE); setDocName(""); setBatch([]); setDecks([]); setErr((prev) => isImageLimitMessage(prev) ? "" : prev); }}>Use example notes</button>
       <select aria-label="Card type" value={type} disabled={busy} onChange={(e) => setType(e.target.value)}><option value="cloze">Cloze cards</option><option value="qa">Basic cards</option>{tier !== "free" && !promptsV1 && <option value="both">Cloze and Basic (beta)</option>}</select>
-      <button className="btn" disabled={busy || counted.length < 40} onClick={go}>{busy ? <><span className="spinner" aria-hidden /> Working…</> : "Make my deck"}</button>
+      <button className="btn" disabled={busy || !canMake} onClick={go}>{busy ? <><span className="spinner" aria-hidden /> Working…</> : "Make my deck"}</button>
     </div>
-    {!busy && counted.length < 40 && <p className="small">Paste at least a few sentences (40 characters) to enable Make my deck.</p>}
+    {!busy && !batchActive && counted.length < 40 && <p className="small">Paste at least a few sentences (40 characters) to enable Make my deck.</p>}
     {SITE_KEY && tier === "free" && (tsDown
       ? <p className="error" role="alert">{TURNSTILE_LOAD_FAILURE} <button type="button" className="btn sm" onClick={() => window.location.reload()}>Reload</button></p>
       : <div ref={tsBox} className="turnstile" />)}
@@ -407,6 +558,8 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
       {progress && <div className="bar"><div style={{ width: `${(100 * progress[0]) / progress[1]}%` }} /></div>}
       {progress && <span className="small"> {progress[0]} / {progress[1]} sections</span>}</div>}
     {overFree && <p className="error" role="alert">That is past the free {MAX.toLocaleString()} characters. Get a {dollarsOf("paste_day")} day pass for {DAY_PASS_DECKS} decks today, or Full docs ({dollarsOf("docs_month")}/month) for PDFs and long notes. See pricing: <a href="/#pricing">/#pricing</a>.</p>}
+    {combinedBlock && <p className="error" role="alert">{combinedBlock}</p>}
+    {pageBlock && <p className="error" role="alert">{pageBlock}</p>}
     {err && !(overFree && err.includes("free demo is capped")) && <p className="error" role="alert">{err}</p>}
     {res && <div className="result">
       <p><b>{res.finalCards} cards</b>{res.notes != null && res.notes !== res.finalCards && <> from {res.notes} notes</>}{res.coverage != null && <> · {res.coverage}% of {promptsV1 ? "fact lines" : "your lines"} covered</>}{res.duplicates ? <> · {res.duplicates} duplicates removed</> : null} · <a className="btn sm" href={res.url} download={res.filename}>Download .apkg</a></p>
@@ -421,5 +574,17 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
         {c.image_src && safeImageSrc(c.image_src) ? <img alt="" src={safeImageSrc(c.image_src) || undefined} /> : null}
         <div className="src">Source: “{c.source}”</div></div>)}</div>
     </div>}
+    {decks.map((deck, i) => <div className="result" key={`${deck.label || "deck"}-${i}`}>
+      <p>{deck.label && <><b>{deck.label}</b> · </>}<b>{deck.finalCards} cards</b>{deck.notes != null && deck.notes !== deck.finalCards && <> from {deck.notes} notes</>}{deck.coverage != null && <> · {deck.coverage}% of {promptsV1 ? "fact lines" : "your lines"} covered</>}{deck.duplicates ? <> · {deck.duplicates} duplicates removed</> : null} · <a className="btn sm" href={deck.url} download={deck.filename}>Download .apkg</a></p>
+      <UncoveredList coverage={deck.coverage} lines={deck.uncovered} />
+      {deck.imageNote ? <p className="small">{deck.imageNote}</p> : null}
+      {deck.cards.length < deck.finalCards && <p className="small">Showing a preview of {deck.cards.length} cards. The download has all of them.</p>}
+      {deck.finalCards === 0 && <p className="warn">No cards could be made from this text. Try notes with concrete facts (definitions, names, numbers).</p>}
+      <div className="cards">{deck.cards.map((c, n) => <div className="card" key={n}>
+        <div className="q">{c.type === "cloze" ? cloze(c.text || "") : <><div>{c.front}</div><div>{c.back}</div></>}</div>
+        {c.table ? <CardTable html={c.table} /> : null}
+        {c.image_src && safeImageSrc(c.image_src) ? <img alt="" src={safeImageSrc(c.image_src) || undefined} /> : null}
+        <div className="src">Source: “{c.source}”</div></div>)}</div>
+    </div>)}
   </div></>;
 }
