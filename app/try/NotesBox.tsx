@@ -1,5 +1,6 @@
 "use client";
-import { useLayoutEffect, useRef, type ClipboardEvent, type DragEvent, type KeyboardEvent } from "react";
+// `React` stays in scope so the unit suite can render this file with the classic JSX transform.
+import React, { useLayoutEffect, useRef, type ClipboardEvent, type DragEvent, type KeyboardEvent } from "react";
 import { IMAGE_BYTES_MESSAGE, IMAGE_LINK_MARK, IMAGE_LINK_NOTICE } from "@/lib/embedded-images";
 import { composePastedNotes, embeddedImagePattern, isEmbeddedImage, separateImages, spliceNotes } from "@/lib/paste-images";
 

@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { plainFocus } from "@/lib/text";
 import { countableNotes, extractFigures, guardImages, isImageLimitMessage } from "@/lib/embedded-images";
-import NotesBox from "./NotesBox";
+import SourceEditor from "./SourceEditor";
+import { attachSource, editSourceText, pasteSource, pdfPages, removeSource, toggleSourceText, type SourceDraft } from "./FileChip";
 import { FIGURE_CAP, MAX_IMAGE_UPLOAD_BYTES, localFigureSrcs, safeImageSrc } from "@/lib/card-image";
 import { IMAGE_HELP } from "@/lib/image-help";
 import { parseCardTable } from "@/lib/card-table";
@@ -141,7 +142,9 @@ async function sha256Hex(buf: ArrayBuffer) {
 function b64(buf: ArrayBuffer) { let s = ""; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); }
 
 export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRemaining = 0, promptsV1 = false }: { maxChars?: number; tier?: Tier; pagesRemaining?: number; promptsV1?: boolean }) {
-  const [text, setText] = useState("");
+  const [draft, setDraft] = useState<SourceDraft>({ text: "", file: null, showText: false });
+  const text = draft.text;
+  const docName = draft.file?.name ?? "";
   const [focus, setFocus] = useState("");
   const [type, setType] = useState("cloze");
   const [busy, setBusy] = useState(false);
@@ -150,7 +153,6 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
   const [err, setErr] = useState("");
   const [res, setRes] = useState<Result | null>(null);
   const [notionUrl, setNotionUrl] = useState("");
-  const [docName, setDocName] = useState("");
   const [figures, setFigures] = useState<Figure[]>([]);
   const [upgrade, setUpgrade] = useState<"ready" | "cap" | null>(null);
   const [tsDown, setTsDown] = useState(false);
@@ -317,11 +319,22 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); setStatus(""); }
   }
 
+  function removeUpload() {
+    setDraft(removeSource());
+    setFigures([]);
+    setErr((prev) => isImageLimitMessage(prev) ? "" : prev);
+  }
+
   async function onFile(f: File) {
-    setErr(""); setDocName("");
+    setErr("");
     if (/\.(txt|md|markdown)$/i.test(f.name) || f.type.startsWith("text/")) {
       if (f.size > 1_000_000) return setErr("Text file too large (max 1 MB).");
-      const s = await f.text(); setDocName(f.name); setText(s.slice(0, MAX)); if (s.length > MAX) setErr(`File trimmed to your plan's ${MAX.toLocaleString()} characters.`); return;
+      const s = await f.text();
+      const kept = s.slice(0, MAX);
+      setFigures([]);
+      setDraft(attachSource({ name: f.name, bytes: f.size }, kept));
+      if (s.length > MAX) setErr(`File trimmed to your plan's ${MAX.toLocaleString()} characters.`);
+      return;
     }
     if (!/\.pdf$/i.test(f.name)) return setErr("Upload a .pdf, .txt or .md file.");
     const maxMb = UPLOAD_LIMIT_MB; const pages = TIERS.docs.maxPdfPages;
@@ -345,9 +358,10 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
       }
       setStatus("Reading your PDF…");
       const j = await post<{ text: string; pdf_pages: number; figures?: Figure[] }>("/api/extract", body, 1);
-      setDocName(f.name);
+      const kept = j.text.slice(0, MAX);
+      const pageCount = pdfPages(j.pdf_pages);
       setFigures(Array.isArray(j.figures) ? j.figures.slice(0, FIGURE_CAP) : []);
-      setText(j.text.slice(0, MAX));
+      setDraft(attachSource({ name: f.name, bytes: f.size, ...(pageCount ? { pages: pageCount } : {}) }, kept));
       if (j.text.length > MAX) setErr(`Extracted ${j.text.length.toLocaleString()} characters from ${j.pdf_pages} PDF pages; trimmed to ${MAX.toLocaleString()} per deck.`);
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); setStatus(""); }
   }
@@ -360,7 +374,14 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
 
   async function importNotion() {
     setErr(""); setBusy(true); setStatus("Importing from Notion…");
-    try { const j = await post<{ title: string; text: string }>("/api/import/notion", { url: notionUrl }, 1); setDocName(j.title || ""); setText(j.text.slice(0, MAX)); if (j.text.length > MAX) setErr(`Page trimmed to ${MAX.toLocaleString()} characters.`); }
+    try {
+      const j = await post<{ title: string; text: string }>("/api/import/notion", { url: notionUrl }, 1);
+      const kept = j.text.slice(0, MAX);
+      const title = (j.title || "").replace(/\s+/g, " ").trim();
+      setFigures([]);
+      setDraft(attachSource({ name: title || "Notion page", bytes: new TextEncoder().encode(kept).length }, kept));
+      if (j.text.length > MAX) setErr(`Page trimmed to ${MAX.toLocaleString()} characters.`);
+    }
     catch (e) {
       const m = (e as Error).message;
       setErr(/isn.t public|Publish to web|public Notion link/.test(m) ? m : `${m} Notion import is in beta. Copy the page text and paste it into the box instead.`);
@@ -375,14 +396,15 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
     <p className="muted" aria-live="polite">{planLine(tier, left)} You get a preview and a downloadable .apkg.</p>
     <div className="try">
     {tier === "docs" && <div className="imports">
-      <label className="btn ghost sm">Upload PDF / .txt / .md<input type="file" accept=".pdf,.txt,.md,.markdown,text/plain,text/markdown,application/pdf" hidden disabled={busy} onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} /></label>
+      <label className="btn ghost sm">Upload PDF / .txt / .md<input type="file" accept=".pdf,.txt,.md,.markdown,text/plain,text/markdown,application/pdf" hidden disabled={busy} onChange={(e) => { const input = e.target; const f = input.files?.[0]; input.value = ""; if (f) void onFile(f); }} /></label>
       <span className="small">Notion <span className="beta">Beta</span></span>
       <input className="input sm" aria-label="Public Notion page link (Beta)" placeholder="Public Notion page link (Share > Publish to web)" value={notionUrl} onChange={(e) => setNotionUrl(e.target.value)} />
       <button className="btn ghost sm" disabled={busy || !notionUrl} onClick={importNotion}>Import</button>
     </div>}
-    <NotesBox value={text} maxLength={MAX + Math.ceil(MAX_IMAGE_UPLOAD_BYTES / 3) * 4 + 64_000} disabled={busy} onChange={(next, imageError) => {
-      setText(next);
-      if (!next.trim()) { setDocName(""); setFigures([]); }
+    <SourceEditor draft={draft} maxLength={MAX + Math.ceil(MAX_IMAGE_UPLOAD_BYTES / 3) * 4 + 64_000} disabled={busy} onToggle={() => setDraft(toggleSourceText)} onRemove={removeUpload} onChange={(next, imageError) => {
+      if (draft.file && !draft.showText) return;
+      setDraft((d) => (d.file && !d.showText ? d : editSourceText(d, next)));
+      if (!next.trim() && !draft.file) setFigures([]);
       const blocked = guardImages([...extractFigures(next), ...figures]);
       const limit = !blocked.ok ? blocked.error : imageError || "";
       setErr((prev) => limit ? limit : isImageLimitMessage(prev) ? "" : prev);
@@ -395,7 +417,7 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
     </label>
     <div className="row">
       <span className={counted.length > MAX * 0.95 ? "warn" : "muted"}>{counted.length.toLocaleString()} / {MAX.toLocaleString()}{tier === "docs" && counted.length > 0 && ` · ${pages} page${pages > 1 ? "s" : ""}`}</span>
-      <button className="link" disabled={busy} onClick={() => { setText(EXAMPLE); setDocName(""); setErr((prev) => isImageLimitMessage(prev) ? "" : prev); }}>Use example notes</button>
+      <button className="link" disabled={busy} onClick={() => { setDraft(pasteSource(EXAMPLE)); setFigures([]); setErr((prev) => isImageLimitMessage(prev) ? "" : prev); }}>Use example notes</button>
       <select aria-label="Card type" value={type} disabled={busy} onChange={(e) => setType(e.target.value)}><option value="cloze">Cloze cards</option><option value="qa">Basic cards</option>{tier !== "free" && !promptsV1 && <option value="both">Cloze and Basic (beta)</option>}</select>
       <button className="btn" disabled={busy || counted.length < 40} onClick={go}>{busy ? <><span className="spinner" aria-hidden /> Working…</> : "Make my deck"}</button>
     </div>
