@@ -26,6 +26,8 @@ import { TURNSTILE_LOAD_FAILURE, createTurnstileErrorRetry, handleTurnstileError
 import { claimGrant, claimRevoke } from "../lib/grants";
 import { applyDayPassRevoke, dayPassRevokeAction, isFullRefund } from "../lib/day-pass-revoke";
 import { epochOf, getSessionEpoch, jwtEpochStale, bumpSessionEpoch, bumpSessionEpochOnce, stampSessionEpoch, rejectStaleSession } from "../lib/session-epoch";
+import { NOTION_PLAN, UPLOAD_PLAN, UPLOAD_SIGNIN, uploadAccess, uploadUpsell, withUploadTier } from "../lib/upload-access";
+import { encode } from "next-auth/jwt";
 import { PASS_REFUNDED_CODE, PASS_REFUNDED_MESSAGE, passRefundedPayload, passRefundedSignInPath } from "../lib/pass-refunded";
 import { JUMP_HOLD_SETTLE_MS, N2D_JUMP_LABEL, hasPageHash, holdN2dJump, jumpReachedTop, jumpScrollBehavior, locationWithoutHash, nextJumpHold, pageOffset, showN2dJump, showN2dJumpDuring } from "../lib/n2d-jump";
 import { DESCRIPTION, FAQ, HOME_TITLE, NAME, PRICING, SITE_URL, TAGLINE } from "../app/site";
@@ -433,7 +435,10 @@ assert.equal(missingStripeCustomer(null), false);
   assert.equal(FAQ.find(([q]) => q === "Are images included?")?.[1], IMAGE_HELP);
   assert.match(readFileSync("app/try/TryForm.tsx", "utf8"), /IMAGE_HELP/);
   assert.match(readFileSync("app/try/SourceEditor.tsx", "utf8"), /<NotesBox/);
+  assert.match(readFileSync("app/try/SourceEditor.tsx", "utf8"), /onForeignFile=\{onForeignFile\}/);
   assert.match(readFileSync("app/try/TryForm.tsx", "utf8"), /<SourceEditor/);
+  assert.match(readFileSync("app/try/TryForm.tsx", "utf8"), /onForeignFile=\{tier === "docs" \? undefined : \(\) => setErr\(uploadUpsell\(tier\)\)\}/);
+  assert.match(readFileSync("app/try/TryForm.tsx", "utf8"), /if \(tier !== "docs"\) \{ setErr\(uploadUpsell\(tier\)\); return; \}/);
   assert.doesNotMatch(readFileSync("app/try/TryForm.tsx", "utf8"), /textarea aria-label="Your notes"/);
   assert.match(readFileSync("app/try/NotesBox.tsx", "utf8"), /composePastedNotes/);
   assert.match(readFileSync("app/try/NotesBox.tsx", "utf8"), /aria-label="Your notes"/);
@@ -1012,8 +1017,9 @@ assert.deepEqual(passRefundedPayload({ error: PASS_REFUNDED_CODE }), { error: PA
   assert.equal(safeNext(new URL(path, "https://notes2deck.com").searchParams.get("next")), "/try");
   assert.equal(passRefundedSignInPath("/account"), "/signin?error=pass-refunded&next=%2Faccount");
   const authSrc = readFileSync("auth.ts", "utf8");
-  assert.match(authSrc, /if \(trigger !== "signIn" && trigger !== "signUp"\) return token;/);
+  assert.match(authSrc, /trigger === "signIn" \|\| trigger === "signUp"/);
   assert.match(authSrc, /stampSessionEpoch\(token,/);
+  assert.match(authSrc, /withUploadTier\(issued\)/);
   assert.match(authSrc, /rejectStaleSession\(session, token\)/);
   const webhook = readFileSync("app/api/stripe/webhook/route.ts", "utf8");
   const subBranch = webhook.slice(webhook.indexOf('ev.type.startsWith("customer.subscription.")'), webhook.indexOf('ev.type === "charge.refunded"'));
@@ -1749,14 +1755,61 @@ print("coverage ok", rep["coverage_pct"], rep["units"])
   const next: Ent = { sub: { ...e.sub!, periodStart: now + 20 * 86400_000, periodEnd: now + 50 * 86400_000 } };
   assert.equal(await pasteCharsUsed(email, next, now), 0);
 }
+assert.deepEqual(uploadAccess(undefined, "free"), { status: 401, error: UPLOAD_SIGNIN });
+assert.deepEqual(uploadAccess(undefined, "docs"), { status: 401, error: UPLOAD_SIGNIN });
+assert.deepEqual(uploadAccess("a@b.c", "free"), { status: 402, error: UPLOAD_PLAN });
+assert.deepEqual(uploadAccess("a@b.c", "paste"), { status: 402, error: UPLOAD_PLAN });
+assert.deepEqual(uploadAccess("a@b.c", "paste", NOTION_PLAN), { status: 402, error: NOTION_PLAN });
+assert.equal(uploadAccess("a@b.c", "docs"), null);
+assert.match(uploadUpsell("free"), /Have a PDF, slides, or a public Notion page\?/);
+assert.match(uploadUpsell("paste"), /PDF, \.txt and \.md upload and Notion import/);
+assert.equal(uploadUpsell("docs"), "");
+{
+  const email = `upload-tier-${Date.now()}@example.com`;
+  const freeTok = await withUploadTier({ email, sessionEpoch: 0 });
+  assert.equal(freeTok.tier, "free");
+  assert.equal(freeTok.sessionEpoch, 0);
+  await updateEnt(email, () => ({ sub: { id: "sub_upload", plan: "docs_month", status: "active", periodStart: 1, periodEnd: Date.now() + 86400000 } }));
+  const docsTok = await withUploadTier({ email, sessionEpoch: 0 });
+  assert.equal(docsTok.tier, "docs");
+  assert.equal(docsTok.sessionEpoch, 0);
+  await updateEnt(email, (e) => ({ ...e, sub: { id: "sub_paste", plan: "paste_month", status: "active", periodStart: 1, periodEnd: Date.now() + 86400000 } }));
+  assert.equal((await withUploadTier({ email, sessionEpoch: 0 })).tier, "paste");
+  await bumpSessionEpoch(email);
+  const revoked = await withUploadTier({ email, sessionEpoch: 0 });
+  assert.equal(revoked.tier, "revoked");
+  assert.equal(revoked.sessionEpoch, 0);
+}
+{
+  const ticketSrc = readFileSync("app/api/ticket/route.ts", "utf8");
+  const extractFn = ticketSrc.slice(ticketSrc.indexOf("async function issueExtract"));
+  assert.ok(extractFn.indexOf("uploadAccess(") < extractFn.indexOf("sameOrigin("));
+  assert.ok(extractFn.indexOf("uploadAccess(") < extractFn.indexOf("bytes > maxBytes"));
+  assert.ok(extractFn.indexOf("uploadAccess(") < extractFn.indexOf("uploadUrls("));
+  const notionSrc = readFileSync("app/api/import/notion/route.ts", "utf8");
+  assert.ok(notionSrc.indexOf("uploadAccess(") < notionSrc.indexOf("sameOrigin("));
+  assert.ok(notionSrc.indexOf("uploadAccess(") < notionSrc.indexOf("importPublicNotionPage("));
+  const py = readFileSync("api/extract.py", "utf8");
+  const post = py.slice(py.indexOf("def do_POST"));
+  assert.ok(post.indexOf("upload_gate(") < post.indexOf("read_json("));
+  const token = await encode({ token: { email: "Docs@Example.com", tier: "docs", sessionEpoch: 1 }, secret: "dev-only-auth-secret", salt: "authjs.session-token" });
+  const secure = await encode({ token: { email: "docs@example.com", tier: "docs", sessionEpoch: 2 }, secret: "dev-only-auth-secret", salt: "__Secure-authjs.session-token" });
+  const gate = execFileSync("python3", ["scripts/test_upload_gate.py"], { encoding: "utf8", env: { ...process.env, AUTH_SECRET: "dev-only-auth-secret", AUTHJS_TEST_TOKEN: token, AUTHJS_SECURE_TOKEN: secure } });
+  assert.match(gate, /upload gate ok/);
+}
 {
   // Extract: pypdfium2 limits, and the R2 path downloads, checks sha, extracts and deletes the object.
   const out = execFileSync("python3", ["-c", `
 import base64, hashlib, hmac, io, json, os, sys, threading, time, urllib.request, uuid
 from http.server import BaseHTTPRequestHandler, HTTPServer
 os.environ["MAINTENANCE"] = "0"
+for k in ("VERCEL", "VERCEL_ENV", "UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN", "KV_REST_API_URL", "KV_REST_API_TOKEN"):
+    os.environ.pop(k, None)
+os.environ["AUTH_SECRET"] = "dev-only-auth-secret"
 sys.path.insert(0, "api")
 import extract
+from _shared.session_cookie import seal
+_docs = "authjs.session-token=" + seal({"email": "docs@example.com", "tier": "docs", "sessionEpoch": 0}, "dev-only-auth-secret", "authjs.session-token")
 from _shared import common
 wiki = open("scripts/fixtures/wiki-mitochondrion.pdf", "rb").read()
 try:
@@ -1781,7 +1834,7 @@ def ticket(**p):
     body = base64.urlsafe_b64encode(json.dumps(p).encode()).decode().rstrip("=")
     return body + "." + hmac.new(common.SECRET.encode(), body.encode(), hashlib.sha256).hexdigest()
 def call(body):
-    req = urllib.request.Request("http://127.0.0.1:%d/" % api.server_port, data=json.dumps(body).encode(), method="POST", headers={"Content-Type": "application/json"})
+    req = urllib.request.Request("http://127.0.0.1:%d/" % api.server_port, data=json.dumps(body).encode(), method="POST", headers={"Content-Type": "application/json", "Cookie": _docs})
     try:
         with urllib.request.urlopen(req) as r: return r.status, json.load(r)
     except urllib.error.HTTPError as e: return e.code, json.load(e)

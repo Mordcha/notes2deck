@@ -8,6 +8,7 @@ import { FIGURE_CAP, MAX_IMAGE_UPLOAD_BYTES, localFigureSrcs, safeImageSrc } fro
 import { IMAGE_HELP } from "@/lib/image-help";
 import { parseCardTable } from "@/lib/card-table";
 import { pagesFor, planLine, TIERS, LEGACY_UPLOAD_BYTES, UPLOAD_LIMIT_BYTES, UPLOAD_LIMIT_MB, dollarsOf, DAY_PASS_DECKS, DOCS_PAGES_PER_MONTH } from "@/lib/plans";
+import { uploadUpsell } from "@/lib/upload-access";
 import { LegalLinks } from "../legal";
 import { PASS_REFUNDED_CODE, PASS_REFUNDED_MESSAGE, passRefundedSignInPath } from "@/lib/pass-refunded";
 import { createTurnstileTokens, freshTurnstileToken } from "@/lib/turnstile-token";
@@ -244,6 +245,23 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
     };
   }, [tier]);
 
+  useEffect(() => {
+    if (tier === "docs") return;
+    const block = (e: DragEvent) => {
+      const dt = e.dataTransfer;
+      if (!dt || ![...dt.types].includes("Files")) return;
+      e.preventDefault();
+      if (e.type !== "drop") return;
+      if ([...dt.files].some((file) => !file.type.startsWith("image/"))) setErr(uploadUpsell(tier));
+    };
+    document.addEventListener("dragover", block);
+    document.addEventListener("drop", block);
+    return () => {
+      document.removeEventListener("dragover", block);
+      document.removeEventListener("drop", block);
+    };
+  }, [tier]);
+
   function resetTurnstile() {
     if (window.turnstile && tsId.current) window.turnstile.reset(tsId.current);
   }
@@ -326,6 +344,7 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
   }
 
   async function onFile(f: File) {
+    if (tier !== "docs") { setErr(uploadUpsell(tier)); return; }
     setErr("");
     if (/\.(txt|md|markdown)$/i.test(f.name) || f.type.startsWith("text/")) {
       if (f.size > 1_000_000) return setErr("Text file too large (max 1 MB).");
@@ -401,7 +420,7 @@ export default function TryForm({ maxChars: MAX = 1500, tier = "free", pagesRema
       <input className="input sm" aria-label="Public Notion page link (Beta)" placeholder="Public Notion page link (Share > Publish to web)" value={notionUrl} onChange={(e) => setNotionUrl(e.target.value)} />
       <button className="btn ghost sm" disabled={busy || !notionUrl} onClick={importNotion}>Import</button>
     </div>}
-    <SourceEditor draft={draft} maxLength={MAX + Math.ceil(MAX_IMAGE_UPLOAD_BYTES / 3) * 4 + 64_000} disabled={busy} onToggle={() => setDraft(toggleSourceText)} onRemove={removeUpload} onChange={(next, imageError) => {
+    <SourceEditor draft={draft} maxLength={MAX + Math.ceil(MAX_IMAGE_UPLOAD_BYTES / 3) * 4 + 64_000} disabled={busy} onToggle={() => setDraft(toggleSourceText)} onRemove={removeUpload} onForeignFile={tier === "docs" ? undefined : () => setErr(uploadUpsell(tier))} onChange={(next, imageError) => {
       if (draft.file && !draft.showText) return;
       setDraft((d) => (d.file && !d.showText ? d : editSourceText(d, next)));
       if (!next.trim() && !draft.file) setFigures([]);

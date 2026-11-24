@@ -10,6 +10,7 @@ import { log } from "@/lib/log";
 import { mailFrom, pinProductionAuthUrl, verificationBody } from "@/lib/auth-mail";
 import { SIGNIN_EMAIL_LIMIT, SIGNIN_IP_LIMIT, SIGNIN_WINDOW_SEC, signInAddress } from "@/lib/signin-limit";
 import { rejectStaleSession, stampSessionEpoch } from "@/lib/session-epoch";
+import { withUploadTier } from "@/lib/upload-access";
 
 pinProductionAuthUrl();
 
@@ -47,8 +48,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     // Stamp the epoch only when the JWT is issued. auth() re-saves this cookie on
     // every read; refreshing the epoch there would keep a refunded session alive.
     async jwt({ token, user, trigger }) {
-      if (trigger !== "signIn" && trigger !== "signUp") return token;
-      return stampSessionEpoch(token, { userEmail: user?.email, signIn: true });
+      // Epoch is stamped only when the JWT is issued. Refreshing it on later
+      // auth() reads would keep a refunded session alive. The plan is refreshed
+      // so the extract function, which cannot read the Next.js memory store, can
+      // see Full docs from the cookie when Upstash is not configured.
+      const issued = trigger === "signIn" || trigger === "signUp"
+        ? await stampSessionEpoch(token, { userEmail: user?.email, signIn: true })
+        : token;
+      return withUploadTier(issued);
     },
     async session({ session, token }) {
       return rejectStaleSession(session, token);

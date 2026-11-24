@@ -153,6 +153,21 @@ function setCaret(root: HTMLElement, offset: number) {
   sel.addRange(range);
 }
 
+function hasForeignFile(dt: DataTransfer): boolean {
+  const files: File[] = [];
+  const items = dt.items;
+  if (items) {
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      if (item.kind !== "file") continue;
+      const file = item.getAsFile();
+      if (file) files.push(file);
+    }
+  }
+  if (!files.length && dt.files) for (const file of dt.files) files.push(file);
+  return files.some((file) => !file.type.startsWith("image/"));
+}
+
 function fileBlobs(dt: DataTransfer): File[] {
   const out: File[] = [];
   const items = dt.items;
@@ -171,11 +186,12 @@ function fileBlobs(dt: DataTransfer): File[] {
   return out;
 }
 
-export default function NotesBox({ value, maxLength, disabled, onChange }: {
+export default function NotesBox({ value, maxLength, disabled, onChange, onForeignFile }: {
   value: string;
   maxLength: number;
   disabled: boolean;
   onChange: (next: string, imageError?: string) => void;
+  onForeignFile?: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const valueRef = useRef(value);
@@ -241,7 +257,13 @@ export default function NotesBox({ value, maxLength, disabled, onChange }: {
 
   function onPaste(e: ClipboardEvent<HTMLDivElement>) {
     e.preventDefault();
-    takeClipboard(e.clipboardData);
+    const dt = e.clipboardData;
+    const text = dt.getData("text/plain") || dt.getData("text/html");
+    if (onForeignFile && hasForeignFile(dt) && !text) {
+      onForeignFile();
+      return;
+    }
+    takeClipboard(dt);
   }
 
   function pointOffset(el: HTMLElement, x: number, y: number): number | null {
@@ -263,6 +285,10 @@ export default function NotesBox({ value, maxLength, disabled, onChange }: {
     e.preventDefault();
     const el = ref.current;
     if (!el || disabled) return;
+    if (onForeignFile && hasForeignFile(e.dataTransfer)) {
+      onForeignFile();
+      return;
+    }
     const blobs = fileBlobs(e.dataTransfer).filter((file) => !file.type || /^image\/(png|jpe?g|gif|webp)$/i.test(file.type));
     if (!blobs.length) return;
     const token = ++gen.current;
