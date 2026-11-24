@@ -434,7 +434,11 @@ assert.equal(missingStripeCustomer(null), false);
   assert.match(readFileSync("requirements.txt", "utf8"), /pillow==11\.3\.0/);
   assert.equal(FAQ.find(([q]) => q === "Are images included?")?.[1], IMAGE_HELP);
   assert.match(readFileSync("app/try/TryForm.tsx", "utf8"), /IMAGE_HELP/);
-  assert.match(readFileSync("app/try/TryForm.tsx", "utf8"), /<NotesBox/);
+  assert.match(readFileSync("app/try/SourceEditor.tsx", "utf8"), /<NotesBox/);
+  assert.match(readFileSync("app/try/SourceEditor.tsx", "utf8"), /onForeignFile=\{onForeignFile\}/);
+  assert.match(readFileSync("app/try/TryForm.tsx", "utf8"), /<SourceEditor/);
+  assert.match(readFileSync("app/try/TryForm.tsx", "utf8"), /onForeignFile=\{tier === "docs" \? undefined : \(\) => setErr\(uploadUpsell\(tier\)\)\}/);
+  assert.match(readFileSync("app/try/TryForm.tsx", "utf8"), /if \(tier !== "docs"\) \{ setErr\(uploadUpsell\(tier\)\); return; \}/);
   assert.doesNotMatch(readFileSync("app/try/TryForm.tsx", "utf8"), /textarea aria-label="Your notes"/);
   assert.match(readFileSync("app/try/NotesBox.tsx", "utf8"), /composePastedNotes/);
   assert.match(readFileSync("app/try/NotesBox.tsx", "utf8"), /aria-label="Your notes"/);
@@ -1860,6 +1864,7 @@ print("extract ok")
 `], { encoding: "utf8" });
   assert.match(out, /extract ok/);
 }
+execFileSync("npx", ["tsx", "scripts/test-file-chip.ts"], { stdio: "inherit" });
 execFileSync("npx", ["tsx", "scripts/test-image-cap.ts"], { stdio: "inherit" });
 execFileSync("npx", ["tsx", "scripts/test-paste-images.ts"], { stdio: "inherit" });
 execFileSync("python3", ["scripts/test_figures.py"], { stdio: "inherit" });
