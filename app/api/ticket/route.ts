@@ -16,6 +16,7 @@ import { openDocsJob, markJobAssembled, refundStaleJobs } from "@/lib/jobs";
 import { sameOrigin } from "@/lib/origin";
 import { promptsV1Enabled } from "@/lib/flags";
 import { passRefundedPayload } from "@/lib/pass-refunded";
+import { UPLOAD_SIGNIN, uploadAccess } from "@/lib/upload-access";
 
 const err = (error: string, status: number) => NextResponse.json({ error }, { status });
 
@@ -29,9 +30,43 @@ export async function POST(req: Request) {
   try { return await issueTicket(req); }
   catch (e) { log.error("ticket_failed", e); return err("Something went wrong. Please try again.", 500); }
 }
-async function issueTicket(req: Request) {
+
+async function issueExtract(req: Request, body: { sha256?: unknown; bytes?: unknown }) {
+  const s = await auth();
+  const refunded = passRefundedPayload(s);
+  if (refunded) return NextResponse.json(refunded, { status: 401 });
+  const email = s?.user?.email?.toLowerCase();
+  const tier = email ? tierOf(await getEnt(email)) : "free";
+  const gate = uploadAccess(email, tier);
+  if (gate || !email) return err(gate?.error ?? UPLOAD_SIGNIN, gate?.status ?? 401);
   if (!sameOrigin(req)) return err("Please refresh the page and try again.", 403);
+  if (!process.env.ENGINE_TICKET_SECRET && process.env.VERCEL) {
+    log.error("ticket_unconfigured", new Error("ENGINE_TICKET_SECRET missing"));
+    return err("The generator isn't available right now.", 503);
+  }
+  if (email) await refundStaleJobs(email);
+  if (!/^[0-9a-f]{64}$/.test(String(body.sha256)) || !(Number.isInteger(Number(body.bytes)) && Number(body.bytes) > 0)) return err("Bad request", 400);
+  const bytes = Number(body.bytes);
+  // R2 when configured (50 MB); otherwise the old base64 body, which Vercel caps near 4.5 MB.
+  // This server check follows the R2_* env vars only. The advertised/browser limit follows NEXT_PUBLIC_R2_UPLOADS
+  // (lib/plans.ts UPLOAD_LIMIT_BYTES); set that flag to 1 together with the R2_* vars, or the copy and server disagree.
+  const r2 = r2Config();
+  const maxBytes = r2 ? TIERS.docs.maxUploadBytes : LEGACY_UPLOAD_BYTES;
+  if (bytes > maxBytes) return err(`That file is over ${maxBytes / 1_000_000} MB, the upload limit. Split longer documents into parts of up to ${TIERS.docs.maxPdfPages} pages and upload each part.`, 413);
+  if (!(await allow(`u:${email}:x`, 30, 3600))) return err("Too many uploads. Try again in a bit.", 429);
+  const limits = { sha: body.sha256, maxPages: TIERS.docs.maxPdfPages, maxChars: TIERS.docs.maxChars, maxBytes, sub: email };
+  if (!r2) return NextResponse.json({ upload: "base64", ticket: signTicket({ kind: "extract", ...limits }) });
+  const u = uploadUrls(r2, bytes);
+  log.info("upload_url", { bytes });
+  return NextResponse.json({ upload: "r2", putUrl: u.putUrl,
+    ticket: signTicket({ kind: "extract", ttlSec: 900, src: "r2", getUrl: u.getUrl, delUrl: u.delUrl, ...limits }) });
+}
+
+async function issueTicket(req: Request) {
   const body = await req.json().catch(() => ({}));
+  // File upload is decided here, before origin, Turnstile, size, or a presigned URL.
+  if (body.kind === "extract") return issueExtract(req, body);
+  if (!sameOrigin(req)) return err("Please refresh the page and try again.", 403);
   // Before Turnstile and before any new rate-limit charge. Invalid tokens still return ok so a retry cannot burn quota.
   if (body.kind === "release") {
     await releaseFreeAttempt(String(body.release ?? ""));
@@ -59,25 +94,6 @@ async function issueTicket(req: Request) {
 
   // Bot check is free-tier only. Paid plans are signed in and rate-limited per account.
   if (tier === "free" && !(await verifyTurnstile(body.turnstile, ip))) return err("Please complete the bot check and try again.", 403);
-
-  if (body.kind === "extract") {
-    if (tier !== "docs" || !email) return err("File upload is part of the Full docs plan.", 402);
-    if (!/^[0-9a-f]{64}$/.test(String(body.sha256)) || !(Number.isInteger(Number(body.bytes)) && Number(body.bytes) > 0)) return err("Bad request", 400);
-    const bytes = Number(body.bytes);
-    // R2 when configured (50 MB); otherwise the old base64 body, which Vercel caps near 4.5 MB.
-    // This server check follows the R2_* env vars only. The advertised/browser limit follows NEXT_PUBLIC_R2_UPLOADS
-    // (lib/plans.ts UPLOAD_LIMIT_BYTES); set that flag to 1 together with the R2_* vars, or the copy and server disagree.
-    const r2 = r2Config();
-    const maxBytes = r2 ? TIERS.docs.maxUploadBytes : LEGACY_UPLOAD_BYTES;
-    if (bytes > maxBytes) return err(`That file is over ${maxBytes / 1_000_000} MB, the upload limit. Split longer documents into parts of up to ${TIERS.docs.maxPdfPages} pages and upload each part.`, 413);
-    if (!(await allow(`${who}:x`, 30, 3600))) return err("Too many uploads. Try again in a bit.", 429);
-    const limits = { sha: body.sha256, maxPages: TIERS.docs.maxPdfPages, maxChars: TIERS.docs.maxChars, maxBytes, sub: email };
-    if (!r2) return NextResponse.json({ upload: "base64", ticket: signTicket({ kind: "extract", ...limits }) });
-    const u = uploadUrls(r2, bytes);
-    log.info("upload_url", { bytes });
-    return NextResponse.json({ upload: "r2", putUrl: u.putUrl,
-      ticket: signTicket({ kind: "extract", ttlSec: 900, src: "r2", getUrl: u.getUrl, delUrl: u.delUrl, ...limits }) });
-  }
 
   const rawNotes = String(body.text ?? "");
   const t = countableNotes(rawNotes); const card_type = String(body.card_type ?? "cloze");
